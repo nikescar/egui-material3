@@ -313,7 +313,7 @@ pub use {
         GridTileResponse, MaterialLayoutGrid,
     },
     list::{
-        list, list_item, ListItem, ListLeading, ListResponse, ListRowsResponse, ListTileStyle,
+        list, list_item, ListItem, ListLeading, ListResponse, ListTileStyle,
         ListTileTitleAlignment, MaterialList, MaterialListState, VisualDensity,
     },
     loading_indicator::LoadingIndicator,

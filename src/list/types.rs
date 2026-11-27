@@ -1,6 +1,6 @@
 //! Type definitions for Material Design 3 List Components
 
-use egui::{ecolor::Color32, Rect, Vec2};
+use egui::{ecolor::Color32, Rect, Response, Sense, Vec2};
 
 pub enum ListTileStyle {
     /// Use a title font appropriate for a list tile in a list.
@@ -115,11 +115,6 @@ pub struct MaterialList<'a> {
     pub(crate) segmented: bool,
     /// What each row senses besides clicks (e.g. drags)
     pub(crate) row_sense: Sense,
-    /// Whether `row_sense` replaces the default click sense instead of
-    /// adding to it
-    pub(crate) row_sense_exact: bool,
-    /// Space between rows of a non-segmented list, if not the default
-    pub(crate) row_gap: Option<f32>,
 }
 
 /// What [`MaterialList::show`] reports: the list's own response and one
@@ -127,8 +122,7 @@ pub struct MaterialList<'a> {
 ///
 /// Each row's response is the whole item container, with the row's id,
 /// and senses clicks (so secondary and double clicks too) plus whatever
-/// [`MaterialList::row_sense`] adds, or exactly what
-/// [`MaterialList::row_sense_exact`] sets; a disabled row senses hover only.
+/// [`MaterialList::row_sense`] adds; a disabled row senses hover only.
 /// Attach context menus, double-click handlers or drag sources to it:
 ///
 /// ```rust
@@ -166,34 +160,6 @@ impl ListResponse {
     /// The response of row `index`, if there is one.
     pub fn item(&self, index: usize) -> Option<&Response> {
         self.items.get(index)
-    }
-}
-
-/// What [`MaterialList::show_rows`] reports: the list's own response, the
-/// rows the viewport shows, and one response per row that was built.
-///
-/// `rows` holds the visible rows in order, plus the focused row and the
-/// row keyboard roving moved to when they are outside the viewport (they
-/// are laid out so they keep focus, and scrolled to). Each response is the
-/// whole row, with the row's id, as in [`ListResponse`].
-#[derive(Debug, Clone)]
-pub struct ListRowsResponse {
-    /// The whole list, `row_count` rows tall.
-    pub response: Response,
-    /// The rows inside the viewport.
-    pub visible: std::ops::Range<usize>,
-    /// `(row index, response)` for every row built this frame, by index.
-    pub rows: Vec<(usize, Response)>,
-}
-
-impl ListRowsResponse {
-    /// The response of row `index`, if it was built this frame.
-    pub fn row(&self, index: usize) -> Option<&Response> {
-        self.rows
-            .binary_search_by_key(&index, |(i, _)| *i)
-            .ok()
-            .and_then(|position| self.rows.get(position))
-            .map(|(_, response)| response)
     }
 }
 
