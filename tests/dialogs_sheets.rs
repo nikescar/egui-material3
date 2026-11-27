@@ -329,17 +329,9 @@ struct SeenStyle {
     body_size: f32,
 }
 
-/// One dialog frame's observations.
-struct Seen {
-    style: SeenStyle,
-    outside: Color32,
-    supporting: Option<Rect>,
-    body: Option<Rect>,
-}
-
 fn content_style_seen(
     configure: fn(MaterialDialog<'_>) -> MaterialDialog<'_>,
-) -> Result<Seen, Box<dyn std::error::Error>> {
+) -> Result<(SeenStyle, Color32, Option<Rect>, Option<Rect>), Box<dyn std::error::Error>> {
     let seen = Cell::new(None);
     let outside = Cell::new(Color32::TRANSPARENT);
     let harness = support::harness_for(theme(), SIZE, |ui| {
@@ -373,18 +365,13 @@ fn content_style_seen(
     let body = harness
         .query_by_label("Body content")
         .map(|node| node.rect());
-    let style = seen.get().ok_or("the content closure ran")?;
-    Ok(Seen {
-        style,
-        outside: outside.get(),
-        supporting,
-        body,
-    })
+    let seen = seen.get().ok_or("the content closure ran")?;
+    Ok((seen, outside.get(), supporting, body))
 }
 
 #[test]
 fn dialog_content_gets_supporting_text_as_a_default_not_an_override() -> TestResult {
-    let seen = content_style_seen(|d| d)?.style;
+    let (seen, _, _, _) = content_style_seen(|d| d)?;
     assert!(
         !seen.overrides,
         "no font or colour override reaches the content: {seen:?}"
@@ -399,9 +386,8 @@ fn dialog_content_gets_supporting_text_as_a_default_not_an_override() -> TestRes
         "the body text style is BodyMedium (14)"
     );
 
-    let inherited =
+    let (seen, outside, _, _) =
         content_style_seen(|d| d.content_style(egui_material3::DialogContentStyle::Inherit))?;
-    let (seen, outside) = (inherited.style, inherited.outside);
     assert!(!seen.overrides, "Inherit overrides nothing: {seen:?}");
     assert_eq!(
         seen.label_color, outside,
@@ -412,12 +398,12 @@ fn dialog_content_gets_supporting_text_as_a_default_not_an_override() -> TestRes
 
 #[test]
 fn dialog_supporting_text_sits_above_the_content() -> TestResult {
-    let shown = content_style_seen(|d| {
+    let (_, _, supporting, body) = content_style_seen(|d| {
         d.supporting_text("Supporting words")
             .content_style(egui_material3::DialogContentStyle::Inherit)
     })?;
-    let supporting = shown.supporting.ok_or("the supporting text is shown")?;
-    let body = shown.body.ok_or("the content is shown")?;
+    let supporting = supporting.ok_or("the supporting text is shown")?;
+    let body = body.ok_or("the content is shown")?;
     assert!(
         supporting.max.y <= body.min.y,
         "supporting text above the content: {supporting:?} {body:?}"
