@@ -452,9 +452,9 @@ impl eframe::App for MaterialApp {
             match self.load_theme_from_file(&path) {
                 Ok(theme) => {
                     self.selected_file_path = Some(path);
-                    self.update_theme(|global_theme| {
-                        global_theme.material_theme = Some(theme);
-                        global_theme.selected_colors.clear();
+                    self.update_theme(ctx, |settings| {
+                        settings.material_theme = Some(theme);
+                        settings.selected_colors.clear();
                     });
                 }
                 Err(e) => {
