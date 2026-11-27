@@ -246,7 +246,6 @@ impl<'a> ListItem<'a> {
             drawer: None,
             leading_ui: None,
             content_ui: None,
-            corner_radius: None,
         }
     }
 

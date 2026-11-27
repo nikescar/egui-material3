@@ -1,6 +1,6 @@
 //! Type definitions for Material Design 3 List Components
 
-use egui::{ecolor::Color32, Rect, Response, Sense, Vec2};
+use egui::{ecolor::Color32, Rect, Vec2};
 
 pub enum ListTileStyle {
     /// Use a title font appropriate for a list tile in a list.
@@ -341,6 +341,4 @@ pub struct ListItem<'a> {
     pub(crate) leading_ui: Option<(Vec2, ListItemUi<'a>)>,
     /// Custom UI replacing the leading, text and trailing content
     pub(crate) content_ui: Option<ListItemUi<'a>>,
-    /// Corners of the container, state layer and focus ring in every state
-    pub(crate) corner_radius: Option<egui::CornerRadius>,
 }
