@@ -321,9 +321,9 @@ pub use {
         Density, MaterialTheme, MAX_TYPE_SCALE, MIN_TYPE_SCALE, SUCCESS_SEED, WARNING_SEED,
     },
     menu::{
-        context_menu, menu, menu_item, Corner, FocusState, MaterialMenu, MaterialMenuItem,
-        MenuBarThemeData, MenuButtonThemeData, MenuEntry, MenuItem, MenuResponse, MenuStyle,
-        MenuThemeData, MenuVariant, Positioning,
+        context_menu, menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData,
+        MenuButtonThemeData, MenuEntry, MenuItem, MenuResponse, MenuStyle, MenuThemeData,
+        MenuVariant, Positioning,
     },
     navigation::{NavigationBadge, NavigationItem},
     navigation_bar::{NavigationBar, NavigationBarVariant},
