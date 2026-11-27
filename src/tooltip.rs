@@ -318,11 +318,7 @@ impl MaterialTooltip {
         let open = Tooltip::should_show_tooltip(response, false);
         let mut tooltip = Tooltip::for_widget(response);
         tooltip.popup = tooltip.popup.open(open);
-        let (tooltip, gap) = match self.anchor {
-            TooltipAnchor::Widget => (tooltip, GAP),
-            TooltipAnchor::Pointer => (tooltip.at_pointer(), POINTER_GAP),
-        };
-        self.show_tooltip(tooltip, gap, add_contents)
+        self.show_tooltip(tooltip, add_contents)
     }
 
     /// Show the tooltip at `target_rect` now, with no hover check or delay.
@@ -330,7 +326,7 @@ impl MaterialTooltip {
         let id = ui.next_auto_id().with("material_tooltip");
         let tooltip = Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), id, target_rect);
         // Always open: whether it showed only depends on the anchor existing.
-        let _ = self.show_tooltip(tooltip, GAP, |ui| self.text_label(ui));
+        let _ = self.show_tooltip(tooltip, |ui| self.text_label(ui));
     }
 
     /// The tooltip's text as a wrapped `BodySmall` label.
@@ -352,7 +348,6 @@ impl MaterialTooltip {
     fn show_tooltip<R>(
         &self,
         tooltip: Tooltip<'_>,
-        gap: f32,
         add_contents: impl FnOnce(&mut Ui) -> R,
     ) -> Option<R> {
         let ctx = tooltip.popup.ctx().clone();
@@ -377,30 +372,17 @@ impl MaterialTooltip {
         let key = tooltip.popup.get_id();
         let anchor = tooltip.popup.get_anchor_rect();
         let content_max = (self.max_width - 2.0 * self.padding.x).max(1.0);
-        let mut scale = 1.0;
-        let shown = tooltip.show(|ui| {
-            let (opacity, entering) = tooltip_enter(ui.ctx(), key);
-            scale = entering;
-            ui.multiply_opacity(opacity);
-            frame
-                .show(ui, |ui| {
-                    ui.set_max_width(content_max);
-                    ui.set_min_size(Vec2::new(
-                        (MIN_WIDTH - 2.0 * self.padding.x).max(0.0),
-                        (MIN_HEIGHT - 2.0 * self.padding.y).max(0.0),
-                    ));
-                    ui.visuals_mut().override_text_color = Some(text_color);
-                    add_contents(ui)
-                })
-                .inner
-        });
-        tooltip_after(
-            &ctx,
-            key,
-            anchor,
-            shown.as_ref().map(|inner| (&inner.response, scale)),
-        );
-        shown.map(|inner| inner.inner)
+        tooltip
+            .show(|ui| {
+                ui.set_max_width(content_max);
+                ui.set_min_size(Vec2::new(
+                    (MIN_WIDTH - 2.0 * self.padding.x).max(0.0),
+                    (MIN_HEIGHT - 2.0 * self.padding.y).max(0.0),
+                ));
+                ui.visuals_mut().override_text_color = Some(text_color);
+                add_contents(ui)
+            })
+            .map(|inner| inner.inner)
     }
 }
 
@@ -541,23 +523,7 @@ impl RichTooltip {
                 None => self.text.clone(),
             });
         tooltip.popup = tooltip.popup.frame(Frame::NONE);
-        let ctx = tooltip.popup.ctx().clone();
-        let key = tooltip.popup.get_id();
-        let anchor = tooltip.popup.get_anchor_rect();
-        let mut scale = 1.0;
-        let shown = tooltip.show(|ui| {
-            let (opacity, entering) = tooltip_enter(ui.ctx(), key);
-            scale = entering;
-            ui.multiply_opacity(opacity);
-            self.content(ui, id, add_contents)
-        });
-        tooltip_after(
-            &ctx,
-            key,
-            anchor,
-            shown.as_ref().map(|inner| (&inner.response, scale)),
-        );
-        match shown {
+        match tooltip.show(|ui| self.content(ui, id, add_contents)) {
             Some(inner) => {
                 let (action_clicked, value) = inner.inner;
                 (
