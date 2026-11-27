@@ -181,20 +181,6 @@
 //!     ]));
 //! ```
 //!
-//! ### SVG and OS theme features
-//!
-//! No feature is on by default. `svg` rasterises SVG icons with resvg
-//! (without it an SVG icon paints nothing and the `image_utils` SVG
-//! functions return an error); `system-theme` lets `detect_os_theme`
-//! follow the OS light/dark setting (without it, it returns
-//! `ThemeMode::Light`). Enable both to keep the behaviour of releases
-//! where they were always on:
-//!
-//! ```toml
-//! [dependencies]
-//! egui-material3 = { version = "...", features = ["svg", "system-theme"] }
-//! ```
-//!
 //! ### OnDemand Feature
 //!
 //! Enable the `ondemand` feature for online image support:
@@ -254,13 +240,13 @@ pub mod checkbox;
 pub mod chips;
 pub mod dashcounter;
 pub mod datatable;
-pub mod date_picker;
 pub mod dialog;
-pub mod divider;
 pub mod drawer;
 #[cfg(feature = "spreadsheet")]
 pub mod egui_smol;
 pub mod fab;
+pub mod fab_menu;
+pub mod fonts;
 pub mod icon;
 pub mod iconbutton;
 pub mod image_utils;
@@ -268,7 +254,6 @@ pub mod imagelist;
 pub mod input;
 pub mod layoutgrid;
 pub mod list;
-pub mod loading_indicator;
 pub mod material_symbol;
 pub mod material_theme;
 pub mod menu;
@@ -277,9 +262,7 @@ pub mod noto_emoji;
 pub mod paint;
 pub mod progress;
 pub mod radio;
-pub mod segmented_button;
 pub mod select;
-pub mod shapes;
 pub mod slider;
 pub mod snackbar;
 pub mod spreadsheet;
@@ -288,7 +271,6 @@ pub mod svg_emoji;
 pub mod switch;
 pub mod tabs;
 pub mod theme;
-pub mod time_picker;
 pub mod timeline;
 pub mod tokens;
 pub mod toolbar;
@@ -296,30 +278,25 @@ pub mod tooltip;
 pub mod topappbar;
 pub mod treeview;
 
+// Deprecated FAB items, kept so existing callers compile.
+#[expect(
+    deprecated,
+    reason = "re-exports deprecated items for existing callers"
+)]
+pub use fab::{fab_branded, google_branded_icon, SvgIcon, SvgPath};
+
 // MVVM support module
 pub mod mvvm;
 
-#[expect(
-    deprecated,
-    reason = "kept so existing callers of the old badge sizes still compile"
-)]
-pub use badge::BadgeSize;
-
 pub use {
     actionsheet::{action_sheet, ActionButton, ActionGroup, MaterialActionSheet},
-    badge::{badge, badge_dot, BadgeColor, BadgePosition, MaterialBadge},
+    badge::{badge, badge_dot, BadgeColor, BadgePosition, BadgeSize, MaterialBadge},
     breadcrumbs::{breadcrumbs, MaterialBreadcrumbs},
     button::{MaterialButton, MaterialButtonVariant},
     card2::{elevated_card2, filled_card2, outlined_card2, Card2Variant, MaterialCard2},
-    carousel::{
-        carousel, CarouselItem, CarouselItemLayout, CarouselMetrics, CarouselResponse,
-        CarouselStrategy, MaterialCarousel,
-    },
+    carousel::{carousel, CarouselItem, MaterialCarousel},
     checkbox::{checkbox, MaterialCheckbox},
-    chips::{
-        assist_chip, chip_set, filter_chip, input_chip, suggestion_chip, ChipResponse, ChipVariant,
-        MaterialChip,
-    },
+    chips::{assist_chip, filter_chip, input_chip, suggestion_chip, ChipVariant, MaterialChip},
     dashcounter::{dashcounter, CounterCard, MaterialDashCounter},
     datatable::{
         data_table, CellContent, ColumnWidth, DataTableCell, DataTableColumn, DataTableRow,
@@ -327,20 +304,22 @@ pub use {
         SortDirection, VAlign,
     },
     dialog::{dialog, MaterialDialog},
-    divider::{divider, vertical_divider, DividerOrientation, MaterialDivider},
     drawer::{
         dismissible_drawer, modal_drawer, permanent_drawer, standard_drawer, DrawerAlignment,
         DrawerHeader, DrawerItem, DrawerSection, DrawerThemeData, DrawerVariant, MaterialDrawer,
     },
     egui::TextEdit, // Re-export egui's TextEdit
     fab::{
-        fab_branded, fab_primary, fab_secondary, fab_surface, fab_tertiary, google_branded_icon,
-        FabSize, FabVariant, MaterialFab, SvgIcon, SvgPath,
+        fab_primary, fab_primary_container, fab_secondary, fab_secondary_container, fab_surface,
+        fab_tertiary, fab_tertiary_container, ExtendedFabMetrics, FabMetrics, FabSize, FabVariant,
+        MaterialFab,
     },
-    icon::{icon, MaterialIcon},
+    fab_menu::{FabMenu, FabMenuColors, FabMenuResponse},
+    icon::{icon, paint_icon, Icon, MaterialIcon},
     iconbutton::{
         icon_button_filled, icon_button_filled_tonal, icon_button_outlined, icon_button_standard,
-        icon_button_toggle, IconButtonVariant, MaterialIconButton,
+        icon_button_toggle, IconButtonColors, IconButtonMetrics, IconButtonShape, IconButtonSize,
+        IconButtonVariant, IconButtonWidth, MaterialIconButton,
     },
     imagelist::{
         image_list, masonry_image_list, woven_image_list, ImageListItem, ImageListVariant,
@@ -349,15 +328,13 @@ pub use {
     input::{InputVariant, MaterialInput},
     layoutgrid::{debug_layout_grid, layout_grid, GridTile, GridTileBar, MaterialLayoutGrid},
     list::{
-        list, list_item, ListItem, ListLeading, ListTileStyle, ListTileTitleAlignment,
-        MaterialList, MaterialListState, VisualDensity,
+        list, list_item, ListItem, ListTileStyle, ListTileTitleAlignment, MaterialList,
+        MaterialListState, VisualDensity,
     },
-    loading_indicator::LoadingIndicator,
     material_theme::MaterialTheme,
     menu::{
-        context_menu, menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData,
-        MenuButtonThemeData, MenuEntry, MenuItem, MenuStyle, MenuThemeData, MenuVariant,
-        Positioning,
+        menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData, MenuButtonThemeData,
+        MenuItem, MenuStyle, MenuThemeData, Positioning,
     },
     notification::{
         notification, MaterialNotification, MaterialNotificationWithOffset, NotificationAlign,
@@ -367,11 +344,10 @@ pub use {
         radio, radio_group, radio_list_tile, ListTileControlAffinity, MaterialRadio,
         MaterialRadioGroup, RadioListTile,
     },
-    segmented_button::{Segment, SegmentedButton},
     select::{select, MaterialSelect, MenuAlignment, SelectVariant},
     slider::{
         range_slider, slider, MaterialRangeSlider, MaterialSlider, RangeValues, SliderInteraction,
-        SliderSize, ThumbShape,
+        ThumbShape,
     },
     snackbar::{
         snackbar, snackbar_with_action, MaterialSnackbar, SnackBarBehavior, SnackbarPosition,
