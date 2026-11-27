@@ -373,8 +373,8 @@ pub use {
     input::{InputVariant, MaterialInput},
     layoutgrid::{debug_layout_grid, layout_grid, GridTile, GridTileBar, MaterialLayoutGrid},
     list::{
-        list, list_item, ListItem, ListLeading, ListTileStyle, ListTileTitleAlignment,
-        MaterialList, MaterialListState, VisualDensity,
+        list, list_item, ListItem, ListLeading, ListResponse, ListTileStyle,
+        ListTileTitleAlignment, MaterialList, MaterialListState, VisualDensity,
     },
     loading_indicator::LoadingIndicator,
     material_theme::MaterialTheme,
