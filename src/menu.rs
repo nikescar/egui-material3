@@ -68,7 +68,15 @@
 //! [`MaterialMenu::show_with`] and [`MaterialMenu::show_context_with`]
 //! show arbitrary UI on the menu surface instead of items: the same
 //! container, anchoring, flipping, outside-click and Escape closing, with
-//! the content's own widgets. Content closes the menu with `ui.close()`.
+//! the content's own widgets. As in egui's menus, a click on any clickable
+//! widget in the content closes the menu by default
+//! ([`MaterialMenu::close_behavior`] changes that), and content can close
+//! it with `ui.close()`. [`MaterialMenu::content_item`] adds a Material
+//! item row to the content, and [`MaterialMenu::submenu`] /
+//! [`MaterialMenu::submenu_item`] a row opening a cascading submenu of
+//! more custom content: it opens on hover, click or the Right arrow,
+//! closes with Left or Escape, and a click on a leaf closes the whole
+//! chain.
 
 use std::sync::Arc;
 
@@ -796,8 +804,7 @@ impl<'a> MaterialMenu<'a> {
         self
     }
 
-    /// Kept for compatibility; menu items are reached with the arrow keys,
-    /// and Tab closes the menu.
+    /// Kept for compatibility; menu items are reached with the arrow keys.
     pub fn list_tab_index(self, _index: i32) -> Self {
         self
     }
@@ -821,8 +828,14 @@ impl<'a> MaterialMenu<'a> {
     /// menu's container colour, shape, elevation, vertical padding and
     /// width limits, adds 12 dp (`DropdownMenuItemHorizontalPadding`) at
     /// each side, and closes on an outside click, on Escape, or when the
-    /// content calls `ui.close()`. Clicks inside the content do not close
-    /// it on their own. Returns `None` while the menu is closed.
+    /// content calls `ui.close()`. By default a click on any clickable
+    /// widget in the content closes it too, as in egui's menus; see
+    /// [`close_behavior`](Self::close_behavior). Returns `None` while the
+    /// menu is closed.
+    ///
+    /// [`MaterialMenu::content_item`] adds a Material menu item row to the
+    /// content and [`MaterialMenu::submenu`] a row that opens a cascading
+    /// submenu of more custom content.
     ///
     /// The content applies no text style of its own: it inherits the
     /// surrounding `Ui` style, so use Material widgets or set one.
@@ -958,7 +971,11 @@ impl<'a> MaterialMenu<'a> {
 
     /// Whether a press landed outside every menu rect and the anchor.
     fn clicked_outside(&self, ctx: &Context, top: &TopState, rects: &[Rect]) -> bool {
-        if self.stay_open_on_outside_click || top.frames_open <= 2 {
+        let ignore = match self.close_behavior {
+            PopupCloseBehavior::IgnoreClicks => true,
+            PopupCloseBehavior::CloseOnClick | PopupCloseBehavior::CloseOnClickOutside => false,
+        };
+        if ignore || self.stay_open_on_outside_click || top.frames_open <= 2 {
             return false;
         }
         let clicked_at = ctx.input(|i| {
@@ -1006,64 +1023,56 @@ impl<'a> MaterialMenu<'a> {
         let area_id = root.with("custom");
         // The content's size is known only after it is laid out, so place
         // it with last frame's size (egui hides an area's first frame).
-        let size = ctx
-            .memory(|m| m.area_rect(area_id))
-            .map_or(Vec2::new(style.min_width, 0.0), |r| r.size());
+        let last = ctx.memory(|m| m.area_rect(area_id));
+        let size = last.map_or(Vec2::new(style.min_width, 0.0), |r| r.size());
         let placement = self.placement(ctx, size);
-        let escape = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        let level_key = content_level_id(root);
+        let level_state: ContentLevelState =
+            ctx.data(|d| d.get_temp(level_key)).unwrap_or_default();
+        // With a submenu open, Escape belongs to the deepest submenu (which
+        // takes it while the content runs); otherwise it closes the menu.
+        let escape_first = level_state.open.is_none()
+            && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        ctx.data_mut(|d| d.insert_temp(content_frame_id(root), ContentFrame::default()));
+        let focused = ctx.memory(|m| m.focused());
+        let level = ContentLevel {
+            root,
+            level: level_key,
+            surface: placement,
+            content_width: last.map_or(0.0, |r| {
+                (r.width() - 2.0 * ITEM_HORIZONTAL_PADDING).max(0.0)
+            }),
+            variant: self.variant,
+            style: self.menu_style.clone(),
+            button_theme: self.button_theme.clone(),
+        };
 
         let shown = egui::Area::new(area_id)
             .order(egui::Order::Foreground)
             .fixed_pos(placement.min)
             .constrain(false)
             .interactable(true)
-            .show(ctx, |ui| {
-                let corner =
-                    CornerRadius::same(style.corner_radius.round().clamp(0.0, 255.0) as u8);
-                let painter = ui.painter().clone();
-                let shadow_slots = style
-                    .elevation
-                    .shadows(style.shadow_color)
-                    .map(|_| painter.add(egui::Shape::Noop));
-                let background_slot = painter.add(egui::Shape::Noop);
-                let margin = egui::Margin::symmetric(
-                    ITEM_HORIZONTAL_PADDING.round().clamp(0.0, 127.0) as i8,
-                    style.padding.round().clamp(0.0, 127.0) as i8,
-                );
-                let mut content = ui.new_child(
-                    egui::UiBuilder::new()
-                        .max_rect(Rect::from_min_size(
-                            ui.max_rect().min + margin.left_top(),
-                            Vec2::new((style.max_width - margin.sum().x).max(0.0), f32::INFINITY),
-                        ))
-                        .layout(egui::Layout::top_down(egui::Align::Min))
-                        .closable(),
-                );
-                content.set_min_width((style.min_width - margin.sum().x).max(0.0));
-                let inner = add_contents(&mut content);
-                let should_close = content.should_close();
-                let surface = Rect::from_min_max(
-                    content.min_rect().min - margin.left_top(),
-                    content.min_rect().max + margin.right_bottom(),
-                );
-                let response = ui.allocate_rect(surface, Sense::hover());
-                crate::a11y::describe(&response, Role::Menu, true, "", None);
-                for (slot, shadow) in shadow_slots
-                    .into_iter()
-                    .zip(style.elevation.shadows(style.shadow_color))
-                {
-                    if shadow.color != Color32::TRANSPARENT {
-                        painter.set(slot, shadow.as_shape(surface, corner));
-                    }
-                }
-                painter.set(
-                    background_slot,
-                    egui::epaint::RectShape::filled(surface, corner, style.background_color),
-                );
-                (inner, response, should_close)
-            });
+            // The surface itself is not clickable, so a click on it is not
+            // a click on a widget.
+            .sense(Sense::hover())
+            .show(ctx, |ui| content_surface(ui, &style, level, add_contents));
         let (inner, response, should_close) = shown.inner;
-        let close = escape || should_close || self.clicked_outside(ctx, &top, &[response.rect]);
+
+        let mut frame: ContentFrame = ctx
+            .data(|d| d.get_temp(content_frame_id(root)))
+            .unwrap_or_default();
+        frame.layers.push(response.layer_id);
+        frame.rects.push(response.rect);
+        drop_stale_open(ctx, level_key, &frame);
+        let escape = escape_first || ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        let clicked_inside = match self.close_behavior {
+            PopupCloseBehavior::CloseOnClick => content_widget_clicked(ctx, &frame, focused),
+            PopupCloseBehavior::CloseOnClickOutside | PopupCloseBehavior::IgnoreClicks => false,
+        };
+        let close = escape
+            || should_close
+            || clicked_inside
+            || self.clicked_outside(ctx, &top, &frame.rects);
         self.finish(ctx, root, top, close, open);
         Some(egui::InnerResponse::new(inner, response))
     }
@@ -1369,7 +1378,6 @@ fn content_row(
         segmented: false,
         typeahead_delay: 0.0,
         now: ctx.input(|i| i.time),
-        keys: false,
     };
     let text = item_text(&ctx, item, &items);
     let lead = has_leading(item);
@@ -1408,6 +1416,23 @@ fn content_row(
         &config,
     );
     response
+}
+
+/// The first focusable, enabled widget on `layer` this frame.
+fn first_focusable(ctx: &Context, layer: LayerId) -> Option<Id> {
+    ctx.viewport(|viewport| {
+        viewport
+            .this_pass
+            .widgets
+            .get_layer(layer)
+            .find(|w| w.enabled && w.sense.is_focusable())
+            .map(|w| w.id)
+    })
+}
+
+/// The layer of widget `id`, from this frame or the last.
+fn widget_layer(ctx: &Context, id: Id) -> Option<LayerId> {
+    ctx.read_response(id).map(|r| r.layer_id)
 }
 
 impl MaterialMenu<'_> {
@@ -1607,20 +1632,13 @@ impl MaterialMenu<'_> {
                 style: level.style.clone(),
                 button_theme: level.button_theme.clone(),
             };
-            let opacity = menu_enter(&ctx, area_id, row, sub_rect);
             let area = egui::Area::new(area_id)
-                // The crate animates this surface itself (and honours reduced
-                // motion), so egui's own fade-in stays off.
-                .fade_in(false)
                 .order(egui::Order::Foreground)
                 .fixed_pos(sub_rect.min)
                 .constrain(false)
                 .interactable(true)
                 .sense(Sense::hover())
-                .show(&ctx, |ui| {
-                    ui.multiply_opacity(opacity);
-                    content_surface(ui, &style, child, add_contents)
-                });
+                .show(&ctx, |ui| content_surface(ui, &style, child, add_contents));
             let (inner, surface, should_close) = area.inner;
             let layer = surface.layer_id;
             let child_rect = surface.rect;
@@ -1645,7 +1663,7 @@ impl MaterialMenu<'_> {
                 child_state.open = None;
             }
             if child_state.focus_first {
-                if let Some(first) = crate::a11y::first_focusable(&ctx, layer, true) {
+                if let Some(first) = first_focusable(&ctx, layer) {
                     ctx.memory_mut(|m| m.request_focus(first));
                     child_state.focus_first = false;
                 }
@@ -1657,7 +1675,7 @@ impl MaterialMenu<'_> {
             let deepest = child_state.open.is_none();
             let focus_inside = ctx
                 .memory(|m| m.focused())
-                .and_then(|f| crate::a11y::widget_layer(&ctx, f))
+                .and_then(|f| widget_layer(&ctx, f))
                 == Some(layer);
             let escape = deepest && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
             let left = deepest
