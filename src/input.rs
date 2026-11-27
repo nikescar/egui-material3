@@ -543,6 +543,17 @@ impl<'a> MaterialInput<'a> {
             (label, placeholder)
         };
 
+        // A dense field has no room for a floating label: the label is the
+        // placeholder instead, and the accessible name either way.
+        let dense = density < 0;
+        let accessible_name = label.clone();
+        let (label, placeholder) = if dense {
+            (None, placeholder.or(label))
+        } else {
+            (label, placeholder)
+        };
+        let min_container_height = container_height_for_density(density);
+
         // Horizontal layout: icons push the text in to 52 dp.
         let width = match width {
             Some(width) if !fill_width => width,
