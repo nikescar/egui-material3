@@ -35,18 +35,6 @@
 //! no value indicator (`SliderTokens` has only its colours, label font and
 //! `ValueIndicatorActiveBottomSpace`).
 //!
-//! # Motion
-//!
-//! `Slider.kt` lays the thumb out at the value and swaps the handle width
-//! with no animation, and draws no value indicator, so there are no
-//! Compose slider timings to follow. Here the handle springs to a new
-//! value (a tap on the track, a key, a value set by the app, a step while
-//! dragging a stepped slider) and follows the pointer exactly while it
-//! drags a continuous one; its width springs between 4 and 2 dp; both on
-//! the motion scheme's fast spatial spring. The value indicator fades in
-//! and out on the fast effects spring. All of it snaps under
-//! [reduced motion](crate::tokens::motion#reduced-motion).
-//!
 //! # Keyboard
 //!
 //! A focused slider moves by one step (or 1% of the range without steps)
