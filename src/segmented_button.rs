@@ -668,7 +668,6 @@ impl SegmentedButton<'_> {
 
             // Content, centred: [check or icon] [label].
             let show_lead_check = selected && self.show_check;
-            let check_in = check_progress(&ctx, segment_id(index).with("check"), selected);
             let lead_icon = segment.icon.as_ref();
             let center = segment_rect.center();
             let icon_rect_at = |x: f32| {
@@ -680,13 +679,7 @@ impl SegmentedButton<'_> {
             let paint_lead = |x: f32| {
                 let icon_rect = icon_rect_at(x);
                 if show_lead_check {
-                    // Scales up from the bottom-left corner as it fades in.
-                    let size = icon_rect.size() * check_in;
-                    let grown = Rect::from_min_size(
-                        Pos2::new(icon_rect.min.x, icon_rect.max.y - size.y),
-                        size,
-                    );
-                    paint_check(painter, grown, colors.content.gamma_multiply(check_in));
+                    paint_check(painter, icon_rect, colors.content);
                 } else if let Some(Icon::Symbol(icon)) = lead_icon {
                     painter.text(
                         icon_rect.center(),
