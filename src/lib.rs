@@ -317,9 +317,7 @@ pub use {
         ListTileTitleAlignment, MaterialList, MaterialListState, VisualDensity,
     },
     loading_indicator::LoadingIndicator,
-    material_theme::{
-        Density, MaterialTheme, MAX_TYPE_SCALE, MIN_TYPE_SCALE, SUCCESS_SEED, WARNING_SEED,
-    },
+    material_theme::{MaterialTheme, SUCCESS_SEED, WARNING_SEED},
     menu::{
         context_menu, menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData,
         MenuButtonThemeData, MenuEntry, MenuItem, MenuResponse, MenuStyle, MenuThemeData,
