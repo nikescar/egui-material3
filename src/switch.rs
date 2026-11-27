@@ -169,7 +169,7 @@ pub struct MaterialSwitch<'a> {
     selected_icon: Option<char>,
     unselected_icon: Option<char>,
     show_track_outline: bool,
-    dense: Option<bool>,
+    dense: bool,
     accessible_label: Option<String>,
 }
 
@@ -183,7 +183,7 @@ impl<'a> MaterialSwitch<'a> {
             selected_icon: None,
             unselected_icon: None,
             show_track_outline: true,
-            dense: None,
+            dense: false,
             accessible_label: None,
         }
     }
@@ -226,13 +226,11 @@ impl<'a> MaterialSwitch<'a> {
         self
     }
 
-    /// Draws the dense switch: a 39 × 24 dp track in a
+    /// Draws the dense switch (default `false`): a 39 × 24 dp track in a
     /// 40 dp tall touch target, the rest scaled to match. See the
     /// [module docs](self#dense) for every value and where they come from.
-    /// Without a call the switch is dense when the theme's density is
-    /// `-2` or lower ([`MaterialTheme::density`](crate::MaterialTheme::density)).
     pub fn dense(mut self, dense: bool) -> Self {
-        self.dense = Some(dense);
+        self.dense = dense;
         self
     }
 
@@ -305,10 +303,7 @@ impl Widget for MaterialSwitch<'_> {
             .text
             .as_deref()
             .and_then(|text| label_galley(ui, text, text_color));
-        let dense = self
-            .dense
-            .unwrap_or_else(|| MaterialTheme::resolve_density(ui.ctx(), None) <= -2);
-        let geometry = Geometry::of(dense);
+        let geometry = Geometry::of(self.dense);
         let label_width = galley.as_ref().map_or(0.0, |g| LABEL_GAP + g.size().x);
         let desired_size = Vec2::new(geometry.track_width + label_width, geometry.touch_target);
 
@@ -404,7 +399,6 @@ impl Widget for MaterialSwitch<'_> {
         };
         crate::paint::paint_state_layer_animated(
             painter,
-            response.id,
             Rect::from_center_size(thumb_center, Vec2::splat(geometry.state_layer)),
             full_corner(geometry.state_layer),
             layer_color,
