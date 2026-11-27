@@ -232,23 +232,20 @@
 pub mod a11y;
 pub mod actionsheet;
 pub mod badge;
-pub mod bottom_sheet;
 pub mod breadcrumbs;
 pub mod button;
-pub mod button_group;
 pub mod card2;
 pub mod carousel;
 pub mod checkbox;
 pub mod chips;
-pub mod color;
 pub mod dashcounter;
 pub mod datatable;
 pub mod dialog;
+pub mod divider;
 pub mod drawer;
 #[cfg(feature = "spreadsheet")]
 pub mod egui_smol;
 pub mod fab;
-pub mod fonts;
 pub mod icon;
 pub mod iconbutton;
 pub mod image_utils;
@@ -259,20 +256,15 @@ pub mod list;
 pub mod material_symbol;
 pub mod material_theme;
 pub mod menu;
-pub mod navigation;
-pub mod navigation_bar;
-pub mod navigation_rail;
 pub mod notification;
 pub mod noto_emoji;
 pub mod paint;
 pub mod progress;
 pub mod radio;
-pub mod scrim;
+pub mod segmented_button;
 pub mod select;
-pub mod side_sheet;
 pub mod slider;
 pub mod snackbar;
-pub mod split_button;
 pub mod spreadsheet;
 #[cfg(feature = "svg_emoji")]
 pub mod svg_emoji;
@@ -292,10 +284,8 @@ pub mod mvvm;
 pub use {
     actionsheet::{action_sheet, ActionButton, ActionGroup, MaterialActionSheet},
     badge::{badge, badge_dot, BadgeColor, BadgePosition, BadgeSize, MaterialBadge},
-    bottom_sheet::{BottomSheet, BottomSheetKind, BottomSheetResponse, SheetCloseReason},
     breadcrumbs::{breadcrumbs, MaterialBreadcrumbs},
-    button::{ButtonShape, ButtonSize, MaterialButton, MaterialButtonVariant},
-    button_group::{ButtonGroup, ButtonGroupResponse},
+    button::{MaterialButton, MaterialButtonVariant},
     card2::{elevated_card2, filled_card2, outlined_card2, Card2Variant, MaterialCard2},
     carousel::{carousel, CarouselItem, MaterialCarousel},
     checkbox::{checkbox, MaterialCheckbox},
@@ -306,7 +296,8 @@ pub use {
         DataTableSource, DataTableState, DataTableTheme, HAlign, MaterialDataTable, RowAction,
         SortDirection, VAlign,
     },
-    dialog::{dialog, DialogCloseReason, DialogResponse, FullScreenDialog, MaterialDialog},
+    dialog::{dialog, MaterialDialog},
+    divider::{divider, vertical_divider, DividerOrientation, MaterialDivider},
     drawer::{
         dismissible_drawer, modal_drawer, permanent_drawer, standard_drawer, DrawerAlignment,
         DrawerHeader, DrawerItem, DrawerSection, DrawerThemeData, DrawerVariant, MaterialDrawer,
@@ -316,7 +307,7 @@ pub use {
         fab_branded, fab_primary, fab_secondary, fab_surface, fab_tertiary, google_branded_icon,
         FabSize, FabVariant, MaterialFab, SvgIcon, SvgPath,
     },
-    icon::{icon, paint_icon, Icon, MaterialIcon},
+    icon::{icon, MaterialIcon},
     iconbutton::{
         icon_button_filled, icon_button_filled_tonal, icon_button_outlined, icon_button_standard,
         icon_button_toggle, IconButtonVariant, MaterialIconButton,
@@ -336,9 +327,6 @@ pub use {
         menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData, MenuButtonThemeData,
         MenuItem, MenuStyle, MenuThemeData, Positioning,
     },
-    navigation::{NavigationBadge, NavigationItem},
-    navigation_bar::{NavigationBar, NavigationBarVariant},
-    navigation_rail::{NavigationRail, RailHeader},
     notification::{
         notification, MaterialNotification, MaterialNotificationWithOffset, NotificationAlign,
     },
@@ -347,20 +335,17 @@ pub use {
         radio, radio_group, radio_list_tile, ListTileControlAffinity, MaterialRadio,
         MaterialRadioGroup, RadioListTile,
     },
+    segmented_button::{Segment, SegmentedButton},
     select::{select, MaterialSelect, MenuAlignment, SelectVariant},
-    side_sheet::{SideSheet, SideSheetKind, SideSheetResponse},
     slider::{
         range_slider, slider, MaterialRangeSlider, MaterialSlider, RangeValues, SliderInteraction,
         ThumbShape,
     },
     snackbar::{
-        snackbar, snackbar_with_action, MaterialSnackbar, MaterialSnackbarWithOffset,
-        SnackBarBehavior, SnackbarDuration, SnackbarHost, SnackbarId, SnackbarOutcome,
-        SnackbarPosition, SnackbarResult, SnackbarVisuals,
+        snackbar, snackbar_with_action, MaterialSnackbar, SnackBarBehavior, SnackbarPosition,
     },
-    split_button::{SplitButton, SplitButtonResponse},
     switch::{switch, MaterialSwitch},
-    tabs::{tabs_primary, tabs_secondary, MaterialTabs, TabItem, TabLayout, TabVariant},
+    tabs::{tabs_primary, tabs_secondary, MaterialTabs, TabVariant},
     theme::{
         get_global_color, get_global_color_role, get_global_theme, update_global_theme,
         ContrastLevel, MaterialThemeContext, MaterialThemeFile, ThemeMode,
@@ -373,7 +358,7 @@ pub use {
     toolbar::{toolbar, MaterialToolbar, ToolbarElevation},
     tooltip::{
         show_tooltip_on_hover, show_tooltip_on_hover_custom, tooltip, with_tooltip,
-        MaterialTooltip, RichTooltip, RichTooltipResponse, TooltipPosition,
+        MaterialTooltip, TooltipPosition,
     },
     topappbar::{
         center_aligned_top_app_bar, large_top_app_bar, medium_top_app_bar, top_app_bar,
