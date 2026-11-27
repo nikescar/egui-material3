@@ -237,7 +237,7 @@ pub struct SegmentedButton<'a> {
     enabled: bool,
     show_check: bool,
     full_width: bool,
-    height: Option<f32>,
+    height: f32,
     label: Option<String>,
     id_salt: Option<egui::IdSalt>,
 }
@@ -278,7 +278,7 @@ impl<'a> SegmentedButton<'a> {
             enabled: true,
             show_check: true,
             full_width: false,
-            height: None,
+            height: SEGMENTED_BUTTON_HEIGHT,
             label: None,
             id_salt: None,
         }
@@ -324,13 +324,10 @@ impl<'a> SegmentedButton<'a> {
 
     /// Material 3 density: `0` is the 40 dp default, and each step down
     /// takes 4 dp off, to 28 dp at `-3`. Values outside `-3..=0` are
-    /// clamped. Overrides an earlier [`height`](Self::height). Without
-    /// either call the theme's density applies
-    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)), down to
-    /// 24 dp at `-4` and `-5`.
+    /// clamped. Overrides an earlier [`height`](Self::height).
     pub fn density(mut self, density: i8) -> Self {
         let density = density.clamp(SEGMENTED_BUTTON_MIN_DENSITY, 0);
-        self.height = Some(SEGMENTED_BUTTON_HEIGHT + DENSITY_STEP * f32::from(density));
+        self.height = SEGMENTED_BUTTON_HEIGHT + DENSITY_STEP * f32::from(density);
         self
     }
 
@@ -338,11 +335,11 @@ impl<'a> SegmentedButton<'a> {
     /// non-positive values keep the default. Overrides an earlier
     /// [`density`](Self::density).
     pub fn height(mut self, height: f32) -> Self {
-        self.height = Some(if height.is_finite() && height > 0.0 {
+        self.height = if height.is_finite() && height > 0.0 {
             height
         } else {
             SEGMENTED_BUTTON_HEIGHT
-        });
+        };
         self
     }
 
@@ -455,6 +452,7 @@ impl SegmentedButton<'_> {
     /// segment's. Use this instead of `ui.add` to attach a context menu or
     /// read a segment's hover state.
     pub fn show(mut self, ui: &mut Ui) -> SegmentedButtonResponse {
+        let height = self.height;
         let theme = MaterialTheme::of(ui.ctx());
         let ctx = ui.ctx().clone();
         let height = self.height.unwrap_or_else(|| {
