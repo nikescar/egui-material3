@@ -348,7 +348,9 @@ pub use {
         ThumbShape,
     },
     snackbar::{
-        snackbar, snackbar_with_action, MaterialSnackbar, SnackBarBehavior, SnackbarPosition,
+        snackbar, snackbar_with_action, MaterialSnackbar, MaterialSnackbarWithOffset,
+        SnackBarBehavior, SnackbarDuration, SnackbarHost, SnackbarId, SnackbarOutcome,
+        SnackbarPosition, SnackbarResult, SnackbarVisuals,
     },
     split_button::{SplitButton, SplitButtonResponse},
     switch::{switch, MaterialSwitch},
