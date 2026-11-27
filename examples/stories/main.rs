@@ -30,11 +30,10 @@ mod input_window;
 mod layoutgrid_window;
 mod list_window;
 mod menu_window;
-mod navigation_window;
 mod notification_window;
+mod pickers_window;
 mod progress_window;
 mod radio_window;
-mod segmented_button_window;
 mod select_window;
 mod slider_window;
 mod snackbar_window;
@@ -69,11 +68,10 @@ use input_window::InputWindow;
 use layoutgrid_window::LayoutGridWindow;
 use list_window::ListWindow;
 use menu_window::MenuWindow;
-use navigation_window::NavigationWindow;
 use notification_window::NotificationWindow;
+use pickers_window::PickersWindow;
 use progress_window::ProgressWindow;
 use radio_window::RadioWindow;
-use segmented_button_window::SegmentedButtonWindow;
 use select_window::SelectWindow;
 use slider_window::SliderWindow;
 use snackbar_window::SnackbarWindow;
@@ -106,8 +104,8 @@ fn main() -> Result<(), eframe::Error> {
                 "MaterialSymbolsOutlined",
                 include_bytes!("../../resources/MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf"),
             );
-            // Roboto, the Material 3 typeface (bundled with the crate)
-            setup_google_fonts(None);
+            // Prepare Google Sans Code font for Material Design (default)
+            setup_google_fonts(Some("Google Sans Code"));
             setup_google_fonts(Some("Nanum Gothic"));
             // Prepare themes from build-time constants
             setup_local_theme(None);
@@ -141,7 +139,7 @@ struct MaterialApp {
     input_window: InputWindow,
     list_window: ListWindow,
     menu_window: MenuWindow,
-    navigation_window: NavigationWindow,
+    pickers_window: PickersWindow,
     notification_window: NotificationWindow,
     progress_window: ProgressWindow,
     radio_window: RadioWindow,
@@ -163,7 +161,6 @@ struct MaterialApp {
     toolbar_window: ToolbarWindow,
     tooltip_window: TooltipWindow,
     treeview_window: TreeViewWindow,
-    segmented_button_window: SegmentedButtonWindow,
     svgemoji_window: SvgEmojiWindow,
 }
 
@@ -187,7 +184,7 @@ impl Default for MaterialApp {
             input_window: InputWindow::default(),
             list_window: ListWindow::default(),
             menu_window: MenuWindow::default(),
-            navigation_window: NavigationWindow::default(),
+            pickers_window: PickersWindow::default(),
             notification_window: NotificationWindow::default(),
             progress_window: ProgressWindow::default(),
             radio_window: RadioWindow::default(),
@@ -209,7 +206,6 @@ impl Default for MaterialApp {
             toolbar_window: ToolbarWindow::default(),
             tooltip_window: TooltipWindow::default(),
             treeview_window: TreeViewWindow::default(),
-            segmented_button_window: SegmentedButtonWindow::default(),
             svgemoji_window: SvgEmojiWindow::default(),
         }
     }
@@ -391,7 +387,7 @@ impl MaterialApp {
         self.input_window.open = false;
         self.list_window.open = false;
         self.menu_window.open = false;
-        self.navigation_window.open = false;
+        self.pickers_window.open = false;
         self.progress_window.open = false;
         self.radio_window.open = false;
         self.select_window.open = false;
@@ -765,12 +761,11 @@ impl eframe::App for MaterialApp {
                     if ui.add(MaterialButton::filled("Menu Stories")).clicked() {
                         self.menu_window.open = true;
                     }
-
                     if ui
-                        .add(MaterialButton::filled("Navigation Stories"))
+                        .add(MaterialButton::filled("Date & Time Picker Stories"))
                         .clicked()
                     {
-                        self.navigation_window.open = true;
+                        self.pickers_window.open = true;
                     }
 
                     if ui
@@ -843,13 +838,6 @@ impl eframe::App for MaterialApp {
                     }
 
                     if ui
-                        .add(MaterialButton::filled("Segmented Button & Divider Stories"))
-                        .clicked()
-                    {
-                        self.segmented_button_window.open = true;
-                    }
-
-                    if ui
                         .add(MaterialButton::filled("Top App Bar Stories"))
                         .clicked()
                     {
@@ -874,7 +862,7 @@ impl eframe::App for MaterialApp {
         self.input_window.show(ctx);
         self.list_window.show(ctx);
         self.menu_window.show(ctx);
-        self.navigation_window.show(ctx);
+        self.pickers_window.show(ctx);
         self.notification_window.show(ctx);
         self.progress_window.show(ctx);
         self.radio_window.show(ctx);
@@ -897,7 +885,6 @@ impl eframe::App for MaterialApp {
         self.toolbar_window.show(ctx);
         self.tooltip_window.show(ctx);
         self.treeview_window.show(ctx);
-        self.segmented_button_window.show(ctx);
         self.svgemoji_window.show(ctx);
         self.symbol_window.show(ctx);
 
