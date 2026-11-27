@@ -634,14 +634,6 @@ impl<'a> MaterialSearch<'a> {
                 collapse = true;
             }
         } else {
-            let view_rect = ctx.data(|d| d.get_temp::<Rect>(motion_key.with("rect")));
-            transition::paint_exit_with(
-                &ctx,
-                motion_key,
-                ANIMATION_DELAY + ANIMATION_EXIT,
-                |t| delayed(t, ANIMATION_DELAY, ANIMATION_EXIT, EXIT_EASING),
-                |t| view_rect.map(|from| lerp_rect(from, bar_rect, t)),
-            );
             let result = field.collapsed_bar(
                 ui,
                 bar_rect,
