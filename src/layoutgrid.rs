@@ -85,9 +85,8 @@ impl<'a> MaterialLayoutGrid<'a> {
 
     /// What every tile of [`show_rows`](Self::show_rows) senses: hover by
     /// default (widgets inside the tile do their own interaction, as in the
-    /// eager grid), or e.g. `Sense::click()` to make whole tiles clickable
-    /// and arrow-key roving targets (in [`show_rows`](Self::show_rows) the
-    /// grid is then one Tab stop).
+    /// eager grid), or e.g. `Sense::click()` to make whole tiles clickable,
+    /// Tab stops and arrow-key roving targets.
     pub fn tile_sense(mut self, sense: Sense) -> Self {
         self.tile_sense = sense;
         self
@@ -251,9 +250,8 @@ impl<'a> MaterialLayoutGrid<'a> {
     /// [`tile_sense`](Self::tile_sense), and an AccessKit `GridCell` node
     /// with its row and column index inside a `Grid` node that reports the
     /// full `row_count`. Widgets inside a tile get ids that stay put while
-    /// the grid scrolls. When tiles are focusable, the grid is one Tab stop
-    /// (the tile that last had focus while its row is built, else the first
-    /// visible tile) and the arrow keys move between tiles (Left/Right in reading order, Up/Down
+    /// the grid scrolls. When tiles are focusable, Tab reaches them and the
+    /// arrow keys move between tiles (Left/Right in reading order, Up/Down
     /// to the same tile of the neighbouring row), scrolling to the row
     /// focus moves to; a focused tile scrolled out of view stays built.
     ///
@@ -355,17 +353,6 @@ impl<'a> MaterialLayoutGrid<'a> {
         indices.sort_unstable();
         indices.dedup();
 
-        // One Tab stop for the grid: the focused tile, else the tile that
-        // last had focus when its row is built, else the first visible
-        // tile.
-        let remembered = ui
-            .data(|d| d.get_temp::<(usize, usize, usize)>(focus_key))
-            .filter(|(row, _, _)| indices.contains(row));
-        let tab_stop = focused
-            .or(remembered)
-            .map(|(row, tile, _)| (row, tile))
-            .or_else(|| indices.first().map(|&row| (row, 0)));
-
         let mut tiles = Vec::new();
         for index in indices {
             let row_rect = Rect::from_min_size(
@@ -386,7 +373,6 @@ impl<'a> MaterialLayoutGrid<'a> {
                     gutter: self.gutter,
                     columns,
                     sense: self.tile_sense,
-                    tab_stop,
                     debug: self.debug_mode,
                 },
                 column: 0,
@@ -623,9 +609,6 @@ struct RowLayout {
     gutter: f32,
     columns: usize,
     sense: Sense,
-    /// The grid's one Tab stop, `(row, tile)`: only that tile is focusable
-    /// (the arrow keys reach the others).
-    tab_stop: Option<(usize, usize)>,
     debug: bool,
 }
 
@@ -716,11 +699,7 @@ impl GridRow<'_> {
             ),
         );
         let id = tile_id(layout.grid_id, layout.row, tile);
-        let sense = crate::navigation::roving_sense(
-            layout.sense,
-            layout.tab_stop == Some((layout.row, tile)),
-        );
-        let response = self.ui.interact(rect, id, sense);
+        let response = self.ui.interact(rect, id, layout.sense);
         crate::a11y::describe(&response, Role::GridCell, true, label.unwrap_or(""), None);
         let row = layout.row;
         self.ui.ctx().accesskit_node_builder(id, |node| {
