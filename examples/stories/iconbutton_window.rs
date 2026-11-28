@@ -79,8 +79,6 @@ impl IconButtonWindow {
                     self.render_toggles(ui);
                     ui.add_space(16.0);
                     self.render_dense(ui);
-                    ui.add_space(20.0);
-                    self.render_glyphs(ui);
                 });
             });
         self.open = open;
