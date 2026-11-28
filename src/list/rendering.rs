@@ -431,6 +431,442 @@ impl<'a> Widget for MaterialList<'a> {
     }
 }
 
+/// What every row of one list shares.
+struct RowEnv<'t> {
+    theme: &'t MaterialTheme,
+    direction: LayoutDirection,
+    segmented: bool,
+    allow_drawer: bool,
+    row_sense: Sense,
+    list_id: Id,
+}
+
+/// The id of row `index` of the list `list_id`.
+fn row_id(list_id: Id, index: usize) -> Id {
+    list_id.with(("item", index))
+}
+
+/// Up and Down move focus from row `current` to the next enabled row of
+/// `count`; returns the row focus moved to, if it moved.
+fn rove(
+    ui: &Ui,
+    list_id: Id,
+    current: usize,
+    count: usize,
+    mut enabled: impl FnMut(usize) -> bool,
+) -> Option<usize> {
+    ui.memory_mut(|m| {
+        m.set_focus_lock_filter(
+            row_id(list_id, current),
+            EventFilter {
+                vertical_arrows: true,
+                ..Default::default()
+            },
+        );
+    });
+    let none = egui::Modifiers::NONE;
+    let (down, up) = ui.input_mut(|i| {
+        (
+            i.consume_key(none, Key::ArrowDown),
+            i.consume_key(none, Key::ArrowUp),
+        )
+    });
+    let target = if down {
+        (current.saturating_add(1)..count).find(|&i| enabled(i))
+    } else if up {
+        (0..current).rev().find(|&i| enabled(i))
+    } else {
+        None
+    };
+    if let Some(target) = target {
+        ui.memory_mut(|m| m.request_focus(row_id(list_id, target)));
+    }
+    target
+}
+
+/// Where one row goes: its rect and its place among the list's rows.
+#[derive(Clone, Copy)]
+struct RowSlot {
+    rect: Rect,
+    index: usize,
+    count: usize,
+}
+
+/// Lays out, paints and wires up one row (without its drawer content) in
+/// `slot`, and returns its response. Click actions are queued in
+/// `pending`; drawer toggles go to `state`.
+fn show_row<'a>(
+    ui: &mut Ui,
+    env: &RowEnv<'_>,
+    mut item: ListItem<'a>,
+    layout: ItemLayout,
+    slot: RowSlot,
+    state: &mut MaterialListState,
+    pending: &mut Vec<Box<dyn Fn() + 'a>>,
+) -> Response {
+    let RowSlot {
+        rect: item_rect,
+        index,
+        count,
+    } = slot;
+    let theme = env.theme;
+    let direction = env.direction;
+    let segmented = env.segmented;
+    let has_drawer = env.allow_drawer && item.drawer.is_some();
+    let item_response = ui.interact(
+        item_rect,
+        row_id(env.list_id, index),
+        crate::a11y::sense(item.enabled, Sense::click() | env.row_sense),
+    );
+    match &item.leading {
+        Some(ListLeading::Checkbox(checked)) => crate::a11y::toggle(
+            &item_response,
+            egui::Role::CheckBox,
+            item.enabled,
+            &item.primary_text,
+            *checked,
+        ),
+        Some(ListLeading::Radio(selected)) => crate::a11y::toggle(
+            &item_response,
+            egui::Role::RadioButton,
+            item.enabled,
+            &item.primary_text,
+            *selected,
+        ),
+        Some(ListLeading::Avatar(_) | ListLeading::Image(_) | ListLeading::Video { .. }) | None => {
+            crate::a11y::toggle(
+                &item_response,
+                egui::Role::ListItem,
+                item.enabled,
+                &item.primary_text,
+                item.selected,
+            )
+        }
+    }
+
+    let colors = item_colors(theme, &item, segmented);
+    let corners = item_corners(item.selected, segmented, index, count);
+    let owned_painter = ui.painter().clone();
+    let painter = &owned_painter;
+
+    if item.dragged && item.enabled {
+        crate::paint::paint_elevation(
+            painter,
+            item_rect,
+            corners,
+            Elevation::Level4,
+            theme.color(ColorRole::Shadow),
+        );
+    }
+    if colors.container != Color32::TRANSPARENT {
+        painter.rect_filled(item_rect, corners, colors.container);
+    }
+    let mut interaction = InteractionState::from_response(&item_response);
+    interaction.dragged |= item.dragged && item.enabled;
+    let opacity = if interaction.dragged {
+        DRAGGED_OPACITY
+    } else {
+        interaction.opacity()
+    };
+    if opacity > 0.0 {
+        painter.rect_filled(item_rect, corners, colors.label.gamma_multiply(opacity));
+    }
+    if item_response.has_focus() {
+        // Items touch their neighbours, so the ring goes inside.
+        let ring =
+            item_rect.shrink(crate::paint::FOCUS_RING_OFFSET + crate::paint::FOCUS_RING_WIDTH);
+        crate::paint::paint_focus_ring(painter, ring, corners, theme.color(ColorRole::Secondary));
+    }
+
+    // Handle click - drawer toggle takes priority over action callback
+    if item_response.clicked() && item.enabled {
+        if has_drawer {
+            if !state.drawer_open_items.remove(&index) {
+                state.drawer_open_items.insert(index);
+            }
+        } else if let Some(action) = item.action.take() {
+            pending.push(action);
+        }
+    }
+
+    // Vertical anchor of leading/trailing elements: centred, or at
+    // the top for three-line items (ListTileTitleAlignment::ThreeLine).
+    let three_line = layout.height >= 88.0 - 0.5;
+    let top_padding = item.min_vertical_padding.unwrap_or(VERTICAL_SPACE);
+    let align_top = match item
+        .title_alignment
+        .unwrap_or(ListTileTitleAlignment::ThreeLine)
+    {
+        ListTileTitleAlignment::ThreeLine | ListTileTitleAlignment::TitleHeight => three_line,
+        ListTileTitleAlignment::Top => true,
+        ListTileTitleAlignment::Center | ListTileTitleAlignment::Bottom => false,
+    };
+    let align_bottom = item.title_alignment == Some(ListTileTitleAlignment::Bottom);
+    let place_v = |height: f32| -> f32 {
+        if align_top {
+            item_rect.min.y + top_padding
+        } else if align_bottom {
+            item_rect.max.y - top_padding - height
+        } else {
+            item_rect.center().y - height / 2.0
+        }
+    };
+
+    let custom_state = ListItemState {
+        rect: item_rect,
+        enabled: item.enabled,
+        selected: item.selected,
+        hovered: interaction.hovered,
+        pressed: interaction.pressed,
+        focused: item_response.has_focus(),
+        label_color: colors.label,
+        supporting_color: colors.supporting,
+        icon_color: colors.icon,
+    };
+    if let Some(content_ui) = item.content_ui.take() {
+        let content_rect = Rect::from_min_max(
+            Pos2::new(item_rect.min.x + LEADING_SPACE, item_rect.min.y),
+            Pos2::new(item_rect.max.x - TRAILING_SPACE, item_rect.max.y),
+        );
+        let layout_dir = match direction {
+            LayoutDirection::Ltr => egui::Layout::left_to_right(egui::Align::Center),
+            LayoutDirection::Rtl => egui::Layout::right_to_left(egui::Align::Center),
+        };
+        let mut child = ui.new_child(
+            egui::UiBuilder::new()
+                .id_salt(("list_item_content", index))
+                .max_rect(content_rect)
+                .layout(layout_dir),
+        );
+        child.set_clip_rect(item_rect.intersect(ui.clip_rect()));
+        if !item.enabled {
+            child.disable();
+        }
+        content_ui(&mut child, &custom_state);
+    } else {
+        // Leading.
+        let mut content_x = item_rect.min.x + LEADING_SPACE;
+        let leading_ui = item.leading_ui.take();
+        if let Some((size, add_contents)) = leading_ui {
+            let lead_rect = mirror(
+                Rect::from_min_size(Pos2::new(content_x, place_v(size.y)), size),
+                item_rect,
+                direction,
+            );
+            let mut child = ui.new_child(
+                egui::UiBuilder::new()
+                    .id_salt(("list_item_leading", index))
+                    .max_rect(lead_rect)
+                    .layout(egui::Layout::top_down(egui::Align::Center)),
+            );
+            child.set_clip_rect(lead_rect.intersect(ui.clip_rect()));
+            if !item.enabled {
+                child.disable();
+            }
+            add_contents(&mut child, &custom_state);
+            content_x += size.x + title_gap(&item);
+        } else if let Some(size) = leading_size(&item) {
+            let lead_rect = mirror(
+                Rect::from_min_size(Pos2::new(content_x, place_v(size.y)), size),
+                item_rect,
+                direction,
+            );
+            match &item.leading {
+                Some(ListLeading::Avatar(text)) => {
+                    // ListTokens.ItemLeadingAvatar*.
+                    painter.circle_filled(
+                        lead_rect.center(),
+                        AVATAR_SIZE / 2.0,
+                        theme.color(ColorRole::PrimaryContainer),
+                    );
+                    let galley = layout_text_ctx(ui, &TypeRole::TitleMedium.style(), text);
+                    let at = lead_rect.center() - galley.size() / 2.0;
+                    painter.galley(at, galley, theme.color(ColorRole::OnPrimaryContainer));
+                }
+                Some(ListLeading::Image(source)) => {
+                    egui::Image::new(source.clone())
+                        .corner_radius(0)
+                        .paint_at(ui, lead_rect);
+                }
+                Some(ListLeading::Video { source, .. }) => {
+                    egui::Image::new(source.clone())
+                        .corner_radius(CORNER_SMALL)
+                        .paint_at(ui, lead_rect);
+                }
+                Some(ListLeading::Checkbox(checked)) => {
+                    paint_checkbox(painter, lead_rect, *checked, theme, item.enabled);
+                }
+                Some(ListLeading::Radio(selected)) => {
+                    paint_radio(painter, lead_rect, *selected, theme, item.enabled);
+                }
+                None => {
+                    if let Some(icon_name) = &item.leading_icon {
+                        let (icon_center, label) = match &item.leading_icon_label {
+                            // Material Symbols glyphs render ~2 dp above their
+                            // mathematical centre; shift down to compensate.
+                            Some(label) => (lead_rect.center() - Vec2::new(0.0, 10.0), Some(label)),
+                            None => (lead_rect.center() + Vec2::new(0.0, 2.0), None),
+                        };
+                        painter.text(
+                            icon_center,
+                            egui::Align2::CENTER_CENTER,
+                            material_symbol_text(icon_name),
+                            egui::FontId::proportional(ICON_SIZE),
+                            colors.icon,
+                        );
+                        if let Some(label) = label {
+                            let galley = layout_text_ctx(ui, &TypeRole::LabelSmall.style(), label);
+                            let at = Pos2::new(
+                                lead_rect.center().x - galley.size().x / 2.0,
+                                lead_rect.center().y + 4.0,
+                            );
+                            painter.galley(at, galley, colors.supporting);
+                        }
+                    }
+                }
+            }
+            content_x += size.x + title_gap(&item);
+        }
+
+        // Text block, centred vertically.
+        let block = layout.overline.as_ref().map_or(0.0, |g| g.size().y)
+            + layout.primary.size().y
+            + layout.secondary.as_ref().map_or(0.0, |g| g.size().y);
+        let mut text_y = (item_rect.center().y - block / 2.0).max(item_rect.min.y);
+        let text_clip = mirror(
+            Rect::from_min_size(
+                Pos2::new(content_x, item_rect.min.y),
+                Vec2::new(layout.text_width, item_rect.height()),
+            ),
+            item_rect,
+            direction,
+        );
+        let text_painter = painter.with_clip_rect(text_clip.intersect(painter.clip_rect()));
+        let paint_galley = |galley: Arc<Galley>, color: Color32, y: &mut f32| {
+            let size = galley.size();
+            let at = mirror(
+                Rect::from_min_size(Pos2::new(content_x, *y), size),
+                item_rect,
+                direction,
+            );
+            text_painter.galley(at.min, galley, color);
+            *y += size.y;
+        };
+        if let Some(overline) = layout.overline {
+            paint_galley(overline, colors.supporting, &mut text_y);
+        }
+        paint_galley(layout.primary, colors.label, &mut text_y);
+        if let Some(secondary) = layout.secondary {
+            paint_galley(secondary, colors.supporting, &mut text_y);
+        }
+
+        // Trailing elements, from the end inwards.
+        let mut end_x = item_rect.max.x - TRAILING_SPACE;
+        if let Some(icon_name) = &item.trailing_icon {
+            let slot = mirror(
+                Rect::from_min_size(
+                    Pos2::new(end_x - ICON_SIZE, place_v(ICON_SIZE)),
+                    Vec2::splat(ICON_SIZE),
+                ),
+                item_rect,
+                direction,
+            );
+            painter.text(
+                slot.center(),
+                egui::Align2::CENTER_CENTER,
+                material_symbol_text(icon_name),
+                egui::FontId::proportional(ICON_SIZE),
+                colors.icon,
+            );
+            end_x -= ICON_SIZE + BETWEEN_SPACE;
+        } else if has_drawer && item.trailing_text.is_none() && item.trailing_widget.is_none() {
+            let is_open = state.drawer_open_items.contains(&index);
+            let slot = mirror(
+                Rect::from_min_size(
+                    Pos2::new(end_x - EXPAND_CONTAINER, place_v(EXPAND_CONTAINER)),
+                    Vec2::splat(EXPAND_CONTAINER),
+                ),
+                item_rect,
+                direction,
+            );
+            let chevron_response = ui.interact(
+                slot,
+                row_id(env.list_id, index).with("drawer_chevron"),
+                Sense::click(),
+            );
+            crate::a11y::toggle(
+                &chevron_response,
+                egui::Role::Button,
+                true,
+                "Expand",
+                is_open,
+            );
+            if chevron_response.clicked() && !state.drawer_open_items.remove(&index) {
+                state.drawer_open_items.insert(index);
+            }
+            let is_open = state.drawer_open_items.contains(&index);
+            // ExpandedListTokens.*ItemTrailingIconContainerColor / IconColor.
+            let container = if is_open {
+                theme.color(ColorRole::SurfaceContainer)
+            } else {
+                theme.color(ColorRole::Surface)
+            };
+            let painter = ui.painter();
+            painter.circle_filled(slot.center(), EXPAND_CONTAINER / 2.0, container);
+            painter.text(
+                slot.center(),
+                egui::Align2::CENTER_CENTER,
+                material_symbol_text(if is_open {
+                    "expand_less"
+                } else {
+                    "expand_more"
+                }),
+                egui::FontId::proportional(ICON_SIZE),
+                if item.enabled {
+                    theme.color(ColorRole::OnSurface)
+                } else {
+                    colors.icon
+                },
+            );
+            end_x -= EXPAND_CONTAINER + BETWEEN_SPACE;
+        }
+        if let Some(widget_fn) = &item.trailing_widget {
+            let widget_height = 32.0;
+            let widget_rect = mirror(
+                Rect::from_min_size(
+                    Pos2::new(end_x - TRAILING_WIDGET_WIDTH, place_v(widget_height)),
+                    Vec2::new(TRAILING_WIDGET_WIDTH, widget_height),
+                ),
+                item_rect,
+                direction,
+            );
+            let layout_dir = match direction {
+                LayoutDirection::Ltr => egui::Layout::right_to_left(egui::Align::Center),
+                LayoutDirection::Rtl => egui::Layout::left_to_right(egui::Align::Center),
+            };
+            ui.scope_builder(egui::UiBuilder::new().max_rect(widget_rect), |ui| {
+                ui.with_layout(layout_dir, |ui| {
+                    widget_fn(ui);
+                });
+            });
+            end_x -= TRAILING_WIDGET_WIDTH + BETWEEN_SPACE;
+        }
+        if let Some(trailing_text) = &item.trailing_text {
+            // ListTokens.ItemTrailingSupportingTextFont / Color.
+            let galley = layout_text_ctx(ui, &TypeRole::LabelSmall.style(), trailing_text);
+            let size = galley.size();
+            let at = mirror(
+                Rect::from_min_size(Pos2::new(end_x - size.x, place_v(size.y)), size),
+                item_rect,
+                direction,
+            );
+            ui.painter().galley(at.min, galley, colors.supporting);
+        }
+    }
+
+    item_response
+}
+
 impl<'a> MaterialList<'a> {
     /// Shows the list and returns its response and one response per row
     /// (see [`ListResponse`]). `ui.add(list)` shows it the same way and
@@ -500,7 +936,7 @@ impl<'a> MaterialList<'a> {
             }
         }
         if count > 1 {
-            total_height += (count - 1) as f32 * gap;
+            total_height += (count - 1) as f32 * row_gap(dividers, segmented);
         }
 
         let (rect, response) =
@@ -511,28 +947,13 @@ impl<'a> MaterialList<'a> {
                 .rect_filled(rect, 0.0, theme.color(ColorRole::Surface));
         }
 
-        // One Tab stop for the list: the focused row, else the row that
-        // last had focus, else the first enabled row.
-        let focus_key = list_id.with("focused_row");
-        let group: Vec<(Id, bool)> = self
-            .items
-            .iter()
-            .enumerate()
-            .map(|(index, item)| (row_id(list_id, index), item.enabled))
-            .collect();
-        let remembered = ui.data(|d| d.get_temp::<usize>(focus_key));
-        let tab_stop = crate::navigation::tab_stop(ui.ctx(), &group, remembered);
-        if let Some(stop) = tab_stop {
-            ui.data_mut(|d| d.insert_temp(focus_key, stop));
-        }
         let env = RowEnv {
             theme: &theme,
             direction: theme.layout_direction,
             segmented,
             allow_drawer: self.allow_drawer,
-            row_sense,
+            row_sense: self.row_sense,
             list_id,
-            tab_stop,
         };
         let mut current_y = rect.min.y;
         let mut pending_actions = Vec::new();
@@ -543,370 +964,6 @@ impl<'a> MaterialList<'a> {
                 Pos2::new(rect.min.x, current_y),
                 Vec2::new(rect.width(), layout.height),
             );
-            let has_drawer = self.allow_drawer && item.drawer.is_some();
-            let item_response = ui.interact(
-                item_rect,
-                item_id(index),
-                crate::a11y::sense(item.enabled, Sense::click() | self.row_sense),
-            );
-            rows.push(item_response.clone());
-            match &item.leading {
-                Some(ListLeading::Checkbox(checked)) => crate::a11y::toggle(
-                    &item_response,
-                    egui::Role::CheckBox,
-                    item.enabled,
-                    &item.primary_text,
-                    *checked,
-                ),
-                Some(ListLeading::Radio(selected)) => crate::a11y::toggle(
-                    &item_response,
-                    egui::Role::RadioButton,
-                    item.enabled,
-                    &item.primary_text,
-                    *selected,
-                ),
-                Some(
-                    ListLeading::Avatar(_) | ListLeading::Image(_) | ListLeading::Video { .. },
-                )
-                | None => crate::a11y::toggle(
-                    &item_response,
-                    egui::Role::ListItem,
-                    item.enabled,
-                    &item.primary_text,
-                    item.selected,
-                ),
-            }
-
-            let colors = item_colors(&theme, &item, segmented);
-            let corners = item_corners(item.selected, segmented, index, count);
-            let owned_painter = ui.painter().clone();
-            let painter = &owned_painter;
-
-            if item.dragged && item.enabled {
-                crate::paint::paint_elevation(
-                    painter,
-                    item_rect,
-                    corners,
-                    Elevation::Level4,
-                    theme.color(ColorRole::Shadow),
-                );
-            }
-            if colors.container != Color32::TRANSPARENT {
-                painter.rect_filled(item_rect, corners, colors.container);
-            }
-            let mut interaction = InteractionState::from_response(&item_response);
-            interaction.dragged |= item.dragged && item.enabled;
-            let opacity = if interaction.dragged {
-                DRAGGED_OPACITY
-            } else {
-                interaction.opacity()
-            };
-            if opacity > 0.0 {
-                painter.rect_filled(item_rect, corners, colors.label.gamma_multiply(opacity));
-            }
-            if item_response.has_focus() {
-                // Items touch their neighbours, so the ring goes inside.
-                let ring = item_rect
-                    .shrink(crate::paint::FOCUS_RING_OFFSET + crate::paint::FOCUS_RING_WIDTH);
-                crate::paint::paint_focus_ring(
-                    painter,
-                    ring,
-                    corners,
-                    theme.color(ColorRole::Secondary),
-                );
-            }
-
-            // Handle click - drawer toggle takes priority over action callback
-            if item_response.clicked() && item.enabled {
-                if has_drawer {
-                    if !state.drawer_open_items.remove(&index) {
-                        state.drawer_open_items.insert(index);
-                    }
-                } else if let Some(action) = item.action.take() {
-                    pending_actions.push(action);
-                }
-            }
-
-            // Vertical anchor of leading/trailing elements: centred, or at
-            // the top for three-line items (ListTileTitleAlignment::ThreeLine).
-            let three_line = layout.height >= 88.0 - 0.5;
-            let top_padding = item.min_vertical_padding.unwrap_or(VERTICAL_SPACE);
-            let align_top = match item
-                .title_alignment
-                .unwrap_or(ListTileTitleAlignment::ThreeLine)
-            {
-                ListTileTitleAlignment::ThreeLine | ListTileTitleAlignment::TitleHeight => {
-                    three_line
-                }
-                ListTileTitleAlignment::Top => true,
-                ListTileTitleAlignment::Center | ListTileTitleAlignment::Bottom => false,
-            };
-            let align_bottom = item.title_alignment == Some(ListTileTitleAlignment::Bottom);
-            let place_v = |height: f32| -> f32 {
-                if align_top {
-                    item_rect.min.y + top_padding
-                } else if align_bottom {
-                    item_rect.max.y - top_padding - height
-                } else {
-                    item_rect.center().y - height / 2.0
-                }
-            };
-
-            let custom_state = ListItemState {
-                rect: item_rect,
-                enabled: item.enabled,
-                selected: item.selected,
-                hovered: interaction.hovered,
-                pressed: interaction.pressed,
-                focused: item_response.has_focus(),
-                label_color: colors.label,
-                supporting_color: colors.supporting,
-                icon_color: colors.icon,
-            };
-            if let Some(content_ui) = item.content_ui.take() {
-                let content_rect = Rect::from_min_max(
-                    Pos2::new(item_rect.min.x + LEADING_SPACE, item_rect.min.y),
-                    Pos2::new(item_rect.max.x - TRAILING_SPACE, item_rect.max.y),
-                );
-                let layout_dir = match direction {
-                    LayoutDirection::Ltr => egui::Layout::left_to_right(egui::Align::Center),
-                    LayoutDirection::Rtl => egui::Layout::right_to_left(egui::Align::Center),
-                };
-                let mut child = ui.new_child(
-                    egui::UiBuilder::new()
-                        .id_salt(("list_item_content", index))
-                        .max_rect(content_rect)
-                        .layout(layout_dir),
-                );
-                child.set_clip_rect(item_rect.intersect(ui.clip_rect()));
-                if !item.enabled {
-                    child.disable();
-                }
-                content_ui(&mut child, &custom_state);
-            } else {
-                // Leading.
-                let mut content_x = item_rect.min.x + LEADING_SPACE;
-                let leading_ui = item.leading_ui.take();
-                if let Some((size, add_contents)) = leading_ui {
-                    let lead_rect = mirror(
-                        Rect::from_min_size(Pos2::new(content_x, place_v(size.y)), size),
-                        item_rect,
-                        direction,
-                    );
-                    let mut child = ui.new_child(
-                        egui::UiBuilder::new()
-                            .id_salt(("list_item_leading", index))
-                            .max_rect(lead_rect)
-                            .layout(egui::Layout::top_down(egui::Align::Center)),
-                    );
-                    child.set_clip_rect(lead_rect.intersect(ui.clip_rect()));
-                    if !item.enabled {
-                        child.disable();
-                    }
-                    add_contents(&mut child, &custom_state);
-                    content_x += size.x + title_gap(&item);
-                } else if let Some(size) = leading_size(&item) {
-                    let lead_rect = mirror(
-                        Rect::from_min_size(Pos2::new(content_x, place_v(size.y)), size),
-                        item_rect,
-                        direction,
-                    );
-                    match &item.leading {
-                        Some(ListLeading::Avatar(text)) => {
-                            // ListTokens.ItemLeadingAvatar*.
-                            painter.circle_filled(
-                                lead_rect.center(),
-                                AVATAR_SIZE / 2.0,
-                                theme.color(ColorRole::PrimaryContainer),
-                            );
-                            let galley = layout_text_ctx(ui, &TypeRole::TitleMedium.style(), text);
-                            let at = lead_rect.center() - galley.size() / 2.0;
-                            painter.galley(at, galley, theme.color(ColorRole::OnPrimaryContainer));
-                        }
-                        Some(ListLeading::Image(source)) => {
-                            egui::Image::new(source.clone())
-                                .corner_radius(0)
-                                .paint_at(ui, lead_rect);
-                        }
-                        Some(ListLeading::Video { source, .. }) => {
-                            egui::Image::new(source.clone())
-                                .corner_radius(CORNER_SMALL)
-                                .paint_at(ui, lead_rect);
-                        }
-                        Some(ListLeading::Checkbox(checked)) => {
-                            paint_checkbox(painter, lead_rect, *checked, &theme, item.enabled);
-                        }
-                        Some(ListLeading::Radio(selected)) => {
-                            paint_radio(painter, lead_rect, *selected, &theme, item.enabled);
-                        }
-                        None => {
-                            if let Some(icon_name) = &item.leading_icon {
-                                // Material Symbols glyphs render ~2 dp above their
-                                // mathematical centre; shift down to compensate.
-                                let (icon_center, label) = match &item.leading_icon_label {
-                                    Some(label) => {
-                                        (lead_rect.center() - Vec2::new(0.0, 10.0), Some(label))
-                                    }
-                                    None => (lead_rect.center() + Vec2::new(0.0, 2.0), None),
-                                };
-                                painter.text(
-                                    icon_center,
-                                    egui::Align2::CENTER_CENTER,
-                                    material_symbol_text(icon_name),
-                                    egui::FontId::proportional(ICON_SIZE),
-                                    colors.icon,
-                                );
-                                if let Some(label) = label {
-                                    let galley =
-                                        layout_text_ctx(ui, &TypeRole::LabelSmall.style(), label);
-                                    let at = Pos2::new(
-                                        lead_rect.center().x - galley.size().x / 2.0,
-                                        lead_rect.center().y + 4.0,
-                                    );
-                                    painter.galley(at, galley, colors.supporting);
-                                }
-                            }
-                        }
-                    }
-                    content_x += size.x + title_gap(&item);
-                }
-
-                // Text block, centred vertically.
-                let block = layout.overline.as_ref().map_or(0.0, |g| g.size().y)
-                    + layout.primary.size().y
-                    + layout.secondary.as_ref().map_or(0.0, |g| g.size().y);
-                let mut text_y = (item_rect.center().y - block / 2.0).max(item_rect.min.y);
-                let text_clip = mirror(
-                    Rect::from_min_size(
-                        Pos2::new(content_x, item_rect.min.y),
-                        Vec2::new(layout.text_width, item_rect.height()),
-                    ),
-                    item_rect,
-                    direction,
-                );
-                let text_painter = painter.with_clip_rect(text_clip.intersect(painter.clip_rect()));
-                let paint_galley = |galley: Arc<Galley>, color: Color32, y: &mut f32| {
-                    let size = galley.size();
-                    let at = mirror(
-                        Rect::from_min_size(Pos2::new(content_x, *y), size),
-                        item_rect,
-                        direction,
-                    );
-                    text_painter.galley(at.min, galley, color);
-                    *y += size.y;
-                };
-                if let Some(overline) = layout.overline {
-                    paint_galley(overline, colors.supporting, &mut text_y);
-                }
-                paint_galley(layout.primary, colors.label, &mut text_y);
-                if let Some(secondary) = layout.secondary {
-                    paint_galley(secondary, colors.supporting, &mut text_y);
-                }
-
-                // Trailing elements, from the end inwards.
-                let mut end_x = item_rect.max.x - TRAILING_SPACE;
-                if let Some(icon_name) = &item.trailing_icon {
-                    let slot = mirror(
-                        Rect::from_min_size(
-                            Pos2::new(end_x - ICON_SIZE, place_v(ICON_SIZE)),
-                            Vec2::splat(ICON_SIZE),
-                        ),
-                        item_rect,
-                        direction,
-                    );
-                    painter.text(
-                        slot.center(),
-                        egui::Align2::CENTER_CENTER,
-                        material_symbol_text(icon_name),
-                        egui::FontId::proportional(ICON_SIZE),
-                        colors.icon,
-                    );
-                    end_x -= ICON_SIZE + BETWEEN_SPACE;
-                } else if has_drawer
-                    && item.trailing_text.is_none()
-                    && item.trailing_widget.is_none()
-                {
-                    let is_open = state.drawer_open_items.contains(&index);
-                    let slot = mirror(
-                        Rect::from_min_size(
-                            Pos2::new(end_x - EXPAND_CONTAINER, place_v(EXPAND_CONTAINER)),
-                            Vec2::splat(EXPAND_CONTAINER),
-                        ),
-                        item_rect,
-                        direction,
-                    );
-                    let chevron_response =
-                        ui.interact(slot, item_id(index).with("drawer_chevron"), Sense::click());
-                    crate::a11y::toggle(
-                        &chevron_response,
-                        egui::Role::Button,
-                        true,
-                        "Expand",
-                        is_open,
-                    );
-                    if chevron_response.clicked() && !state.drawer_open_items.remove(&index) {
-                        state.drawer_open_items.insert(index);
-                    }
-                    let is_open = state.drawer_open_items.contains(&index);
-                    // ExpandedListTokens.*ItemTrailingIconContainerColor / IconColor.
-                    let container = if is_open {
-                        theme.color(ColorRole::SurfaceContainer)
-                    } else {
-                        theme.color(ColorRole::Surface)
-                    };
-                    let painter = ui.painter();
-                    painter.circle_filled(slot.center(), EXPAND_CONTAINER / 2.0, container);
-                    painter.text(
-                        slot.center(),
-                        egui::Align2::CENTER_CENTER,
-                        material_symbol_text(if is_open {
-                            "expand_less"
-                        } else {
-                            "expand_more"
-                        }),
-                        egui::FontId::proportional(ICON_SIZE),
-                        if item.enabled {
-                            theme.color(ColorRole::OnSurface)
-                        } else {
-                            colors.icon
-                        },
-                    );
-                    end_x -= EXPAND_CONTAINER + BETWEEN_SPACE;
-                }
-                if let Some(widget_fn) = &item.trailing_widget {
-                    let widget_height = 32.0;
-                    let widget_rect = mirror(
-                        Rect::from_min_size(
-                            Pos2::new(end_x - TRAILING_WIDGET_WIDTH, place_v(widget_height)),
-                            Vec2::new(TRAILING_WIDGET_WIDTH, widget_height),
-                        ),
-                        item_rect,
-                        direction,
-                    );
-                    let layout_dir = match direction {
-                        LayoutDirection::Ltr => egui::Layout::right_to_left(egui::Align::Center),
-                        LayoutDirection::Rtl => egui::Layout::left_to_right(egui::Align::Center),
-                    };
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(widget_rect), |ui| {
-                        ui.with_layout(layout_dir, |ui| {
-                            widget_fn(ui);
-                        });
-                    });
-                    end_x -= TRAILING_WIDGET_WIDTH + BETWEEN_SPACE;
-                }
-                if let Some(trailing_text) = &item.trailing_text {
-                    // ListTokens.ItemTrailingSupportingTextFont / Color.
-                    let galley = layout_text_ctx(ui, &TypeRole::LabelSmall.style(), trailing_text);
-                    let size = galley.size();
-                    let at = mirror(
-                        Rect::from_min_size(Pos2::new(end_x - size.x, place_v(size.y)), size),
-                        item_rect,
-                        direction,
-                    );
-                    ui.painter().galley(at.min, galley, colors.supporting);
-                }
-            }
-
             current_y += layout.height;
             let drawer = item.drawer.clone();
             let slot = RowSlot {
@@ -952,9 +1009,9 @@ impl<'a> MaterialList<'a> {
 
             if index + 1 < count {
                 if dividers {
-                    paint_divider(ui, &theme, rect, current_y + (gap - 1.0) / 2.0);
+                    paint_divider(ui, &theme, rect, current_y);
                 }
-                current_y += gap;
+                current_y += row_gap(dividers, segmented);
             }
         }
 
@@ -974,9 +1031,8 @@ impl<'a> MaterialList<'a> {
 
     /// The rows of a [`show_rows`](Self::show_rows) list that fall inside
     /// `viewport`: the vertical span shown, in points from the list's top.
-    /// Rows are `row_height` apart, plus the 1 dp divider, the 2 dp
-    /// segmented gap or the [`row_gap`](Self::row_gap) this list puts
-    /// between them.
+    /// Rows are `row_height` apart, plus the 1 dp divider or the 2 dp
+    /// segmented gap this list puts between them.
     ///
     /// ```rust
     /// use egui_material3::MaterialList;
@@ -991,7 +1047,8 @@ impl<'a> MaterialList<'a> {
         row_count: usize,
         row_height: f32,
     ) -> std::ops::Range<usize> {
-        let stride = sanitize_row_height(row_height) + self.gap();
+        let stride = sanitize_row_height(row_height)
+            + row_gap(self.dividers && !self.segmented, self.segmented);
         let row_at = |y: f32| {
             if y.is_finite() {
                 // Truncation is the point; negative and huge values clamp.
@@ -1023,8 +1080,8 @@ impl<'a> MaterialList<'a> {
     /// Each row is exactly `row_height` tall (as with
     /// [`ListItem::row_height`]), the list fills the available width, and
     /// rows keep everything [`show`](Self::show) gives them: responses (in
-    /// [`ListRowsResponse::rows`]), selection colours, focus rings, one Tab
-    /// stop and Up/Down roving (the list scrolls to the row focus moves to), and an
+    /// [`ListRowsResponse::rows`]), selection colours, focus rings, Tab and
+    /// Up/Down roving (the list scrolls to the row focus moves to), and an
     /// AccessKit node per built row with its position in the set of
     /// `row_count`. Items added with [`item`](Self::item) and drawers are
     /// not shown: a virtualised list needs uniform rows.
@@ -1063,8 +1120,7 @@ impl<'a> MaterialList<'a> {
         let segmented = self.segmented;
         let dividers = self.dividers && !segmented;
         let row_height = sanitize_row_height(row_height);
-        let gap = self.gap();
-        let row_sense = self.effective_row_sense();
+        let gap = row_gap(dividers, segmented);
         let stride = row_height + gap;
         let list_id = self
             .id
@@ -1120,30 +1176,19 @@ impl<'a> MaterialList<'a> {
             }
         }
 
-        // One Tab stop for the list: the focused row (or the one focus moves
-        // to), else the row that last had focus when it is built, else the
-        // first enabled row built.
-        let remembered = ui.data(|d| d.get_temp::<usize>(focus_key));
-        let tab_stop = target
-            .or(focused)
-            .or(remembered.filter(|i| indices.contains(i)));
-        let mut env = RowEnv {
+        let env = RowEnv {
             theme: &theme,
             direction: theme.layout_direction,
             segmented,
             allow_drawer: false,
-            row_sense,
+            row_sense: self.row_sense,
             list_id,
-            tab_stop,
         };
         let mut state = MaterialListState::default();
         let mut pending_actions = Vec::new();
         let mut rows = Vec::with_capacity(indices.len());
         for index in indices {
             let mut item = build_row(index);
-            if env.tab_stop.is_none() && item.enabled {
-                env.tab_stop = Some(index);
-            }
             item.row_height = Some(row_height);
             let layout = item_layout(ui, &item, width, false);
             let item_rect = row_rect(index);
@@ -1172,7 +1217,7 @@ impl<'a> MaterialList<'a> {
                 ui.data_mut(|d| d.insert_temp(focus_key, index));
             }
             if dividers && index + 1 < row_count {
-                paint_divider(ui, &theme, rect, item_rect.max.y + (gap - 1.0) / 2.0);
+                paint_divider(ui, &theme, rect, item_rect.max.y);
             }
             rows.push((index, row));
         }
@@ -1199,34 +1244,16 @@ fn sanitize_row_height(height: f32) -> f32 {
     }
 }
 
-impl MaterialList<'_> {
-    /// The space between two rows: the 2 dp segmented gap, else the
-    /// [`row_gap`](Self::row_gap) (at least the 1 dp divider when dividers
-    /// show), else the divider or none.
-    fn gap(&self) -> f32 {
-        if self.segmented {
-            return SEGMENTED_GAP;
-        }
-        let custom = self
-            .row_gap
-            .filter(|gap| gap.is_finite())
-            .map_or(0.0, |gap| gap.max(0.0));
-        if self.dividers {
-            // DividerTokens.Thickness.
-            custom.max(1.0)
-        } else {
-            custom
-        }
-    }
-
-    /// What every row senses: the click sense plus `row_sense`, or exactly
-    /// `row_sense`.
-    fn effective_row_sense(&self) -> Sense {
-        if self.row_sense_exact {
-            self.row_sense
-        } else {
-            Sense::click() | self.row_sense
-        }
+/// The space between two rows: the 1 dp divider, the 2 dp segmented gap,
+/// or none.
+fn row_gap(dividers: bool, segmented: bool) -> f32 {
+    if dividers {
+        // DividerTokens.Thickness.
+        1.0
+    } else if segmented {
+        SEGMENTED_GAP
+    } else {
+        0.0
     }
 }
 
