@@ -318,7 +318,11 @@ impl MaterialTooltip {
         let open = Tooltip::should_show_tooltip(response, false);
         let mut tooltip = Tooltip::for_widget(response);
         tooltip.popup = tooltip.popup.open(open);
-        self.show_tooltip(tooltip, add_contents)
+        let (tooltip, gap) = match self.anchor {
+            TooltipAnchor::Widget => (tooltip, GAP),
+            TooltipAnchor::Pointer => (tooltip.at_pointer(), POINTER_GAP),
+        };
+        self.show_tooltip(tooltip, gap, add_contents)
     }
 
     /// Show the tooltip at `target_rect` now, with no hover check or delay.
@@ -326,7 +330,7 @@ impl MaterialTooltip {
         let id = ui.next_auto_id().with("material_tooltip");
         let tooltip = Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), id, target_rect);
         // Always open: whether it showed only depends on the anchor existing.
-        let _ = self.show_tooltip(tooltip, |ui| self.text_label(ui));
+        let _ = self.show_tooltip(tooltip, GAP, |ui| self.text_label(ui));
     }
 
     /// The tooltip's text as a wrapped `BodySmall` label.
@@ -348,6 +352,7 @@ impl MaterialTooltip {
     fn show_tooltip<R>(
         &self,
         tooltip: Tooltip<'_>,
+        gap: f32,
         add_contents: impl FnOnce(&mut Ui) -> R,
     ) -> Option<R> {
         let ctx = tooltip.popup.ctx().clone();
