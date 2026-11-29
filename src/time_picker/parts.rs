@@ -32,7 +32,8 @@ pub(super) fn display_value(time: Time, selection: Selection, format: TimeFormat
     }
 }
 
-/// One time selector box (hour or minute). Returns true when clicked.
+/// One time selector box (hour or minute), focusable only when it is its
+/// radio group's Tab stop. Returns true when clicked.
 #[expect(
     clippy::too_many_arguments,
     reason = "a private helper; its callers pass the picker's pieces through"
@@ -46,10 +47,15 @@ pub(super) fn time_selector(
     format: TimeFormat,
     width: f32,
     strings: &TimePickerStrings,
+    is_tab_stop: bool,
 ) -> bool {
     let theme = MaterialTheme::of(ui.ctx());
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, t::SELECTOR_HEIGHT), Sense::hover());
-    let response = ui.interact(rect, id, Sense::click());
+    let response = ui.interact(
+        rect,
+        id,
+        crate::navigation::roving_sense(Sense::click(), is_tab_stop),
+    );
     let selected = state.selection == which;
     let text = display_value(time, which, format);
     let name = match which {

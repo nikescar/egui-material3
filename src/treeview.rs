@@ -12,9 +12,11 @@
 //! `ItemSelectedContainerColor` `secondaryContainer`).
 //!
 //! Every row is one AccessKit `TreeItem` node (with its selected state)
-//! inside a `Tree`, and is a Tab stop. Keyboard: Up/Down move between
-//! visible rows, Right expands a row (or moves to its first child), Left
-//! collapses it (or moves to its parent), Space or Enter selects. The
+//! inside a `Tree`. The tree is one Tab stop: the row that last had focus,
+//! else the first selected row, else the first row. Keyboard: Up/Down move
+//! between visible rows, Home/End to the first and last, Right expands a
+//! row (or moves to its first child), Left collapses it (or moves to its
+//! parent), mirrored in right-to-left layouts; Space or Enter selects. The
 //! widget's response is the union of its rows: `clicked()` when a row was
 //! clicked, `changed()` when selection or expansion changed.
 
@@ -289,12 +291,14 @@ impl<'a> Widget for MaterialTreeView<'a> {
                 LayoutDirection::Ltr => (Key::ArrowRight, Key::ArrowLeft),
                 LayoutDirection::Rtl => (Key::ArrowLeft, Key::ArrowRight),
             };
-            let (down, up, expand, collapse) = ui.input_mut(|i| {
+            let (down, up, expand, collapse, home, end) = ui.input_mut(|i| {
                 (
                     i.consume_key(none, Key::ArrowDown),
                     i.consume_key(none, Key::ArrowUp),
                     i.consume_key(none, expand_key),
                     i.consume_key(none, collapse_key),
+                    i.consume_key(none, Key::Home),
+                    i.consume_key(none, Key::End),
                 )
             });
             let mut focus_to: Option<Id> = None;
@@ -305,6 +309,10 @@ impl<'a> Widget for MaterialTreeView<'a> {
                     focus_to = rows.get(current + 1).map(|r| row_id(r.item));
                 } else if up && current > 0 {
                     focus_to = rows.get(current - 1).map(|r| row_id(r.item));
+                } else if home {
+                    focus_to = rows.first().map(|r| row_id(r.item));
+                } else if end {
+                    focus_to = rows.last().map(|r| row_id(r.item));
                 } else if expand && item.has_children() && item.toggleable {
                     if expanded {
                         focus_to = item.children.first().map(row_id);
@@ -330,6 +338,20 @@ impl<'a> Widget for MaterialTreeView<'a> {
             }
         }
 
+        // One Tab stop: the focused row, else the row that last had focus,
+        // else the first selected row, else the first row.
+        let stop_key = base_id.with("tree_stop");
+        let group: Vec<(Id, bool)> = rows.iter().map(|r| (row_id(r.item), true)).collect();
+        let remembered = ui
+            .data(|d| d.get_temp::<Id>(stop_key))
+            .and_then(|stop| group.iter().position(|(id, _)| *id == stop))
+            .or_else(|| rows.iter().position(|r| self.state.is_selected(&r.item.id)));
+        let stop = crate::navigation::tab_stop(ui.ctx(), &group, remembered);
+        let pending = ui.memory(|m| m.focused());
+        if let Some(id) = pending.filter(|f| group.iter().any(|(id, _)| id == f)) {
+            ui.data_mut(|d| d.insert_temp(stop_key, id));
+        }
+
         let width = ui.available_width();
         let (rect, mut response) = ui.allocate_exact_size(
             Vec2::new(width, rows.len() as f32 * self.item_height),
@@ -348,7 +370,11 @@ impl<'a> Widget for MaterialTreeView<'a> {
             );
             let selected = self.state.is_selected(&item.id);
             let expanded = self.state.is_expanded(&item.id);
-            let row_response = ui.interact(row_rect, row_id(item), Sense::click());
+            let row_response = ui.interact(
+                row_rect,
+                row_id(item),
+                crate::navigation::roving_sense(Sense::click(), stop == Some(index)),
+            );
             crate::a11y::describe(&row_response, egui::Role::TreeItem, true, &item.label, None);
             // A tree item's selection is AccessKit's `selected`, not the
             // `toggled` state egui reports for `WidgetInfo::selected`.

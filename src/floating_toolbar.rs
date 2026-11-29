@@ -11,6 +11,10 @@
 //! colour scheme, with an optional FAB beside it. It can hide while the
 //! content scrolls down.
 //!
+//! The actions are one Tab stop (the one that last had focus, at first the
+//! first): the arrow keys along the toolbar (and Home/End) move between
+//! them, and the FAB is the next Tab stop.
+//!
 //! Values from the Expressive `FloatingToolbarTokens` (androidx-main),
 //! through Compose's `FloatingToolbarDefaults`: HorizontalContainerHeight
 //! and VerticalContainerWidth 64, ContainerShape CornerFull (corner radius
@@ -374,44 +378,55 @@ impl<'a> MaterialFloatingToolbar<'a> {
 
         let colors = ActionColors::new(&theme, theme.color(content_role));
         let step = ACTION_TARGET + ITEM_GAP;
-        for (index, item) in items.into_iter().enumerate() {
-            let along = CONTENT_PADDING + index as f32 * step;
-            let min = if horizontal {
-                let x = if rtl {
-                    container.max.x - along - ACTION_TARGET
+        let axis = if horizontal {
+            crate::navigation::RoveAxis::Horizontal
+        } else {
+            crate::navigation::RoveAxis::Vertical
+        };
+        // The actions are one Tab stop, the arrows moving between them; the
+        // FAB beside them is a stop of its own.
+        response = crate::navigation::focus_group(ui, id, axis, |ui| {
+            let mut response = response;
+            for (index, item) in items.into_iter().enumerate() {
+                let along = CONTENT_PADDING + index as f32 * step;
+                let min = if horizontal {
+                    let x = if rtl {
+                        container.max.x - along - ACTION_TARGET
+                    } else {
+                        container.min.x + along
+                    };
+                    Pos2::new(x, container.min.y + CONTENT_PADDING)
                 } else {
-                    container.min.x + along
+                    Pos2::new(container.min.x + CONTENT_PADDING, container.min.y + along)
                 };
-                Pos2::new(x, container.min.y + CONTENT_PADDING)
-            } else {
-                Pos2::new(container.min.x + CONTENT_PADDING, container.min.y + along)
-            };
-            let target = Rect::from_min_size(min, Vec2::splat(ACTION_TARGET));
-            let item_id = id.with(("item", index));
-            let r = match item {
-                Item::Action {
-                    icon,
-                    label,
-                    mut callback,
-                } => {
-                    let r = icon_action(ui, target, item_id, &icon, &label, colors, None);
-                    if r.clicked() {
-                        callback();
+                let target = Rect::from_min_size(min, Vec2::splat(ACTION_TARGET));
+                let item_id = id.with(("item", index));
+                let r = match item {
+                    Item::Action {
+                        icon,
+                        label,
+                        mut callback,
+                    } => {
+                        let r = icon_action(ui, target, item_id, &icon, &label, colors, None);
+                        if r.clicked() {
+                            callback();
+                        }
+                        r
                     }
-                    r
-                }
-                Item::Toggle { icon, label, value } => {
-                    // Flip before painting, so the frame that sees the click
-                    // already shows (and reports) the new state.
-                    let clicked = ui.ctx().read_response(item_id).is_some_and(|r| r.clicked());
-                    if clicked {
-                        *value = !*value;
+                    Item::Toggle { icon, label, value } => {
+                        // Flip before painting, so the frame that sees the click
+                        // already shows (and reports) the new state.
+                        let clicked = ui.ctx().read_response(item_id).is_some_and(|r| r.clicked());
+                        if clicked {
+                            *value = !*value;
+                        }
+                        icon_action(ui, target, item_id, &icon, &label, colors, Some(*value))
                     }
-                    icon_action(ui, target, item_id, &icon, &label, colors, Some(*value))
-                }
-            };
-            response = response.union(r);
-        }
+                };
+                response = response.union(r);
+            }
+            response
+        });
 
         if let Some(mut slot) = fab_slot {
             let min = if horizontal {

@@ -18,8 +18,8 @@
 use egui::epaint::text::VariationCoords;
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Align2, Area, Color32, Context, CornerRadius, EventFilter, FontId, Id, Key, Modifiers, Order,
-    Painter, Pos2, Rect, Response, Role, Sense, Ui, Vec2,
+    Align2, Area, Color32, Context, CornerRadius, EventFilter, FocusDirection, FontId, Id, Key,
+    Modifiers, Order, Painter, Pos2, Rect, Response, Role, Sense, Ui, Vec2,
 };
 
 use crate::icon::{Icon, SymbolOptions};
@@ -339,6 +339,213 @@ pub(crate) fn rove_focus(
     let (target_id, _) = items.get(target)?;
     ui.memory_mut(|m| m.request_focus(*target_id));
     Some(target)
+}
+
+/// Arrow-key roving within a grid of items laid out in reading order,
+/// `columns` to a row, given with their enabled state: while an item has
+/// keyboard focus, Left and Right (mirrored in right-to-left layouts) move
+/// to the previous or next enabled item, Up and Down to the enabled item a
+/// row before or after, and Home and End to the first and last. Focus does
+/// not wrap. Returns the index focus moved to.
+pub(crate) fn rove_grid(
+    ui: &Ui,
+    items: &[(Id, bool)],
+    columns: usize,
+    right_to_left: bool,
+) -> Option<usize> {
+    let focused = items
+        .iter()
+        .position(|(id, _)| ui.memory(|m| m.has_focus(*id)))?;
+    let (focused_id, _) = items.get(focused)?;
+    ui.memory_mut(|m| {
+        m.set_focus_lock_filter(
+            *focused_id,
+            EventFilter {
+                horizontal_arrows: true,
+                vertical_arrows: true,
+                ..Default::default()
+            },
+        );
+    });
+    let columns = columns.max(1);
+    let (next_key, previous_key) = if right_to_left {
+        (Key::ArrowLeft, Key::ArrowRight)
+    } else {
+        (Key::ArrowRight, Key::ArrowLeft)
+    };
+    let pressed = |key| ui.ctx().input_mut(|i| i.consume_key(Modifiers::NONE, key));
+    let enabled = |index: &usize| items.get(*index).is_some_and(|(_, enabled)| *enabled);
+    let count = items.len();
+    // Steps `step` items at a time from the focused one, forwards or back,
+    // to the first enabled item, stopping at the ends.
+    let walk = |step: usize, forwards: bool| {
+        (1..=count)
+            .map_while(|n| {
+                let distance = n.checked_mul(step)?;
+                if forwards {
+                    focused.checked_add(distance).filter(|&i| i < count)
+                } else {
+                    focused.checked_sub(distance)
+                }
+            })
+            .find(|index| enabled(index))
+    };
+    let target = if pressed(next_key) {
+        walk(1, true)
+    } else if pressed(previous_key) {
+        walk(1, false)
+    } else if pressed(Key::ArrowDown) {
+        walk(columns, true)
+    } else if pressed(Key::ArrowUp) {
+        walk(columns, false)
+    } else if pressed(Key::Home) {
+        (0..count).find(|index| enabled(index))
+    } else if pressed(Key::End) {
+        (0..count).rev().find(|index| enabled(index))
+    } else {
+        None
+    }?;
+    let (target_id, _) = items.get(target)?;
+    ui.memory_mut(|m| m.request_focus(*target_id));
+    Some(target)
+}
+
+/// What [`focus_group`] remembers between frames.
+#[derive(Clone, Debug, Default)]
+struct FocusGroupState {
+    /// The group's focusable widgets, in Tab order.
+    members: Vec<Id>,
+    /// The member Tab enters the group on.
+    stop: Option<Id>,
+    /// Whether a member had keyboard focus at the end of the frame.
+    had_focus: bool,
+    /// Whether Tab or Shift+Tab was pressed during the frame.
+    tab_pressed: bool,
+}
+
+/// Which way Tab was pressed this frame, if it was.
+pub(crate) fn tab_pressed(ctx: &Context) -> Option<FocusDirection> {
+    ctx.input(|i| {
+        i.events.iter().find_map(|event| {
+            if let egui::Event::Key {
+                key: Key::Tab,
+                pressed: true,
+                modifiers,
+                ..
+            } = event
+            {
+                if modifiers.is_none() {
+                    return Some(FocusDirection::Next);
+                }
+                if modifiers.shift_only() {
+                    return Some(FocusDirection::Previous);
+                }
+            }
+            None
+        })
+    })
+}
+
+/// Makes the focusable widgets `add_contents` lays out (on `ui`'s layer)
+/// one Tab stop, for groups of widgets the crate does not draw itself,
+/// such as a toolbar's items: Tab and Shift+Tab enter the group on the
+/// member that last had focus (at first the first one) and leave it in one
+/// step, and the arrows of `axis` (and Home/End) move between the members
+/// in the order they appear on screen.
+/// A text field among them keeps its arrow keys for the caret.
+///
+/// egui has no per-widget Tab index, so the members stay focusable: focus
+/// that Tab moves onto the wrong member is moved to the group's stop, and
+/// Tab pressed on a member moves focus past the group's last member (or,
+/// with Shift, before its first).
+pub(crate) fn focus_group<R>(
+    ui: &mut Ui,
+    id: Id,
+    axis: RoveAxis,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let ctx = ui.ctx().clone();
+    let key = id.with("egui_material3_focus_group");
+    let last: FocusGroupState = ctx.data(|d| d.get_temp(key)).unwrap_or_default();
+    let tab = tab_pressed(&ctx);
+
+    // Leaving: park focus on the member at the end the Tab goes out of, so
+    // egui's own Tab order moves on from there.
+    if ctx
+        .memory(|m| m.focused())
+        .is_some_and(|f| last.members.contains(&f))
+    {
+        let edge = match tab {
+            Some(FocusDirection::Next) => last.members.last(),
+            Some(FocusDirection::Previous) => last.members.first(),
+            Some(
+                FocusDirection::Up
+                | FocusDirection::Right
+                | FocusDirection::Down
+                | FocusDirection::Left
+                | FocusDirection::None,
+            )
+            | None => None,
+        };
+        if let Some(&edge) = edge {
+            ctx.memory_mut(|m| m.request_focus(edge));
+        }
+    }
+
+    let layer = ui.layer_id();
+    let before = ctx.viewport(|v| v.this_pass.widgets.get_layer(layer).count());
+    let inner = add_contents(ui);
+    let members: Vec<(Id, Rect)> = ctx.viewport(|v| {
+        v.this_pass
+            .widgets
+            .get_layer(layer)
+            .skip(before)
+            .filter(|w| w.enabled && w.sense.is_focusable())
+            .map(|w| (w.id, w.rect))
+            .collect()
+    });
+    let is_member = |id: &Id| members.iter().any(|(member, _)| member == id);
+    let focused = ctx.memory(|m| m.focused()).filter(|f| is_member(f));
+    let mut stop = last
+        .stop
+        .filter(|s| is_member(s))
+        .or_else(|| members.first().map(|(member, _)| *member));
+    if let Some(focused) = focused {
+        let arrived_by_tab = !last.had_focus && (tab.is_some() || last.tab_pressed);
+        if arrived_by_tab && stop != Some(focused) {
+            if let Some(stop) = stop {
+                ctx.memory_mut(|m| m.request_focus(stop));
+            }
+        } else if tab.is_none() {
+            stop = Some(focused);
+        }
+        let is_text = ctx.viewport(|v| {
+            v.this_pass.widgets.info(focused).is_some_and(|info| {
+                [Role::TextInput, Role::MultilineTextInput].contains(&info.role)
+            })
+        });
+        if !is_text {
+            // Rove in screen order, which the end-aligned items of a
+            // toolbar do not share with their Tab order.
+            let mut on_screen = members.clone();
+            on_screen.sort_by(|(_, a), (_, b)| match axis {
+                RoveAxis::Horizontal => a.center().x.total_cmp(&b.center().x),
+                RoveAxis::Vertical => a.center().y.total_cmp(&b.center().y),
+            });
+            let items: Vec<(Id, bool)> = on_screen.iter().map(|(id, _)| (*id, true)).collect();
+            if let Some(index) = rove_focus(ui, &items, axis, false) {
+                stop = items.get(index).map(|(member, _)| *member);
+            }
+        }
+    }
+    let state = FocusGroupState {
+        members: members.into_iter().map(|(member, _)| member).collect(),
+        stop,
+        had_focus: focused.is_some(),
+        tab_pressed: tab.is_some(),
+    };
+    ctx.data_mut(|d| d.insert_temp(key, state));
+    inner
 }
 
 /// The modal scrim colour at `fraction` of its full strength (for fades).
