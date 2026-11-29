@@ -129,6 +129,27 @@ impl MaterialTheme {
         crate::theme::clear_context_settings(ctx);
     }
 
+    /// Whether motion is reduced in `ctx`: see
+    /// [`tokens::motion`](crate::tokens::motion#reduced-motion).
+    pub fn reduce_motion(ctx: &Context) -> bool {
+        crate::tokens::motion::reduce_motion(ctx)
+    }
+
+    /// Turns reduced motion on or off for `ctx`: every animation in the
+    /// crate then jumps to its end state. Independent of the theme set with
+    /// [`MaterialTheme::set`], and kept by [`MaterialTheme::clear`].
+    ///
+    /// ```
+    /// use egui_material3::MaterialTheme;
+    ///
+    /// let ctx = egui::Context::default();
+    /// MaterialTheme::set_reduce_motion(&ctx, true);
+    /// assert!(MaterialTheme::reduce_motion(&ctx));
+    /// ```
+    pub fn set_reduce_motion(ctx: &Context, reduce: bool) {
+        crate::tokens::motion::set_reduce_motion(ctx, reduce);
+    }
+
     /// The colour of `role`.
     #[inline]
     pub fn color(&self, role: ColorRole) -> Color32 {

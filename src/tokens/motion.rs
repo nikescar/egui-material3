@@ -5,6 +5,19 @@
 //! motion schemes of `MotionSchemeKeyTokens`). The spring maths is
 //! Compose's `SpringSimulation` (unit mass, closed-form solution), and
 //! the easing is Compose's `CubicBezierEasing`.
+//!
+//! # Reduced motion
+//!
+//! [`set_reduce_motion`] turns a context's motion off: every animation in
+//! the crate ([`animate_value_with_spring`], [`animate_bool_with_time`],
+//! [`animate_value_with_time`], the sheet, dialog and carousel springs, and
+//! the menu, tooltip and snackbar enter and exit transitions) then jumps
+//! straight to its end state, as Android does when the system animator
+//! duration scale (`Settings.Global.ANIMATOR_DURATION_SCALE`, "Remove
+//! animations") is 0. Indeterminate progress and loading indicators keep
+//! moving, since their motion is the information. Map the operating
+//! system's reduced-motion preference to this flag in the app; egui's own
+//! widgets follow `Style::animation_time`, which the app sets separately.
 
 use std::time::Duration;
 
@@ -220,6 +233,82 @@ impl MotionScheme {
     }
 }
 
+fn reduce_motion_id() -> egui::Id {
+    egui::Id::unique("egui_material3::reduce_motion")
+}
+
+/// Whether motion is reduced in `ctx` (off by default). See the
+/// [module docs](self#reduced-motion).
+pub fn reduce_motion(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(reduce_motion_id()))
+        .unwrap_or(false)
+}
+
+/// Turns reduced motion on or off for `ctx`: with it on, every animation in
+/// the crate jumps to its end state. Other contexts are not affected.
+///
+/// ```
+/// let ctx = egui::Context::default();
+/// egui_material3::tokens::motion::set_reduce_motion(&ctx, true);
+/// assert!(egui_material3::tokens::motion::reduce_motion(&ctx));
+/// ```
+pub fn set_reduce_motion(ctx: &egui::Context, reduce: bool) {
+    ctx.data_mut(|d| d.insert_temp(reduce_motion_id(), reduce));
+}
+
+/// `seconds`, or 0 when motion is reduced in `ctx`.
+fn duration_in(ctx: &egui::Context, seconds: f32) -> f32 {
+    if reduce_motion(ctx) {
+        0.0
+    } else {
+        seconds
+    }
+}
+
+/// egui's [`egui::Context::animate_bool_with_time`] (linear), taking no
+/// time when motion is reduced in `ctx`.
+pub fn animate_bool_with_time(ctx: &egui::Context, id: egui::Id, value: bool, seconds: f32) -> f32 {
+    ctx.animate_bool_with_time(id, value, duration_in(ctx, seconds))
+}
+
+/// egui's [`egui::Context::animate_bool_with_time_and_easing`], taking no
+/// time when motion is reduced in `ctx`.
+pub fn animate_bool_with_time_and_easing(
+    ctx: &egui::Context,
+    id: egui::Id,
+    value: bool,
+    seconds: f32,
+    easing: fn(f32) -> f32,
+) -> f32 {
+    ctx.animate_bool_with_time_and_easing(id, value, duration_in(ctx, seconds), easing)
+}
+
+/// egui's [`egui::Context::animate_value_with_time`] (linear), taking no
+/// time when motion is reduced in `ctx`.
+pub fn animate_value_with_time(
+    ctx: &egui::Context,
+    id: egui::Id,
+    target: f32,
+    seconds: f32,
+) -> f32 {
+    ctx.animate_value_with_time(id, target, duration_in(ctx, seconds))
+}
+
+/// Linear progress `0..=1` of a transition of `duration` that started at
+/// `start`, at `now`; 1 when motion is reduced in `ctx` or the duration is
+/// zero. Requests a repaint while it is below 1.
+pub(crate) fn progress_since(ctx: &egui::Context, start: f64, now: f64, duration: Duration) -> f32 {
+    let seconds = duration.as_secs_f64();
+    if reduce_motion(ctx) || seconds <= 0.0 {
+        return 1.0;
+    }
+    let fraction = ((now - start) / seconds).clamp(0.0, 1.0) as f32;
+    if fraction < 1.0 {
+        ctx.request_repaint();
+    }
+    fraction
+}
+
 #[derive(Clone, Copy, Debug)]
 struct SpringState {
     target: f32,
@@ -232,7 +321,8 @@ struct SpringState {
 ///
 /// The first call snaps to `target`. When `target` changes, the spring
 /// restarts from the current value and velocity, so motion stays smooth
-/// when interrupted. Repaints are requested until it settles.
+/// when interrupted. Repaints are requested until it settles. With
+/// [reduced motion](self#reduced-motion) it returns `target` at once.
 pub fn animate_value_with_spring(
     ctx: &egui::Context,
     id: egui::Id,
@@ -240,6 +330,16 @@ pub fn animate_value_with_spring(
     spring: SpringSpec,
 ) -> f32 {
     let now = ctx.input(|i| i.time);
+    if reduce_motion(ctx) {
+        let rest = SpringState {
+            target,
+            start_time: now,
+            x0: 0.0,
+            v0: 0.0,
+        };
+        ctx.data_mut(|d| d.insert_temp(id, rest));
+        return target;
+    }
     let state = ctx.data(|d| d.get_temp::<SpringState>(id));
     let (state, value, velocity) = match state {
         None => {

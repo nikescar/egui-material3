@@ -154,7 +154,8 @@ impl SpringMotion {
     /// The value now, settling (and stopping repaints) once at rest.
     pub(crate) fn step(&mut self, ctx: &Context, spring: SpringSpec, now: f64) -> f32 {
         let (value, velocity) = self.sample(spring, now);
-        if (value - self.target).abs() < 0.5 && velocity.abs() < 1.0 {
+        let reduced = crate::tokens::motion::reduce_motion(ctx);
+        if reduced || ((value - self.target).abs() < 0.5 && velocity.abs() < 1.0) {
             *self = Self::at(self.target, now);
             self.target
         } else {
@@ -473,6 +474,9 @@ impl<'a> BottomSheet<'a> {
             (inner, response, shown.scrim_clicked, shown.escape_pressed)
         } else {
             let shown = egui::Area::new(id)
+                // The crate animates this surface itself (and honours reduced
+                // motion), so egui's own fade-in stays off.
+                .fade_in(false)
                 .order(Order::Middle)
                 .anchor(Align2::LEFT_TOP, area_offset)
                 .constrain(false)

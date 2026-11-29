@@ -214,9 +214,12 @@ fn paint_radio_icon(painter: &Painter, center: Pos2, color: Color32, dot_radius:
 
 /// The animated dot radius for a radio whose response id is `id`.
 fn dot_radius(ui: &Ui, id: Id, selected: bool, full: f32) -> f32 {
-    full * ui
-        .ctx()
-        .animate_bool_with_time(id.with("dot"), selected, DOT_ANIMATION_SECONDS)
+    full * crate::tokens::motion::animate_bool_with_time(
+        ui.ctx(),
+        id.with("dot"),
+        selected,
+        DOT_ANIMATION_SECONDS,
+    )
 }
 
 impl<T: PartialEq + Clone> Widget for MaterialRadio<'_, T> {

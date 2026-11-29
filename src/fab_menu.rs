@@ -256,9 +256,7 @@ impl<'a> FabMenu<'a> {
         );
         let n = self.items.len();
         let total = ITEM_DURATION + ITEM_STAGGER * n.saturating_sub(1) as f32;
-        let clock = ui
-            .ctx()
-            .animate_bool_with_time(id.with("items"), expanded, total);
+        let clock = motion::animate_bool_with_time(ui.ctx(), id.with("items"), expanded, total);
 
         let rtl = theme.layout_direction == LayoutDirection::Rtl;
         let close_rect = if rtl {
@@ -399,6 +397,9 @@ impl<'a> FabMenu<'a> {
 
         let mut clicked = None;
         Area::new(id.with("fab_menu_items"))
+            // The crate animates this surface itself (and honours reduced
+            // motion), so egui's own fade-in stays off.
+            .fade_in(false)
             .order(Order::Foreground)
             .pivot(pivot)
             .fixed_pos(anchor)

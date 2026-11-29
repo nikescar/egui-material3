@@ -849,7 +849,8 @@ impl Widget for MaterialSelect<'_> {
         match &self.trailing_icon {
             Some(icon) => paint_icon(&painter, trailing_center, icon, colors.trailing_icon),
             None => {
-                let turn = ctx.animate_bool_with_time(
+                let turn = crate::tokens::motion::animate_bool_with_time(
+                    &ctx,
                     id.with("arrow_turn"),
                     state.open,
                     crate::input::LABEL_ANIMATION_SECONDS,

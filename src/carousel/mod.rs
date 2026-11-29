@@ -680,7 +680,8 @@ impl<'a> MaterialCarousel<'a> {
         if let Some(animation) = state.animation {
             let t = (now - animation.start_time).max(0.0) as f32;
             let (x, v) = SNAP_SPRING.displacement(animation.x0, animation.v0, t);
-            if x.abs() < 0.5 && v.abs() < 1.0 {
+            let reduced = crate::tokens::motion::reduce_motion(ui.ctx());
+            if reduced || (x.abs() < 0.5 && v.abs() < 1.0) {
                 offset = animation.target;
                 state.animation = None;
             } else {

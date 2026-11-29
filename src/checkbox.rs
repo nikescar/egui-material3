@@ -306,12 +306,14 @@ impl Widget for MaterialCheckbox<'_> {
 
         let selected = state != ToggleableState::Off;
         let ctx = ui.ctx().clone();
-        let t = ctx.animate_bool_with_time(
+        let t = crate::tokens::motion::animate_bool_with_time(
+            &ctx,
             response.id.with("selected"),
             selected,
             CHECK_ANIMATION_SECONDS,
         );
-        let gravitation = ctx.animate_bool_with_time(
+        let gravitation = crate::tokens::motion::animate_bool_with_time(
+            &ctx,
             response.id.with("indeterminate"),
             state == ToggleableState::Indeterminate,
             CHECK_ANIMATION_SECONDS,

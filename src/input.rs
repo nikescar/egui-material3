@@ -1094,7 +1094,13 @@ fn emphasized(t: f32) -> f32 {
 /// The label float progress (0 resting, 1 floated), animated over 150 ms on
 /// the emphasized easing curve.
 pub(crate) fn label_progress(ctx: &egui::Context, id: Id, floated: bool) -> f32 {
-    ctx.animate_bool_with_time_and_easing(id, floated, LABEL_ANIMATION_SECONDS, emphasized)
+    crate::tokens::motion::animate_bool_with_time_and_easing(
+        ctx,
+        id,
+        floated,
+        LABEL_ANIMATION_SECONDS,
+        emphasized,
+    )
 }
 
 /// The label font size at `progress`: BodyLarge resting, BodySmall floated.
