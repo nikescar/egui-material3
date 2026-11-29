@@ -723,6 +723,10 @@ fn tab_stays_inside_the_dialog_and_focus_returns() -> TestResult {
         !harness.get_by_label("Behind").is_focused(),
         "opening takes focus from the app"
     );
+    assert!(
+        harness.get_by_label("One").is_focused(),
+        "opened while a widget had focus, the dialog focuses its first control"
+    );
 
     let mut seen = Vec::new();
     for _ in 0..5 {
@@ -740,11 +744,11 @@ fn tab_stays_inside_the_dialog_and_focus_returns() -> TestResult {
     assert_eq!(
         seen,
         vec![
-            Some("One"),
             Some("Two"),
             Some("One"),
             Some("Two"),
-            Some("One")
+            Some("One"),
+            Some("Two")
         ],
         "Tab cycles through the dialog's widgets"
     );

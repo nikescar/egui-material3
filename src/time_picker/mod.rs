@@ -551,6 +551,7 @@ impl<'a> TimePickerDialog<'a> {
         // The 24 dp content padding (`contentPadding` in `TimePickerDialog.kt`).
         let padding = t::DIALOG_PADDING.round().clamp(0.0, 127.0) as i8;
 
+        crate::scrim::FocusReturn::update(ctx, id, true);
         let modal = egui::Modal::new(id)
             .frame(
                 common::dialog_frame(&theme, t::CONTAINER_COLOR, t::CONTAINER_SHAPE).inner_margin(
@@ -622,11 +623,14 @@ impl<'a> TimePickerDialog<'a> {
                 d.insert_temp(pending_id, pending);
                 d.insert_temp(mode_id, mode);
             }),
-            DialogAction::Confirmed | DialogAction::Dismissed => ctx.data_mut(|d| {
-                d.remove::<Time>(pending_id);
-                d.remove::<TimePickerMode>(mode_id);
-                d.remove::<State>(picker_id);
-            }),
+            DialogAction::Confirmed | DialogAction::Dismissed => {
+                ctx.data_mut(|d| {
+                    d.remove::<Time>(pending_id);
+                    d.remove::<TimePickerMode>(mode_id);
+                    d.remove::<State>(picker_id);
+                });
+                crate::scrim::FocusReturn::update(ctx, id, false);
+            }
         }
         action
     }

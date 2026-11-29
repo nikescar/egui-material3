@@ -606,6 +606,7 @@ impl<'a> DatePickerDialog<'a> {
         config.paint_container = false;
         let theme = MaterialTheme::of(ctx);
 
+        crate::scrim::FocusReturn::update(ctx, id, true);
         let modal = egui::Modal::new(id)
             .frame(common::dialog_frame(
                 &theme,
@@ -643,6 +644,7 @@ impl<'a> DatePickerDialog<'a> {
             DialogAction::Confirmed | DialogAction::Dismissed => {
                 ctx.data_mut(|d| d.remove::<Value>(pending_id));
                 forget(ctx, id.with("picker"));
+                crate::scrim::FocusReturn::update(ctx, id, false);
             }
         }
         action

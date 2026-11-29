@@ -385,9 +385,10 @@ impl<'a> BottomSheet<'a> {
             if !interactive {
                 ui.disable();
             }
-            // Drag anywhere on the sheet; widgets in it win over this.
+            // Drag anywhere on the sheet; widgets in it win over this. Not a
+            // Tab stop: the drag handle is the sheet's keyboard control.
             let sheet_rect = Rect::from_min_size(top_left, Vec2::new(width, state.height));
-            let background = ui.interact(sheet_rect, id.with("sheet_drag"), Sense::drag());
+            let background = ui.interact(sheet_rect, id.with("sheet_drag"), Sense::DRAG);
             let shape = Shape::EXTRA_LARGE_TOP.corner_radius(sheet_rect, theme.layout_direction);
             let surface = scrim::elevated_surface(
                 ui,
