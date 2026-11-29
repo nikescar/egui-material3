@@ -495,6 +495,20 @@ impl eframe::App for MaterialApp {
 
                     ui.add_space(8.0);
 
+                    // Reduced motion: every Material animation jumps to its end state.
+                    ui.horizontal(|ui| {
+                        let mut reduce = MaterialTheme::reduce_motion(ctx);
+                        if ui
+                            .checkbox(&mut reduce, "Reduce motion")
+                            .on_hover_text("MaterialTheme::set_reduce_motion: animations jump to their end state")
+                            .changed()
+                        {
+                            MaterialTheme::set_reduce_motion(ctx, reduce);
+                        }
+                    });
+
+                    ui.add_space(8.0);
+
                     // Theme Mode Selector
                     ui.horizontal(|ui| {
                         ui.label("Color Mode:");
