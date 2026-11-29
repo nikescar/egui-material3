@@ -200,10 +200,12 @@ fn snackbar_disappears_after_four_seconds_of_simulated_time() -> TestResult {
         text_shape(&shapes, "Saved").is_some(),
         "the snackbar is still up just before 4 s"
     );
-    let shapes = driver.run_for(0.2, 0.1, &mut app);
+    let _ = driver.run_for(0.2, 0.1, &mut app);
+    // Then it fades and shrinks out, as the host's snackbar does.
+    let shapes = driver.run_for(0.5, 0.1, &mut app);
     assert!(
         text_shape(&shapes, "Saved").is_none(),
-        "the snackbar is gone after 4 s"
+        "the snackbar is gone after 4 s and its exit"
     );
     assert!(!visible, "the timeout writes false back to the bound flag");
     let at = changed_at.ok_or("the response reports the dismissal as a change")?;
@@ -264,7 +266,9 @@ fn action_click_hides_the_snackbar_and_calls_back() -> TestResult {
     let shapes = driver.run_for(0.5, 0.1, &mut app);
     let undo = text_rect(&shapes, "Undo").ok_or("the action label is painted")?;
     click(&mut driver, undo.center(), &mut app);
-    let shapes = driver.frame(0.05, Vec::new(), &mut app);
+    let _ = driver.frame(0.05, Vec::new(), &mut app);
+    // It fades out, non-interactive, before it is gone.
+    let shapes = driver.run_for(0.5, 0.1, &mut app);
     assert!(
         text_shape(&shapes, "Message archived").is_none(),
         "clicking the action hides the snackbar"

@@ -35,14 +35,65 @@
 //! 320 dp maximum width, and 36 dp action rows with 8 dp below
 //! (`ActionLabelMinHeight`, `ActionLabelBottomPadding`). Rich tooltips are
 //! persistent by default: they stay open while the pointer is on them.
+//!
+//! # Motion
+//!
+//! Both fade and scale in from 0.8 over `TooltipFadeInDuration` (150 ms)
+//! and fade out over `TooltipFadeOutDuration` (75 ms), as `animateTooltip`
+//! in Compose's `Tooltip.kt` does (opacity `LinearEasing`, scale
+//! `LinearOutSlowInEasing`, about the edge facing the anchor). With reduced
+//! motion ([`crate::tokens::motion::reduce_motion`]) they appear and
+//! disappear at once.
 
 use crate::paint::{paint_focus_ring_if_focused, paint_state_layer};
+use crate::tokens::CubicBezier;
 use crate::tokens::{ColorRole, CornerSize, Elevation, InteractionState, Shape, TypeRole};
+use crate::transition;
 use crate::MaterialTheme;
+use std::time::Duration;
+
 use egui::{
     epaint::CornerRadius, AreaState, Frame, Id, Label, Margin, Rect, RectAlign, Response, Sense,
     Tooltip, Ui, Vec2,
 };
+
+/// `Tooltip.kt` `TooltipFadeInDuration`: 150 ms.
+const FADE_IN: Duration = Duration::from_millis(150);
+/// `Tooltip.kt` `TooltipFadeOutDuration`: 75 ms.
+const FADE_OUT: Duration = Duration::from_millis(75);
+/// `Tooltip.kt` `animateTooltip`: a tooltip grows from 0.8 to 1 as it
+/// appears.
+const CLOSED_SCALE: f32 = 0.8;
+
+/// How far into its enter transition the tooltip keyed by `key` is, as
+/// (opacity, scale). Call while it is showing.
+fn tooltip_enter(ctx: &egui::Context, key: Id) -> (f32, f32) {
+    let t = transition::enter(ctx, key, FADE_IN);
+    let scale = CLOSED_SCALE + (1.0 - CLOSED_SCALE) * CubicBezier::LEGACY_DECELERATE.transform(t);
+    (t, scale)
+}
+
+/// After a tooltip keyed by `key` was shown (`Some`, with its anchor and
+/// response) or not: scales its layer and keeps its shapes, or fades the
+/// last shown frame out.
+fn tooltip_after(
+    ctx: &egui::Context,
+    key: Id,
+    anchor: Option<Rect>,
+    shown: Option<(&Response, f32)>,
+) {
+    match shown {
+        Some((response, scale)) => {
+            let anchor = anchor.unwrap_or(response.rect);
+            let origin = transition::transform_origin(anchor, response.rect);
+            transition::scale_layer(ctx, response.layer_id, origin, scale);
+            transition::snapshot(ctx, key, &[response.layer_id]);
+        }
+        None => {
+            transition::paint_exit(ctx, key, FADE_OUT, CubicBezier::LINEAR);
+        }
+    }
+}
 
 /// `PlainTooltipTokens.MaxWidth` and the rich tooltip's maximum width.
 const MAX_WIDTH: f32 = 320.0;
@@ -321,19 +372,35 @@ impl MaterialTooltip {
             .gap(gap)
             .width(self.max_width)
             .accessible_name(self.text.clone());
-        tooltip.popup = tooltip.popup.frame(frame);
+        // The frame is drawn inside the content, so it fades with it.
+        tooltip.popup = tooltip.popup.frame(Frame::NONE);
+        let key = tooltip.popup.get_id();
+        let anchor = tooltip.popup.get_anchor_rect();
         let content_max = (self.max_width - 2.0 * self.padding.x).max(1.0);
-        tooltip
-            .show(|ui| {
-                ui.set_max_width(content_max);
-                ui.set_min_size(Vec2::new(
-                    (MIN_WIDTH - 2.0 * self.padding.x).max(0.0),
-                    (MIN_HEIGHT - 2.0 * self.padding.y).max(0.0),
-                ));
-                ui.visuals_mut().override_text_color = Some(text_color);
-                add_contents(ui)
-            })
-            .map(|inner| inner.inner)
+        let mut scale = 1.0;
+        let shown = tooltip.show(|ui| {
+            let (opacity, entering) = tooltip_enter(ui.ctx(), key);
+            scale = entering;
+            ui.multiply_opacity(opacity);
+            frame
+                .show(ui, |ui| {
+                    ui.set_max_width(content_max);
+                    ui.set_min_size(Vec2::new(
+                        (MIN_WIDTH - 2.0 * self.padding.x).max(0.0),
+                        (MIN_HEIGHT - 2.0 * self.padding.y).max(0.0),
+                    ));
+                    ui.visuals_mut().override_text_color = Some(text_color);
+                    add_contents(ui)
+                })
+                .inner
+        });
+        tooltip_after(
+            &ctx,
+            key,
+            anchor,
+            shown.as_ref().map(|inner| (&inner.response, scale)),
+        );
+        shown.map(|inner| inner.inner)
     }
 }
 
@@ -474,7 +541,23 @@ impl RichTooltip {
                 None => self.text.clone(),
             });
         tooltip.popup = tooltip.popup.frame(Frame::NONE);
-        match tooltip.show(|ui| self.content(ui, id, add_contents)) {
+        let ctx = tooltip.popup.ctx().clone();
+        let key = tooltip.popup.get_id();
+        let anchor = tooltip.popup.get_anchor_rect();
+        let mut scale = 1.0;
+        let shown = tooltip.show(|ui| {
+            let (opacity, entering) = tooltip_enter(ui.ctx(), key);
+            scale = entering;
+            ui.multiply_opacity(opacity);
+            self.content(ui, id, add_contents)
+        });
+        tooltip_after(
+            &ctx,
+            key,
+            anchor,
+            shown.as_ref().map(|inner| (&inner.response, scale)),
+        );
+        match shown {
             Some(inner) => {
                 let (action_clicked, value) = inner.inner;
                 (

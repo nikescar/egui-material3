@@ -2,7 +2,7 @@
 // Module:       search
 // Description:  Material 3 search bar and search view (docked, full screen).
 //
-// Dependencies: egui; crate::{a11y, icon, material_theme, paint, tokens}
+// Dependencies: egui; crate::{a11y, icon, material_theme, paint, tokens, transition}
 // ============================================================================
 
 //! The Material 3 search bar and the search view it expands into.
@@ -29,6 +29,20 @@
 //! text field keeps focus, Enter picks the highlighted suggestion (or
 //! submits the query when none is highlighted), and Tab reaches each
 //! suggestion row, which Enter or Space picks.
+//!
+//! # Motion
+//!
+//! The view expands from the bar and collapses back with the timings of
+//! Compose's `SearchBar.kt`: after `AnimationDelayMillis`
+//! (`DurationShort2`, 100 ms) it opens over `AnimationEnterDurationMillis`
+//! (`DurationLong4`, 600 ms) with `EasingEmphasizedDecelerate`, and closes
+//! over `AnimationExitDurationMillis` (`DurationMedium3`, 350 ms) with
+//! `CubicBezierEasing(0, 1, 0, 1)`. A docked view grows down from the bar
+//! as its results fade in (`DockedEnterTransition`: `expandVertically` and
+//! `fadeIn`) and shrinks back up as it fades (`DockedExitTransition`); a
+//! full-screen view grows from the bounds and corners of the bar to the
+//! window. With reduced motion ([`crate::tokens::motion::reduce_motion`])
+//! it opens and closes at once.
 //!
 //! Values come from Compose's baseline (not the Expressive "contained")
 //! tokens: `SearchBarTokens.kt`, `SearchViewTokens.kt` and `ListTokens.kt`,
@@ -70,8 +84,13 @@ use egui::{
 use crate::icon::{paint_icon, Icon, SymbolOptions};
 use crate::material_theme::MaterialTheme;
 use crate::paint::{paint_focus_ring, paint_state_layer};
+use crate::tokens::motion;
 use crate::tokens::state::FOCUS_OPACITY;
-use crate::tokens::{ColorRole, CornerSize, InteractionState, LayoutDirection, TypeRole};
+use crate::tokens::{
+    ColorRole, CornerSize, CubicBezier, InteractionState, LayoutDirection, TypeRole,
+};
+use crate::transition;
+use std::time::Duration;
 
 /// `SearchBarTokens.ContainerHeight` (= `SearchBarDefaults.InputFieldHeight`):
 /// the bar, and `SearchViewTokens.DockedHeaderContainerHeight`.
@@ -116,6 +135,34 @@ const DIVIDER_THICKNESS: f32 = 1.0;
 /// Compose's search view has no section headings; the row follows the
 /// list item spacing.
 const HEADING_HEIGHT: f32 = 40.0;
+
+/// `SearchBar.kt` `AnimationDelayMillis` (`MotionTokens.DurationShort2`).
+const ANIMATION_DELAY: Duration = motion::DURATION_SHORT2;
+/// `SearchBar.kt` `AnimationEnterDurationMillis` (`DurationLong4`).
+const ANIMATION_ENTER: Duration = motion::DURATION_LONG4;
+/// `SearchBar.kt` `AnimationExitDurationMillis` (`DurationMedium3`).
+const ANIMATION_EXIT: Duration = motion::DURATION_MEDIUM3;
+/// `SearchBar.kt` `AnimationEnterEasing`
+/// (`MotionTokens.EasingEmphasizedDecelerateCubicBezier`).
+const ENTER_EASING: CubicBezier = CubicBezier::EMPHASIZED_DECELERATE;
+/// `SearchBar.kt` `AnimationExitEasing`: `CubicBezierEasing(0, 1, 0, 1)`.
+const EXIT_EASING: CubicBezier = CubicBezier::new(0.0, 1.0, 0.0, 1.0);
+
+/// Eased progress `0..=1` of a delayed tween: `linear` runs over
+/// `delay + duration`, and the first `delay` of it holds at 0.
+fn delayed(linear: f32, delay: Duration, duration: Duration, easing: CubicBezier) -> f32 {
+    let total = (delay + duration).as_secs_f32();
+    let span = duration.as_secs_f32();
+    if span <= 0.0 || linear >= 1.0 {
+        return 1.0;
+    }
+    let local = ((linear * total - delay.as_secs_f32()) / span).clamp(0.0, 1.0);
+    easing.transform(local)
+}
+
+fn lerp_rect(from: Rect, to: Rect, t: f32) -> Rect {
+    Rect::from_min_max(from.min.lerp(to.min, t), from.max.lerp(to.max, t))
+}
 
 /// How the search view opens when the bar expands.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -507,7 +554,9 @@ impl<'a> MaterialSearch<'a> {
         };
 
         let mut collapse = false;
+        let motion_key = id.with("view_motion");
         if state.expanded {
+            let linear = transition::enter(&ctx, motion_key, ANIMATION_DELAY + ANIMATION_ENTER);
             let view = View {
                 field,
                 mode,
@@ -519,8 +568,17 @@ impl<'a> MaterialSearch<'a> {
                 bar_rect,
                 highlighted: state.highlighted,
                 scroll_to_highlight: keyboard_moved,
+                progress: delayed(linear, ANIMATION_DELAY, ANIMATION_ENTER, ENTER_EASING),
             };
             let result = view.show(&ctx, query);
+            // Kept every expanded frame, so the view can shrink back into
+            // the bar however it collapses.
+            transition::snapshot(
+                &ctx,
+                motion_key,
+                &[LayerId::new(Order::Foreground, id.with("view"))],
+            );
+            ctx.data_mut(|d| d.insert_temp(motion_key.with("rect"), result.rect));
             out.changed = result.changed;
             out.trailing_clicked = result.trailing_clicked;
             if result.changed {
@@ -559,6 +617,14 @@ impl<'a> MaterialSearch<'a> {
                 collapse = true;
             }
         } else {
+            let view_rect = ctx.data(|d| d.get_temp::<Rect>(motion_key.with("rect")));
+            transition::paint_exit_with(
+                &ctx,
+                motion_key,
+                ANIMATION_DELAY + ANIMATION_EXIT,
+                |t| delayed(t, ANIMATION_DELAY, ANIMATION_EXIT, EXIT_EASING),
+                |t| view_rect.map(|from| lerp_rect(from, bar_rect, t)),
+            );
             let result = field.collapsed_bar(
                 ui,
                 bar_rect,
@@ -888,6 +954,8 @@ struct View<'t> {
     bar_rect: Rect,
     highlighted: Option<usize>,
     scroll_to_highlight: bool,
+    /// Eased expand progress, 0 (the bar) to 1 (the open view).
+    progress: f32,
 }
 
 struct ViewResult {
@@ -938,7 +1006,32 @@ impl View<'_> {
                 (screen.bottom() - origin.y - header_height - DIVIDER_THICKNESS).max(0.0)
             }
         };
-        let total = Vec2::new(width, header_height + DIVIDER_THICKNESS + results_height);
+        let open = Vec2::new(width, header_height + DIVIDER_THICKNESS + results_height);
+        // Grow from the bar towards the open view.
+        let p = self.progress.clamp(0.0, 1.0);
+        let bar_radius = self.bar_rect.height() / 2.0;
+        let (origin, total, header_height, radius) = match self.mode {
+            SearchViewMode::Docked => (
+                origin,
+                Vec2::new(
+                    width,
+                    egui::lerp(self.bar_rect.height()..=open.y, p).max(header_height),
+                ),
+                header_height,
+                radius,
+            ),
+            SearchViewMode::FullScreen => {
+                let from = self.bar_rect;
+                let to = Rect::from_min_size(origin, open);
+                let rect = lerp_rect(from, to, p);
+                (
+                    rect.min,
+                    rect.size(),
+                    egui::lerp(from.height()..=header_height, p),
+                    egui::lerp(bar_radius..=radius, p),
+                )
+            }
+        };
 
         let area_id = self.field.id.with("view");
         // An area seen for the first time does an invisible sizing pass,
@@ -956,6 +1049,9 @@ impl View<'_> {
             ctx.memory_mut(|m| m.areas_mut().set_state(layer, state));
         }
         let area = Area::new(area_id)
+            // The crate animates this surface itself (and honours reduced
+            // motion), so egui's own fade-in stays off.
+            .fade_in(false)
             .order(Order::Foreground)
             .fixed_pos(origin)
             .show(ctx, |ui| {
@@ -976,6 +1072,7 @@ impl View<'_> {
     ) -> ViewResult {
         let theme = self.field.theme;
         let dir = theme.layout_direction;
+        let header_height = header_height.min(total.y);
         // Takes the whole view so clicks do not reach what is under it.
         let (rect, _) = ui.allocate_exact_size(total, Sense::click());
         let corner = CornerRadius::same(radius.round().clamp(0.0, 255.0) as u8);
@@ -1041,7 +1138,13 @@ impl View<'_> {
             egui::pos2(rect.left(), header.bottom() + DIVIDER_THICKNESS),
             rect.max,
         );
-        let selected = self.results(ui, results, corner, &mut ids);
+        // The results fade in as the view opens.
+        let selected = ui
+            .scope(|ui| {
+                ui.multiply_opacity(self.progress.clamp(0.0, 1.0));
+                self.results(ui, results, corner, &mut ids)
+            })
+            .inner;
 
         ViewResult {
             rect,
