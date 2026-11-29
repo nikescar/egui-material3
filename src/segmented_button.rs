@@ -63,7 +63,7 @@ use egui::{
 use crate::icon::{paint_icon, Icon, SymbolOptions};
 use crate::material_symbol::material_symbol_text;
 use crate::material_theme::MaterialTheme;
-use crate::tokens::state::{DISABLED_CONTENT_OPACITY, PRESSED_OPACITY};
+use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{ColorRole, InteractionState, LayoutDirection, TypeRole};
 
 /// `OutlinedSegmentedButtonTokens.ContainerHeight`: 40 dp.
@@ -631,11 +631,11 @@ impl SegmentedButton<'_> {
             if seg_response.clicked() && !seg_response.hovered() {
                 state.pressed = true;
             }
-            let opacity = if state.pressed {
-                PRESSED_OPACITY
-            } else {
-                state.opacity()
-            };
+            let opacity = crate::tokens::state::animate_state_layer(
+                &ctx,
+                seg_response.id,
+                crate::paint::state_beside_ripple(&ctx, state),
+            );
             if opacity > 0.0 {
                 painter.rect_filled(
                     segment_rect,
@@ -643,6 +643,15 @@ impl SegmentedButton<'_> {
                     colors.content.gamma_multiply(opacity),
                 );
             }
+            crate::paint::paint_ripple(
+                painter,
+                seg_response.id,
+                segment_rect,
+                corners,
+                colors.content,
+                state.pressed,
+                seg_response.interact_pointer_pos(),
+            );
             painter.rect_stroke(
                 segment_rect,
                 corners,

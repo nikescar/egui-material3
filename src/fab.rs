@@ -528,7 +528,14 @@ impl Widget for MaterialFab<'_> {
             );
         }
         painter.rect_filled(rect, corner_radius, container);
-        crate::paint::paint_state_layer(painter, rect, corner_radius, content, interaction);
+        crate::paint::paint_state_layer_with_ripple(
+            painter,
+            &response,
+            rect,
+            corner_radius,
+            content,
+            interaction,
+        );
 
         match (extended, label_galley) {
             (Some(m), Some(galley)) => {

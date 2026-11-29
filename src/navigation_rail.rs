@@ -424,8 +424,9 @@ impl RailPass<'_> {
                     .gamma_multiply(progress),
             );
         }
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_animated(
             painter,
+            response.id,
             indicator,
             pill,
             theme.color(ColorRole::OnSecondaryContainer),

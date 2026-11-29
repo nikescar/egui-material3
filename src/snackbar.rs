@@ -38,7 +38,7 @@
 //! The snackbar is a `Status` node with a polite live region in the
 //! AccessKit tree, so screen readers announce it without moving focus.
 
-use crate::paint::{paint_elevation, paint_focus_ring_if_focused, paint_state_layer};
+use crate::paint::{paint_elevation, paint_focus_ring_if_focused, paint_state_layer_with_ripple};
 use crate::tokens::{
     animate_value_with_spring, ColorRole, Elevation, InteractionState, LayoutDirection, Shape,
     SpringSpeed, TypeRole,
@@ -793,8 +793,9 @@ impl<'a> MaterialSnackbar<'a> {
             crate::a11y::button(&action_response, true, galley.text());
             // The action is a TextButton: a full (pill) shape.
             let radius = CornerRadius::same((ACTION_HEIGHT / 2.0) as u8);
-            paint_state_layer(
+            paint_state_layer_with_ripple(
                 &painter,
+                &action_response,
                 action_rect,
                 radius,
                 action_color,
@@ -815,8 +816,9 @@ impl<'a> MaterialSnackbar<'a> {
             let layer_rect =
                 Rect::from_center_size(close_rect.center(), Vec2::splat(ICON_BUTTON_STATE_LAYER));
             let radius = CornerRadius::same((ICON_BUTTON_STATE_LAYER / 2.0) as u8);
-            paint_state_layer(
+            paint_state_layer_with_ripple(
                 &painter,
+                &close_response,
                 layer_rect,
                 radius,
                 icon_color,

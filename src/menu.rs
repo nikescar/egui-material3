@@ -2651,7 +2651,9 @@ fn paint_item(
     }
     if item.enabled {
         let state = InteractionState::from_response(response);
-        let opacity = if state.pressed {
+        // The ripple shows the press, except under reduced motion.
+        let pressed_layer = state.pressed && crate::tokens::motion::reduce_motion(&response.ctx);
+        let target = if pressed_layer {
             items.pressed_overlay_opacity
         } else if active || submenu_open {
             FOCUS_OPACITY.max(if state.hovered {
@@ -2664,9 +2666,29 @@ fn paint_item(
         } else {
             0.0
         };
+        let layer_state = InteractionState {
+            focused: state.focused || active || submenu_open,
+            pressed: pressed_layer,
+            ..state
+        };
+        let opacity = crate::tokens::state::animate_state_layer_to(
+            &response.ctx,
+            response.id,
+            layer_state,
+            target,
+        );
         if opacity > 0.0 {
             painter.rect_filled(rect, corner, label_color.gamma_multiply(opacity));
         }
+        painter.extend(crate::paint::ripple_shapes_at(
+            &response.ctx,
+            response.id,
+            (rect, corner),
+            label_color,
+            items.pressed_overlay_opacity,
+            state.pressed,
+            response.interact_pointer_pos(),
+        ));
         if response.has_focus() && response.ctx.memory(|m| m.focused()) == Some(response.id) {
             let ring =
                 rect.shrink(crate::paint::FOCUS_RING_OFFSET + crate::paint::FOCUS_RING_WIDTH);

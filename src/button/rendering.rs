@@ -9,7 +9,11 @@ use std::sync::Arc;
 
 use super::{tokens::ButtonMetrics, types::*, MaterialButton};
 use crate::material_symbol::material_symbol_text;
-use crate::paint::{paint_elevation_dp, paint_focus_ring_if_focused, state_layer_over};
+use crate::paint::{
+    paint_elevation_dp, paint_focus_ring_if_focused, paint_ripple, state_beside_ripple,
+    state_layer_over,
+};
+use crate::tokens::state::animate_state_layer;
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpeed,
 };
@@ -351,7 +355,9 @@ impl PreparedButton<'_> {
             Color32::TRANSPARENT
         };
         let container = if enabled {
-            state_layer_over(container, content_color, state.opacity())
+            let layer = state_beside_ripple(ui.ctx(), state);
+            let opacity = animate_state_layer(ui.ctx(), response.id, layer);
+            state_layer_over(container, content_color, opacity)
         } else {
             container
         };
@@ -381,6 +387,17 @@ impl PreparedButton<'_> {
             }
         }
         painter.rect(rect, corner_radius, container, outline, StrokeKind::Inside);
+        if enabled {
+            paint_ripple(
+                painter,
+                response.id,
+                rect,
+                corner_radius,
+                content_color,
+                state.pressed,
+                response.interact_pointer_pos(),
+            );
+        }
         paint_focus_ring_if_focused(painter, &response, corner_radius);
 
         // Content, centred between the paddings.

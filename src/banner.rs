@@ -52,7 +52,7 @@ use egui::accesskit;
 use egui::{Color32, CornerRadius, Id, IdSalt, Pos2, Rect, Response, Role, Sense, Ui, Vec2};
 
 use crate::icon::{paint_icon, Icon, SymbolOptions};
-use crate::paint::{paint_focus_ring_if_focused, paint_state_layer};
+use crate::paint::{paint_focus_ring_if_focused, paint_state_layer_with_ripple};
 use crate::tokens::{ColorRole, InteractionState, LayoutDirection, Shape, TypeRole};
 use crate::MaterialTheme;
 
@@ -353,8 +353,9 @@ impl MaterialBanner {
             let r = ui.interact(target, id.with("dismiss"), Sense::click());
             crate::a11y::button(&r, true, &self.dismiss_label);
             let radius = CornerRadius::same((ACTION_HEIGHT / 2.0) as u8);
-            paint_state_layer(
+            paint_state_layer_with_ripple(
                 &painter,
+                &r,
                 target,
                 radius,
                 content,
@@ -386,8 +387,9 @@ impl MaterialBanner {
             let r = ui.interact(target, id.with(("action", index)), Sense::click());
             crate::a11y::button(&r, true, label);
             let radius = CornerRadius::same((ACTION_HEIGHT / 2.0) as u8);
-            paint_state_layer(
+            paint_state_layer_with_ripple(
                 &painter,
+                &r,
                 target,
                 radius,
                 content,

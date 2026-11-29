@@ -838,8 +838,9 @@ impl<'a> MaterialDrawer<'a> {
         } else {
             theme.color(ColorRole::OnSurface)
         };
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_with_ripple(
             painter,
+            &item_response,
             item_rect,
             pill,
             layer_color,

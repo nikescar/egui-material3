@@ -273,6 +273,18 @@ impl<T: PartialEq + Clone> Widget for MaterialRadio<'_, T> {
         let interaction = InteractionState::from_response(&response);
         let active = interaction.hovered || interaction.focused || interaction.pressed;
         let color = radio_color(&theme, selected, self.enabled, active, self.fill_color);
+        // `RadioButton.kt`: the colour animates with `MotionSchemeKeyTokens.DefaultEffects`
+        // while enabled, and snaps to the disabled colour.
+        let color = if self.enabled {
+            crate::tokens::motion::animate_color_with_spring(
+                ui.ctx(),
+                response.id.with("radio_color"),
+                color,
+                theme.motion.effects(crate::tokens::SpringSpeed::Default),
+            )
+        } else {
+            color
+        };
         let layer_color = self.overlay_color.unwrap_or(if selected {
             self.fill_color.unwrap_or(theme.color(ColorRole::Primary))
         } else {
@@ -285,8 +297,9 @@ impl<T: PartialEq + Clone> Widget for MaterialRadio<'_, T> {
         let layer_rect = Rect::from_center_size(center, Vec2::splat(layer_size));
         let painter = ui.painter();
 
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_animated(
             painter,
+            response.id,
             layer_rect,
             full_corner(layer_size),
             layer_color,
@@ -618,7 +631,14 @@ impl<T: PartialEq + Clone> Widget for RadioListTile<'_, T> {
             painter.rect_filled(rect, corner, container);
         }
         let interaction = InteractionState::from_response(&response);
-        crate::paint::paint_state_layer(painter, rect, corner, label, interaction);
+        crate::paint::paint_state_layer_with_ripple(
+            painter,
+            &response,
+            rect,
+            corner,
+            label,
+            interaction,
+        );
 
         let (radio_x, text_left, text_right) = match self.control_affinity {
             ListTileControlAffinity::Leading => {

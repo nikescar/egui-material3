@@ -709,8 +709,9 @@ impl Widget for MaterialImageList<'_> {
             }
 
             // M3 state layer (StateTokens) of onSurface over the tile.
-            crate::paint::paint_state_layer(
+            crate::paint::paint_state_layer_animated(
                 ui.painter(),
+                item_response.id,
                 item_rect,
                 corner_radius,
                 on_surface,

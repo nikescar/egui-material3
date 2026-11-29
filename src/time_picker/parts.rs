@@ -77,8 +77,9 @@ pub(super) fn time_selector(
     };
     let painter = ui.painter();
     painter.rect_filled(rect, radius, container);
-    crate::paint::paint_state_layer(
+    crate::paint::paint_state_layer_animated(
         painter,
+        response.id,
         rect,
         radius,
         content,
@@ -174,8 +175,9 @@ pub(super) fn period_selector(
         } else {
             theme.color(t::PERIOD_UNSELECTED_LABEL_COLOR)
         };
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_animated(
             ui.painter(),
+            response.id,
             half,
             half_radius,
             content,

@@ -642,7 +642,32 @@ impl MaterialTabs<'_> {
                 (true, None, false, true) => on_surface,
                 (true, None, false, false) => on_surface_variant,
             };
-            crate::paint::paint_state_layer(&painter, tab_rect, 0, selected_color, state);
+            // `Tab.kt` `TabTransition`: the content colour fades in with
+            // `DefaultEffects` when the tab is selected and out with
+            // `FastEffects`; disabled colours snap.
+            let content_color = if enabled {
+                let speed = if is_selected {
+                    SpringSpeed::Default
+                } else {
+                    SpringSpeed::Fast
+                };
+                crate::tokens::motion::animate_color_with_spring(
+                    ui.ctx(),
+                    tab_id.with("content_color"),
+                    content_color,
+                    theme.motion.effects(speed),
+                )
+            } else {
+                content_color
+            };
+            crate::paint::paint_state_layer_with_ripple(
+                &painter,
+                &tab_response,
+                tab_rect,
+                0,
+                selected_color,
+                state,
+            );
 
             // Icon above label, the pair centred.
             let label_size = m.label.size();

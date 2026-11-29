@@ -914,8 +914,9 @@ impl<'a> Widget for MaterialTimeline<'a> {
                                 true,
                                 item.content.as_deref().unwrap_or("Timeline item"),
                             );
-                            crate::paint::paint_state_layer(
+                            crate::paint::paint_state_layer_animated(
                                 ui.painter(),
+                                interact_response.id,
                                 content_rect,
                                 Shape::EXTRA_SMALL.corner_radius(content_rect, m3.layout_direction),
                                 on_surface,

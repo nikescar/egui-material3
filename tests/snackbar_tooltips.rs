@@ -473,7 +473,9 @@ fn hovering_the_action_paints_an_inverse_primary_state_layer() -> TestResult {
     driver.frame(0.0, Vec::new(), &mut app);
     let shapes = driver.run_for(1.0, 0.1, &mut app);
     let undo = text_rect(&shapes, "Undo").ok_or("action painted")?;
-    let shapes = driver.frame(0.1, vec![Event::PointerMoved(undo.center())], &mut app);
+    driver.frame(0.1, vec![Event::PointerMoved(undo.center())], &mut app);
+    // The layer fades in over 15 ms (Compose `StateLayer`): a frame later.
+    let shapes = driver.frame(0.1, Vec::new(), &mut app);
     let layer = color(ColorRole::InversePrimary).gamma_multiply(0.08);
     let found = rects(&shapes)
         .into_iter()

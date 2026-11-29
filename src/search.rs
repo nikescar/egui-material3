@@ -83,7 +83,7 @@ use egui::{
 
 use crate::icon::{paint_icon, Icon, SymbolOptions};
 use crate::material_theme::MaterialTheme;
-use crate::paint::{paint_focus_ring, paint_state_layer};
+use crate::paint::{paint_focus_ring, paint_state_layer_animated};
 use crate::tokens::motion;
 use crate::tokens::state::FOCUS_OPACITY;
 use crate::tokens::{
@@ -770,8 +770,9 @@ fn icon_button(
     let layer = Rect::from_center_size(target.center(), Vec2::splat(layer_size));
     let radius = CornerRadius::same((layer_size / 2.0) as u8);
     let painter = ui.painter();
-    paint_state_layer(
+    paint_state_layer_animated(
         painter,
+        response.id,
         layer,
         radius,
         tint,
@@ -846,12 +847,14 @@ impl Field<'_> {
         // `SearchBarTokens.ContainerShape`: `CornerFull`.
         let radius = CornerRadius::same(CornerSize::Full.radius(rect).round() as u8);
         let hovered = ui.rect_contains_pointer(rect);
+        let layer_id = ui.scope_id().with("m3_search_bar_layer");
         {
             let painter = ui.painter();
             // `SearchBarTokens.ContainerColor`.
             painter.rect_filled(rect, radius, theme.color(ColorRole::SurfaceContainerHigh));
-            paint_state_layer(
+            paint_state_layer_animated(
                 painter,
+                layer_id,
                 rect,
                 radius,
                 theme.color(ColorRole::OnSurface),
@@ -1237,8 +1240,9 @@ impl View<'_> {
         if highlighted {
             painter.rect_filled(rect, corner, on_surface.gamma_multiply(FOCUS_OPACITY));
         }
-        paint_state_layer(
+        paint_state_layer_animated(
             painter,
+            response.id,
             rect,
             corner,
             on_surface,

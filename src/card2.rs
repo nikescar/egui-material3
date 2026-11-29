@@ -744,7 +744,11 @@ impl Widget for MaterialCard2<'_> {
                 secondary.gamma_multiply(SELECTED_OVERLAY_OPACITY),
             )));
         }
-        let opacity = interaction.opacity();
+        let opacity = crate::tokens::state::animate_state_layer(
+            ui.ctx(),
+            response.id,
+            paint::state_beside_ripple(ui.ctx(), interaction),
+        );
         if opacity > 0.0 {
             layers.push(Shape::from(egui::epaint::RectShape::filled(
                 rect,
@@ -752,6 +756,15 @@ impl Widget for MaterialCard2<'_> {
                 content_color.gamma_multiply(opacity),
             )));
         }
+        layers.extend(paint::ripple_shapes(
+            ui.ctx(),
+            response.id,
+            rect,
+            corner,
+            content_color,
+            interaction.pressed,
+            response.interact_pointer_pos(),
+        ));
         painter.set(layer_idx, Shape::Vec(layers));
 
         if border_on_foreground {

@@ -45,7 +45,7 @@
 //! motion ([`crate::tokens::motion::reduce_motion`]) they appear and
 //! disappear at once.
 
-use crate::paint::{paint_focus_ring_if_focused, paint_state_layer};
+use crate::paint::{paint_focus_ring_if_focused, paint_state_layer_with_ripple};
 use crate::tokens::CubicBezier;
 use crate::tokens::{ColorRole, CornerSize, Elevation, InteractionState, Shape, TypeRole};
 use crate::transition;
@@ -589,8 +589,9 @@ impl RichTooltip {
         let response = ui.interact(rect, id, Sense::click());
         crate::a11y::button(&response, true, label);
         let radius = CornerRadius::same((ACTION_LABEL_MIN_HEIGHT / 2.0) as u8);
-        paint_state_layer(
+        paint_state_layer_with_ripple(
             ui.painter(),
+            &response,
             rect,
             radius,
             color,
