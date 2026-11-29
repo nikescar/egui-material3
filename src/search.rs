@@ -26,9 +26,12 @@
 //! view when no suggestion matches.
 //!
 //! Keyboard: Up and Down move a highlight through the suggestions while the
-//! text field keeps focus, Enter picks the highlighted suggestion (or
-//! submits the query when none is highlighted), and Tab reaches each
-//! suggestion row, which Enter or Space picks.
+//! text field keeps focus, and Enter picks the highlighted suggestion (or
+//! submits the query when none is highlighted). Suggestion rows are not
+//! Tab stops (the combobox pattern): Tab goes from the text field to the
+//! view's buttons. The highlighted row is the text field's AccessKit
+//! active descendant and reports itself selected, so screen readers follow
+//! the highlight while focus stays in the field.
 //!
 //! # Motion
 //!
@@ -241,8 +244,8 @@ pub struct SearchOutput {
     /// Enter was pressed in the text field with no suggestion highlighted:
     /// the query to search for.
     pub submitted: Option<String>,
-    /// The index of the suggestion picked this frame (by click, Enter on
-    /// the highlight, or Enter/Space on a focused row). The query already
+    /// The index of the suggestion picked this frame (by click, or Enter
+    /// on the highlight). The query already
     /// holds its text.
     pub selected: Option<usize>,
     /// The index of the trailing action clicked this frame.
@@ -1224,13 +1227,23 @@ impl View<'_> {
         let ctx = ui.ctx().clone();
         let size = Vec2::new(ui.available_width(), row_height(suggestion));
         let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-        let response = ui.interact(rect, id, Sense::click());
+        // Clickable but not focusable: the arrow keys reach the rows while
+        // the text field keeps focus, so they are no Tab stops.
+        let response = ui.interact(rect, id, Sense::CLICK);
         let highlighted = self.highlighted == Some(index);
         crate::a11y::describe(&response, Role::ListBoxOption, true, &suggestion.text, None);
         // An option reports the highlight as `selected` (egui's
         // `WidgetInfo::selected` maps to `toggled`, which is for checkboxes).
         ui.ctx()
             .accesskit_node_builder(response.id, |node| node.set_selected(highlighted));
+        if highlighted {
+            // The field keeps focus; the highlighted option is its active
+            // descendant (WAI-ARIA combobox).
+            let option = response.id.accesskit_id();
+            ui.ctx().accesskit_node_builder(self.field.text_id, |node| {
+                node.set_active_descendant(option);
+            });
+        }
         if highlighted && self.scroll_to_highlight {
             ui.scroll_to_rect(rect, None);
         }
