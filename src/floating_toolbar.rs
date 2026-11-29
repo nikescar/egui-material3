@@ -11,6 +11,10 @@
 //! colour scheme, with an optional FAB beside it. It can hide while the
 //! content scrolls down.
 //!
+//! The actions are one Tab stop (the one that last had focus, at first the
+//! first): the arrow keys along the toolbar (and Home/End) move between
+//! them, and the FAB is the next Tab stop.
+//!
 //! Values from the Expressive `FloatingToolbarTokens` (androidx-main),
 //! through Compose's `FloatingToolbarDefaults`: HorizontalContainerHeight
 //! and VerticalContainerWidth 64, ContainerShape CornerFull (corner radius
