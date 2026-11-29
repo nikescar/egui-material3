@@ -48,6 +48,11 @@
 //! are buttons. A removable chip's trailing icon is a separate button
 //! labelled "Remove …", and Delete or Backspace on the focused chip removes
 //! it too.
+//!
+//! In a [`chip_set`] the set is one Tab stop (the chip that last had
+//! focus, at first the first chip): the arrow keys move between its chips,
+//! Home and End to the ends, and the remove icons are reached with Delete
+//! or Backspace instead of Tab.
 
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
@@ -56,8 +61,8 @@ use egui::epaint::RectShape;
 use egui::load::SizedTexture;
 use egui::text::LayoutJob;
 use egui::{
-    Color32, CornerRadius, InnerResponse, Key, Pos2, Rect, Response, Role, Sense, Shape, Stroke,
-    StrokeKind, TextureHandle, Ui, Vec2, Widget,
+    Color32, CornerRadius, Id, InnerResponse, Key, Pos2, Rect, Response, Role, Sense, Shape,
+    Stroke, StrokeKind, TextureHandle, Ui, UiBuilder, UiStackInfo, Vec2, Widget,
 };
 
 use crate::icon::{paint_icon, Icon, SymbolOptions};
@@ -761,8 +766,15 @@ fn show_chip(chip: MaterialChip<'_>, ui: &mut Ui) -> ChipResponse {
         )
     };
 
+    // In a chip set only the set's Tab stop is focusable.
+    let set = ChipSet::of(ui);
+    let chip_id = ui.next_auto_id();
+    let is_tab_stop = set.as_ref().is_none_or(|set| set.is_tab_stop(ui, chip_id));
+    if let Some(set) = &set {
+        set.register(ui, chip_id, enabled);
+    }
     let sense = if enabled {
-        Sense::click()
+        crate::navigation::roving_sense(Sense::click(), is_tab_stop)
     } else if soft_disabled {
         Sense::focusable_noninteractive()
     } else {
@@ -779,10 +791,16 @@ fn show_chip(chip: MaterialChip<'_>, ui: &mut Ui) -> ChipResponse {
             Pos2::new(rect.min.x + x - HORIZONTAL_SPACING / 2.0, rect.min.y),
             rect.max,
         );
+        // In a chip set Delete and Backspace remove; the icon is no Tab stop.
+        let remove_sense = if set.is_some() {
+            Sense::CLICK
+        } else {
+            Sense::click()
+        };
         let remove_response = ui.interact(
             target,
             response.id.with("remove"),
-            crate::a11y::sense(enabled, Sense::click()),
+            crate::a11y::sense(enabled, remove_sense),
         );
         crate::a11y::button(&remove_response, enabled, &format!("Remove {text}"));
         remove_response
@@ -916,6 +934,10 @@ impl Widget for MaterialChip<'_> {
 /// Lays chips out in a wrapping row with [`CHIP_SET_SPACING`] between
 /// them and between rows.
 ///
+/// The set is one Tab stop: the chip that last had focus (at first the
+/// first chip) is focusable, and the arrow keys (Left/Right, mirrored in
+/// right-to-left layouts; Home/End) move focus between the chips.
+///
 /// ```rust
 /// # use egui_material3::*;
 /// # egui::__run_test_ui(|ui| {
@@ -928,10 +950,100 @@ impl Widget for MaterialChip<'_> {
 /// # });
 /// ```
 pub fn chip_set<R>(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = Vec2::splat(CHIP_SET_SPACING);
-        add_contents(ui)
-    })
+    let id = ui.next_auto_id().with("material_chip_set");
+    let ctx = ui.ctx().clone();
+    let last: Vec<(Id, bool)> = ctx
+        .data(|d| d.get_temp(id.with("chips")))
+        .unwrap_or_default();
+    let remembered = ctx
+        .data(|d| d.get_temp::<Id>(id.with("stop")))
+        .and_then(|stop| last.iter().position(|(chip, _)| *chip == stop));
+    let stop = crate::navigation::tab_stop(&ctx, &last, remembered)
+        .and_then(|index| last.get(index))
+        .map(|(chip, _)| *chip);
+    ctx.data_mut(|d| d.insert_temp(id.with("current"), Vec::<(Id, bool)>::new()));
+    let set = ChipSet { id, stop };
+    // As `Ui::horizontal_wrapped` lays out: one row's height to start with.
+    let layout = egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true);
+    let first_row = Rect::from_min_size(
+        ui.cursor().min,
+        Vec2::new(
+            ui.available_size_before_wrap().x,
+            ui.spacing().interact_size.y,
+        ),
+    );
+    let shown = ui.scope_builder(
+        UiBuilder::new()
+            .max_rect(first_row)
+            .layout(layout)
+            .ui_stack_info(UiStackInfo::default().with_tag_value(CHIP_SET_TAG, set)),
+        |ui| {
+            ui.spacing_mut().item_spacing = Vec2::splat(CHIP_SET_SPACING);
+            add_contents(ui)
+        },
+    );
+    let chips: Vec<(Id, bool)> = ctx
+        .data_mut(|d| d.remove_temp(id.with("current")))
+        .unwrap_or_default();
+    let rtl = MaterialTheme::of(&ctx).layout_direction == crate::tokens::LayoutDirection::Rtl;
+    crate::navigation::rove_focus(ui, &chips, crate::navigation::RoveAxis::Horizontal, rtl);
+    let focused = chips
+        .iter()
+        .find(|(chip, _)| ctx.memory(|m| m.has_focus(*chip)))
+        .map(|(chip, _)| *chip);
+    ctx.data_mut(|d| {
+        if let Some(chip) = focused {
+            d.insert_temp(id.with("stop"), chip);
+        }
+        d.insert_temp(id.with("chips"), chips);
+    });
+    shown
+}
+
+/// The `UiStackInfo` tag a [`chip_set`]'s `Ui` carries its [`ChipSet`]
+/// under.
+const CHIP_SET_TAG: &str = "egui_material3::chips::chip_set";
+
+/// What a chip in a [`chip_set`] knows about its set.
+#[derive(Clone, Copy, Debug)]
+struct ChipSet {
+    /// Where the set keeps its chips and Tab stop.
+    id: Id,
+    /// The chip that is the set's Tab stop (from last frame's chips).
+    stop: Option<Id>,
+}
+
+impl ChipSet {
+    /// The set `ui` is in, if any.
+    fn of(ui: &Ui) -> Option<Self> {
+        ui.stack().iter().find_map(|frame| {
+            frame
+                .info
+                .tags
+                .get_downcast::<ChipSet>(CHIP_SET_TAG)
+                .copied()
+        })
+    }
+
+    /// Whether chip `id` is the set's Tab stop: the chosen chip, the
+    /// focused one, or (when the set has no stop yet) its first chip.
+    fn is_tab_stop(&self, ui: &Ui, id: Id) -> bool {
+        match self.stop {
+            Some(stop) => stop == id || ui.memory(|m| m.has_focus(id)),
+            None => ui.ctx().data(|d| {
+                d.get_temp::<Vec<(Id, bool)>>(self.id.with("current"))
+                    .is_none_or(|chips| chips.is_empty())
+            }),
+        }
+    }
+
+    /// Adds chip `id` to the set's chips for this frame.
+    fn register(&self, ui: &Ui, id: Id, enabled: bool) {
+        ui.ctx().data_mut(|d| {
+            d.get_temp_mut_or_default::<Vec<(Id, bool)>>(self.id.with("current"))
+                .push((id, enabled));
+        });
+    }
 }
 
 /// Creates an assist chip with the given text.

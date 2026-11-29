@@ -233,9 +233,12 @@ fn navigation_bar_selects_on_click_reports_selected_and_roves() {
     harness.key_press(egui::Key::Tab);
     harness.run();
     assert!(
-        harness.get_by_label("Home").is_focused(),
-        "Tab enters the bar"
+        harness.get_by_label("Settings").is_focused(),
+        "Tab enters the bar on its selected item"
     );
+    harness.key_press(egui::Key::ArrowRight);
+    harness.run();
+    assert!(harness.get_by_label("Home").is_focused(), "Right wraps");
     harness.key_press(egui::Key::ArrowRight);
     harness.run();
     assert!(
@@ -248,9 +251,6 @@ fn navigation_bar_selects_on_click_reports_selected_and_roves() {
         harness.get_by_label("Settings").is_focused(),
         "End moves to the last item"
     );
-    harness.key_press(egui::Key::ArrowRight);
-    harness.run();
-    assert!(harness.get_by_label("Home").is_focused(), "Right wraps");
 }
 
 #[test]

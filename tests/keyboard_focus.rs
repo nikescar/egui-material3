@@ -24,7 +24,7 @@ mod support;
 use std::cell::Cell;
 
 use egui::{Key, Modifiers, Pos2, Rect, Vec2};
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
 use egui_material3::{menu_item, FocusState, MaterialMenu, MaterialTheme};
 
@@ -560,5 +560,322 @@ fn picker_dialogs_take_focus_from_the_keyboard_and_give_it_back() -> TestResult 
             "time={time}: focus is given back"
         );
     }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// One Tab stop per composite widget.
+
+/// The label of the node with keyboard focus.
+fn focused_label(harness: &Harness<'_>) -> Option<String> {
+    harness
+        .query(egui_kittest::kittest::by().predicate(|n| n.is_focused()))
+        .and_then(|n| n.accesskit_node().label())
+}
+
+/// A harness with a "Before" button, `composite` and an "After" button,
+/// stacked.
+fn composite_app<'a>(mut composite: impl FnMut(&mut egui::Ui) + 'a) -> Harness<'a> {
+    harness(move |ui| {
+        let _before = ui.button("Before");
+        composite(ui);
+        let _after = ui.button("After");
+    })
+}
+
+/// Every widget Tab stops on between "Before" and "After", in order.
+fn tab_stops(harness: &mut Harness<'_>) -> Vec<String> {
+    harness.get_by_label("Before").focus();
+    harness.run();
+    let mut stops = Vec::new();
+    for _ in 0..60 {
+        press(harness, Key::Tab);
+        match focused_label(harness) {
+            Some(label) if label == "After" => break,
+            Some(label) => stops.push(label),
+            None => stops.push(String::new()),
+        }
+    }
+    stops
+}
+
+/// Focuses the `position`th Tab stop after "Before".
+fn tab_to(harness: &mut Harness<'_>, position: usize) {
+    harness.get_by_label("Before").focus();
+    harness.run();
+    for _ in 0..=position {
+        press(harness, Key::Tab);
+    }
+}
+
+/// Asserts that of `items`, Tab stops on `entry` alone, and that `arrow`
+/// then moves focus to `arrow_target`.
+fn assert_one_stop(
+    name: &str,
+    harness: &mut Harness<'_>,
+    items: &[&str],
+    entry: &str,
+    (arrow, arrow_target): (Key, &str),
+) {
+    let stops = tab_stops(harness);
+    let inside: Vec<&String> = stops
+        .iter()
+        .filter(|s| items.contains(&s.as_str()))
+        .collect();
+    assert_eq!(
+        inside,
+        vec![entry],
+        "{name}: Tab stops once, on {entry}: {stops:?}"
+    );
+    let position = stops.iter().position(|s| s == entry).unwrap_or(0);
+    tab_to(harness, position);
+    assert!(focused(harness, entry), "{name}: back on {entry}");
+    press(harness, arrow);
+    assert!(
+        focused(harness, arrow_target),
+        "{name}: {arrow:?} moves to {arrow_target}"
+    );
+}
+
+#[test]
+fn tabs_navigation_bar_and_rail_are_one_tab_stop() -> TestResult {
+    use egui_material3::{MaterialTabs, NavigationBar, NavigationItem, NavigationRail};
+    let items = ["Home", "Mail", "Settings"];
+    let navigation_items = || items.map(|label| NavigationItem::new("home", label));
+
+    let mut tabs = composite_app(|ui| {
+        let mut selected = 1;
+        ui.add(
+            MaterialTabs::primary(&mut selected)
+                .tab("Home")
+                .tab("Mail")
+                .tab("Settings"),
+        );
+    });
+    assert_one_stop(
+        "tabs",
+        &mut tabs,
+        &items,
+        "Mail",
+        (Key::ArrowRight, "Settings"),
+    );
+
+    let mut bar = composite_app(|ui| {
+        let mut selected = 2;
+        let mut bar = NavigationBar::new(&mut selected);
+        for item in navigation_items() {
+            bar = bar.item(item);
+        }
+        ui.add(bar);
+    });
+    assert_one_stop(
+        "bar",
+        &mut bar,
+        &items,
+        "Settings",
+        (Key::ArrowRight, "Home"),
+    );
+
+    let mut rail = composite_app(|ui| {
+        let mut selected = 0;
+        let mut rail = NavigationRail::new(&mut selected);
+        for item in navigation_items() {
+            rail = rail.item(item);
+        }
+        ui.add(rail);
+    });
+    assert_one_stop("rail", &mut rail, &items, "Home", (Key::ArrowDown, "Mail"));
+    Ok(())
+}
+
+#[test]
+fn chip_sets_are_one_tab_stop() -> TestResult {
+    let mut set = composite_app(|ui| {
+        let mut on = [false, true, false];
+        egui_material3::chip_set(ui, |ui| {
+            for (label, on) in ["Rust", "egui", "Material"].into_iter().zip(&mut on) {
+                ui.add(egui_material3::filter_chip(label, on));
+            }
+            ui.add(egui_material3::input_chip("Tag").removable(true));
+        });
+    });
+    assert_one_stop(
+        "chip set",
+        &mut set,
+        &["Rust", "egui", "Material", "Tag", "Remove Tag"],
+        "Rust",
+        (Key::ArrowRight, "egui"),
+    );
+    Ok(())
+}
+
+#[test]
+fn lists_and_virtual_lists_are_one_tab_stop() -> TestResult {
+    use egui_material3::{ListItem, MaterialList};
+    let labels = ["Alpha", "Beta", "Gamma"];
+    let mut list = composite_app(|ui| {
+        let mut list = MaterialList::new().id(egui::Id::unique("list"));
+        for label in labels {
+            list = list.item(ListItem::new(label));
+        }
+        ui.add(list);
+    });
+    assert_one_stop(
+        "list",
+        &mut list,
+        &labels,
+        "Alpha",
+        (Key::ArrowDown, "Beta"),
+    );
+
+    let rows: Vec<String> = (0..50).map(|i| format!("Row {i}")).collect();
+    let row_labels: Vec<&str> = rows.iter().map(String::as_str).collect();
+    let mut virtual_list = composite_app(|ui| {
+        egui::ScrollArea::vertical()
+            .id_salt("rows")
+            .max_height(200.0)
+            .show_viewport(ui, |ui, viewport| {
+                let _shown = MaterialList::new()
+                    .id(egui::Id::unique("virtual"))
+                    .show_rows(ui, viewport, 50, 40.0, |index| {
+                        ListItem::new(format!("Row {index}"))
+                    });
+            });
+    });
+    assert_one_stop(
+        "virtual list",
+        &mut virtual_list,
+        &row_labels,
+        "Row 0",
+        (Key::ArrowDown, "Row 1"),
+    );
+    Ok(())
+}
+
+#[test]
+fn layout_grid_rows_are_one_tab_stop() -> TestResult {
+    use egui_material3::MaterialLayoutGrid;
+    let tiles: Vec<String> = (0..20)
+        .flat_map(|row| (0..3).map(move |column| format!("Tile {row}.{column}")))
+        .collect();
+    let tile_labels: Vec<&str> = tiles.iter().map(String::as_str).collect();
+    let mut grid = composite_app(|ui| {
+        egui::ScrollArea::vertical()
+            .id_salt("grid")
+            .max_height(300.0)
+            .show_viewport(ui, |ui, viewport| {
+                let _shown = MaterialLayoutGrid::new()
+                    .id(egui::Id::unique("grid"))
+                    .columns(3)
+                    .tile_sense(egui::Sense::click())
+                    .show_rows(ui, viewport, 20, 80.0, |row, index| {
+                        for column in 0..3 {
+                            let _tile =
+                                row.labeled_cell(1, &format!("Tile {index}.{column}"), |_| ());
+                        }
+                    });
+            });
+    });
+    assert_one_stop(
+        "grid",
+        &mut grid,
+        &tile_labels,
+        "Tile 0.0",
+        (Key::ArrowDown, "Tile 1.0"),
+    );
+    Ok(())
+}
+
+#[test]
+fn carousels_are_one_tab_stop() -> TestResult {
+    let labels: Vec<String> = (0..6).map(|i| format!("Photo {i}")).collect();
+    let item_labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+    let offset = Cell::new(0.0);
+    let mut carousel = composite_app(|ui| {
+        let mut value = offset.get();
+        let mut c = egui_material3::MaterialCarousel::new(&mut value).label("Photos");
+        for i in 0..6 {
+            c = c.item_text(format!("Photo {i}"));
+        }
+        let _shown = c.show(ui);
+        offset.set(value);
+    });
+    assert_one_stop(
+        "carousel",
+        &mut carousel,
+        &item_labels,
+        "Photo 0",
+        (Key::ArrowRight, "Photo 1"),
+    );
+    Ok(())
+}
+
+#[test]
+fn the_date_grid_and_year_list_are_one_tab_stop() -> TestResult {
+    use egui_material3::date_picker::{Date, DatePicker};
+    let today = Date::new(2024, 3, 15).ok_or("a date")?;
+    let mut picker = composite_app(|ui| {
+        let mut value = None;
+        ui.add(DatePicker::single(&mut value).id_salt("grid").today(today));
+    });
+    let stops = tab_stops(&mut picker);
+    let is_day = |s: &&String| s.contains(", March ") && s.contains(", 2024");
+    let days: Vec<&String> = stops.iter().filter(is_day).collect();
+    assert_eq!(
+        days,
+        vec!["Friday, March 15, 2024, Today"],
+        "the day grid is one Tab stop, on today: {stops:?}"
+    );
+
+    // The year list: open it, then Tab finds one year.
+    let toggle = stops
+        .iter()
+        .position(|s| s.contains("Switch to selecting a year"))
+        .ok_or("the year toggle is a Tab stop")?;
+    tab_to(&mut picker, toggle);
+    press(&mut picker, Key::Enter);
+    let stops = tab_stops(&mut picker);
+    let years: Vec<&String> = stops
+        .iter()
+        .filter(|s| s.len() == 4 && s.chars().all(|c| c.is_ascii_digit()))
+        .collect();
+    assert_eq!(
+        years,
+        vec!["2024"],
+        "the year list is one Tab stop: {stops:?}"
+    );
+    let position = stops.iter().position(|s| s == "2024").unwrap_or(0);
+    tab_to(&mut picker, position);
+    press(&mut picker, Key::ArrowRight);
+    assert!(focused(&picker, "2025"), "Right moves to the next year");
+    press(&mut picker, Key::ArrowUp);
+    assert!(
+        focused(&picker, "2022"),
+        "Up moves a row (three years) back"
+    );
+    Ok(())
+}
+
+#[test]
+fn the_time_pickers_period_selector_is_one_tab_stop() -> TestResult {
+    use egui_material3::time_picker::{Time, TimePicker};
+    let time = Cell::new(Time::new(9, 15).ok_or("a time")?);
+    let mut picker = composite_app(|ui| {
+        let mut t = time.get();
+        ui.add(TimePicker::new(&mut t).id_salt("period"));
+        time.set(t);
+    });
+    let stops = tab_stops(&mut picker);
+    let periods: Vec<&String> = stops.iter().filter(|s| *s == "AM" || *s == "PM").collect();
+    assert_eq!(
+        periods,
+        vec!["AM"],
+        "one stop, on the selected period: {stops:?}"
+    );
+    let position = stops.iter().position(|s| s == "AM").unwrap_or(0);
+    tab_to(&mut picker, position);
+    press(&mut picker, Key::ArrowDown);
+    assert!(focused(&picker, "PM"), "the arrows move to PM");
+    assert!(time.get().is_pm(), "and pick it, as in a radio group");
     Ok(())
 }

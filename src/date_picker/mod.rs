@@ -25,9 +25,11 @@
 //! defaults you can replace through [`DatePickerStrings`], the typed format
 //! is a [`DateFormat`], and the first day of the week is a parameter.
 //!
-//! Keyboard: Tab into the month grid, arrow keys move the day focus (across
-//! months), Home/End go to the start/end of the week, Page Up/Down change
-//! the month, Enter or Space selects. Every day, year and button reports a
+//! Keyboard: the month grid is one Tab stop (the selected day, else
+//! today), arrow keys move the day focus (across months), Home/End go to
+//! the start/end of the week, Page Up/Down change the month, Enter or Space
+//! selects. The year list is one Tab stop too: Left/Right move a year,
+//! Up/Down a row, Home/End to the ends. Every day, year and button reports a
 //! role, a label and its selected state to AccessKit.
 //!
 //! ```
@@ -379,6 +381,10 @@ pub(crate) struct State {
     focus_request: Option<Date>,
     /// The day cell that had focus when last drawn.
     focused: Option<Date>,
+    /// The year to give keyboard focus to when its cell is drawn.
+    year_focus_request: Option<i32>,
+    /// The rows of the year list shown last frame.
+    years_visible: std::ops::Range<usize>,
     start_text: String,
     end_text: String,
     /// The value the input texts were last filled from.

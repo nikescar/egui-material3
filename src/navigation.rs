@@ -259,6 +259,35 @@ pub(crate) enum RoveAxis {
     Vertical,
 }
 
+/// The one Tab stop of a group of items (roving tabindex), given in order
+/// with their enabled state: the item that has keyboard focus, else
+/// `preferred` (usually the selected item) when it is enabled, else the
+/// first enabled item. The other items are reached with the arrow keys
+/// ([`rove_focus`]).
+pub(crate) fn tab_stop(
+    ctx: &Context,
+    items: &[(Id, bool)],
+    preferred: Option<usize>,
+) -> Option<usize> {
+    let enabled = |index: usize| items.get(index).is_some_and(|(_, enabled)| *enabled);
+    items
+        .iter()
+        .position(|(id, enabled)| *enabled && ctx.memory(|m| m.has_focus(*id)))
+        .or(preferred.filter(|&index| enabled(index)))
+        .or_else(|| items.iter().position(|(_, enabled)| *enabled))
+}
+
+/// `sense` for one item of a roving group: focusable only when the item is
+/// the group's Tab stop ([`tab_stop`]), so Tab enters and leaves the group
+/// in one step.
+pub(crate) fn roving_sense(sense: Sense, is_tab_stop: bool) -> Sense {
+    if is_tab_stop {
+        sense
+    } else {
+        sense.difference(Sense::FOCUSABLE)
+    }
+}
+
 /// Arrow-key roving within one group of items, given in order with their
 /// enabled state: while an item has keyboard focus, the arrows of `axis`
 /// move focus to the next or previous enabled item (wrapping), and Home and

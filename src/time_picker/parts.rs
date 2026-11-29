@@ -101,6 +101,9 @@ pub(super) fn separator(ui: &mut Ui, height: f32) {
 
 /// The AM/PM selector, stacked (`vertical`) or side by side. Returns the
 /// new time when a period was picked.
+///
+/// A radio group: one Tab stop (the selected period), and the arrow keys
+/// move to and pick the other one.
 pub(super) fn period_selector(
     ui: &mut Ui,
     id: Id,
@@ -158,11 +161,18 @@ pub(super) fn period_selector(
         )
     };
     let mut picked = None;
+    let group = [(id.with(false), true), (id.with(true), true)];
+    let stop = crate::navigation::tab_stop(ui.ctx(), &group, Some(usize::from(time.is_pm())));
     for (half, half_radius, pm, label) in [
         (first, first_radius, false, &strings.am),
         (second, second_radius, true, &strings.pm),
     ] {
-        let response = ui.interact(half, id.with(pm), Sense::click());
+        let is_tab_stop = stop == Some(usize::from(pm));
+        let response = ui.interact(
+            half,
+            id.with(pm),
+            crate::navigation::roving_sense(Sense::click(), is_tab_stop),
+        );
         let selected = time.is_pm() == pm;
         crate::a11y::toggle(&response, Role::RadioButton, true, label, selected);
         let content = if selected {
@@ -202,6 +212,20 @@ pub(super) fn period_selector(
         [first.right_top(), first.right_bottom()]
     };
     ui.painter().line_segment(divider, outline);
+    let (axis, rtl) = if vertical {
+        (crate::navigation::RoveAxis::Vertical, false)
+    } else {
+        (
+            crate::navigation::RoveAxis::Horizontal,
+            theme.layout_direction == crate::tokens::LayoutDirection::Rtl,
+        )
+    };
+    if let Some(index) = crate::navigation::rove_focus(ui, &group, axis, rtl) {
+        let pm = index == 1;
+        if time.is_pm() != pm {
+            picked = Some(time.with_pm(pm));
+        }
+    }
     picked
 }
 

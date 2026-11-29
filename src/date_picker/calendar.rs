@@ -349,6 +349,27 @@ fn month_grid(
         Value::Range(range) => Some(range),
         Value::Single(_) => None,
     };
+    // The grid is one Tab stop: the day focus is moving to or on, else the
+    // selected day, else today, else the first day that can be picked. The
+    // arrow keys move between days.
+    let pickable = |date: Date| {
+        date.year() == shown.year() && date.month() == shown.month() && config.allows(date)
+    };
+    let selected_day = match *value {
+        Value::Single(selection) => selection,
+        Value::Range(range) => range.start,
+    };
+    let tab_stop = state
+        .focus_request
+        .filter(|&d| pickable(d))
+        .or(focused.filter(|&d| pickable(d)))
+        .or(selected_day.filter(|&d| pickable(d)))
+        .or(Some(today).filter(|&d| pickable(d)))
+        .or_else(|| {
+            (1..=days)
+                .filter_map(|day| Date::new(shown.year(), shown.month(), day))
+                .find(|&d| config.allows(d))
+        });
     let mut clicked = None;
     for day in 1..=days {
         let Some(date) = Date::new(shown.year(), shown.month(), day) else {
@@ -403,7 +424,14 @@ fn month_grid(
             label = format!("{label}, {}", config.strings.today);
         }
         let cell_id = day_id(grid, date);
-        let response = common::selectable_cell(ui, cell, cell_id, enabled, &label, selected);
+        let response = common::selectable_cell(
+            ui,
+            cell,
+            cell_id,
+            enabled,
+            &label,
+            (selected, tab_stop == Some(date)),
+        );
         if state.focus_request == Some(date) {
             response.request_focus();
             state.focus_request = None;
@@ -492,22 +520,91 @@ fn year_list(ui: &mut Ui, id: Id, config: &Config<'_>, state: &mut State, width:
     let (outer, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(outer));
     let mut picked = None;
-    // The selected year may lie outside show_rows' visible window, so the
-    // first frame scrolls to it by offset.
+    let year_id = |year: i32| id.with(("year", year));
+
+    // Keyboard: the list is one Tab stop; the arrows move between years
+    // (Left/Right by one, Up/Down by a row), Home and End to the ends.
+    let focused_index = years
+        .iter()
+        .position(|&y| ui.memory(|m| m.has_focus(year_id(y))));
+    if let Some(current) = focused_index {
+        if let Some(&year) = years.get(current) {
+            ui.memory_mut(|m| {
+                m.set_focus_lock_filter(
+                    year_id(year),
+                    EventFilter {
+                        horizontal_arrows: true,
+                        vertical_arrows: true,
+                        tab: false,
+                        escape: false,
+                    },
+                );
+            });
+        }
+        let forward: isize = match theme.layout_direction {
+            LayoutDirection::Ltr => 1,
+            LayoutDirection::Rtl => -1,
+        };
+        let row = t::YEARS_IN_ROW as isize;
+        let last = years.len().saturating_sub(1) as isize;
+        let at = current as isize;
+        let target = ui.input_mut(|i| {
+            let none = Modifiers::NONE;
+            if i.consume_key(none, Key::ArrowRight) {
+                Some(at + forward)
+            } else if i.consume_key(none, Key::ArrowLeft) {
+                Some(at - forward)
+            } else if i.consume_key(none, Key::ArrowDown) {
+                Some(at + row)
+            } else if i.consume_key(none, Key::ArrowUp) {
+                Some(at - row)
+            } else if i.consume_key(none, Key::Home) {
+                Some(0)
+            } else if i.consume_key(none, Key::End) {
+                Some(last)
+            } else {
+                None
+            }
+        });
+        if let Some(target) = target.filter(|t| (0..=last).contains(t) && *t != at) {
+            state.year_focus_request = years.get(target as usize).copied();
+        }
+    }
+    let tab_stop = state
+        .year_focus_request
+        .or_else(|| focused_index.and_then(|i| years.get(i).copied()))
+        .or_else(|| years.iter().copied().find(|&y| y == shown.year()))
+        .or_else(|| years.first().copied());
+
+    // The selected year (or the one focus moves to) may lie outside
+    // show_rows' visible window, so it is scrolled to by offset.
     let mut scroll = egui::ScrollArea::vertical();
+    let row_offset = |index: usize| {
+        let row = index / t::YEARS_IN_ROW;
+        (row as f32 * row_height - height / 2.0 + row_height / 2.0).max(0.0)
+    };
     let selected_index = years.iter().position(|&y| y == shown.year());
     if let (true, Some(index)) = (state.scroll_to_year, selected_index) {
-        let row = index / t::YEARS_IN_ROW;
-        let offset = (row as f32 * row_height - height / 2.0 + row_height / 2.0).max(0.0);
-        scroll = scroll.vertical_scroll_offset(offset);
+        scroll = scroll.vertical_scroll_offset(row_offset(index));
         state.scroll_to_year = false;
     }
+    let request_index = state
+        .year_focus_request
+        .and_then(|year| years.iter().position(|&y| y == year));
+    if let Some(index) = request_index {
+        if !state.years_visible.contains(&(index / t::YEARS_IN_ROW)) {
+            scroll = scroll.vertical_scroll_offset(row_offset(index));
+        }
+    }
+    let mut request = state.year_focus_request;
+    let mut visible_rows = 0..0;
     scroll
         .id_salt(id.with("years_scroll"))
         .max_height(height)
         .auto_shrink([false, false])
         .show_rows(&mut child, row_height, rows, |ui, visible| {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
+            visible_rows = visible.clone();
             for row in visible {
                 let (row_rect, _) =
                     ui.allocate_exact_size(Vec2::new(width, row_height), Sense::hover());
@@ -533,11 +630,16 @@ fn year_list(ui: &mut Ui, id: Id, config: &Config<'_>, state: &mut State, width:
                     let response = common::selectable_cell(
                         ui,
                         pill,
-                        id.with(("year", year)),
+                        year_id(year),
                         true,
                         &year.to_string(),
-                        selected,
+                        (selected, tab_stop == Some(year)),
                     );
+                    if request == Some(year) {
+                        response.request_focus();
+                        response.scroll_to_me(None);
+                        request = None;
+                    }
                     if response.clicked() {
                         picked = Some(year);
                     }
@@ -578,6 +680,8 @@ fn year_list(ui: &mut Ui, id: Id, config: &Config<'_>, state: &mut State, width:
                 }
             }
         });
+    state.year_focus_request = request;
+    state.years_visible = visible_rows;
     if let Some(year) = picked {
         let month = shown.month();
         if let Some(date) = Date::new(year, month, 1) {
