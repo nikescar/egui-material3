@@ -149,6 +149,8 @@ impl ListWindow {
                     ui.add_space(20.0);
                     self.render_desktop_rows(ui);
                     ui.add_space(20.0);
+                    self.render_row_gap_and_hover(ui);
+                    ui.add_space(20.0);
                     self.render_controls(ui);
                     ui.add_space(20.0);
                     self.render_standard_list(ui);
