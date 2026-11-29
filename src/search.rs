@@ -47,20 +47,6 @@
 //! window. With reduced motion ([`crate::tokens::motion::reduce_motion`])
 //! it opens and closes at once.
 //!
-//! # Motion
-//!
-//! The view expands from the bar and collapses back with the timings of
-//! Compose's `SearchBar.kt`: after `AnimationDelayMillis`
-//! (`DurationShort2`, 100 ms) it opens over `AnimationEnterDurationMillis`
-//! (`DurationLong4`, 600 ms) with `EasingEmphasizedDecelerate`, and closes
-//! over `AnimationExitDurationMillis` (`DurationMedium3`, 350 ms) with
-//! `CubicBezierEasing(0, 1, 0, 1)`. A docked view grows down from the bar
-//! as its results fade in (`DockedEnterTransition`: `expandVertically` and
-//! `fadeIn`) and shrinks back up as it fades (`DockedExitTransition`); a
-//! full-screen view grows from the bounds and corners of the bar to the
-//! window. With reduced motion ([`crate::tokens::motion::reduce_motion`])
-//! it opens and closes at once.
-//!
 //! Values come from Compose's baseline (not the Expressive "contained")
 //! tokens: `SearchBarTokens.kt`, `SearchViewTokens.kt` and `ListTokens.kt`,
 //! with the layout constants of `SearchBar.kt` (`SearchBarMaxWidth`,
