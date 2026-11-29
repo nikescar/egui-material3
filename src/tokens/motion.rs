@@ -11,10 +11,12 @@
 //! [`set_reduce_motion`] turns a context's motion off: every animation in
 //! the crate ([`animate_value_with_spring`], [`animate_bool_with_time`],
 //! [`animate_value_with_time`], the sheet, dialog and carousel springs, and
-//! the menu, tooltip and snackbar enter and exit transitions) then jumps
+//! the menu, tooltip and snackbar enter and exit transitions, state layers,
+//! colour changes and slider handles) then jumps
 //! straight to its end state, as Android does when the system animator
 //! duration scale (`Settings.Global.ANIMATOR_DURATION_SCALE`, "Remove
-//! animations") is 0. Indeterminate progress and loading indicators keep
+//! animations") is 0. Ripples are not painted at all; a press shows as a
+//! state layer instead. Indeterminate progress and loading indicators keep
 //! moving, since their motion is the information. Map the operating
 //! system's reduced-motion preference to this flag in the app; egui's own
 //! widgets follow `Style::animation_time`, which the app sets separately.
@@ -317,6 +319,21 @@ struct SpringState {
     v0: f32,
 }
 
+/// Puts the spring keyed by `id` at rest on `target` and returns it: the
+/// next [`animate_value_with_spring`] towards another target starts from
+/// here, at rest. For a value that follows the pointer (a dragged slider
+/// thumb) between animated jumps.
+pub fn snap_value_with_spring(ctx: &egui::Context, id: egui::Id, target: f32) -> f32 {
+    let rest = SpringState {
+        target,
+        start_time: ctx.input(|i| i.time),
+        x0: 0.0,
+        v0: 0.0,
+    };
+    ctx.data_mut(|d| d.insert_temp(id, rest));
+    target
+}
+
 /// Animates towards `target` with `spring`, keyed by `id`.
 ///
 /// The first call snaps to `target`. When `target` changes, the spring
@@ -329,17 +346,10 @@ pub fn animate_value_with_spring(
     target: f32,
     spring: SpringSpec,
 ) -> f32 {
-    let now = ctx.input(|i| i.time);
     if reduce_motion(ctx) {
-        let rest = SpringState {
-            target,
-            start_time: now,
-            x0: 0.0,
-            v0: 0.0,
-        };
-        ctx.data_mut(|d| d.insert_temp(id, rest));
-        return target;
+        return snap_value_with_spring(ctx, id, target);
     }
+    let now = ctx.input(|i| i.time);
     let state = ctx.data(|d| d.get_temp::<SpringState>(id));
     let (state, value, velocity) = match state {
         None => {
@@ -385,4 +395,30 @@ pub fn animate_value_with_spring(
     };
     ctx.data_mut(|d| d.insert_temp(id, state));
     value
+}
+
+/// Animates a colour towards `target` with `spring`, keyed by `id`, as
+/// Compose's `animateColorAsState` does: each premultiplied channel springs
+/// on its own (see [`animate_value_with_spring`]), so the first call snaps
+/// and [reduced motion](self#reduced-motion) jumps to `target`.
+pub fn animate_color_with_spring(
+    ctx: &egui::Context,
+    id: egui::Id,
+    target: egui::Color32,
+    spring: SpringSpec,
+) -> egui::Color32 {
+    let channel = |i: usize, v: u8| {
+        animate_value_with_spring(ctx, id.with(("color_channel", i)), f32::from(v), spring)
+            .round()
+            .clamp(0.0, 255.0) as u8
+    };
+    let [r, g, b, a] = target.to_array();
+    let a = channel(3, a);
+    // Premultiplied: no channel may exceed alpha.
+    egui::Color32::from_rgba_premultiplied(
+        channel(0, r).min(a),
+        channel(1, g).min(a),
+        channel(2, b).min(a),
+        a,
+    )
 }
