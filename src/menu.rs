@@ -804,7 +804,8 @@ impl<'a> MaterialMenu<'a> {
         self
     }
 
-    /// Kept for compatibility; menu items are reached with the arrow keys.
+    /// Kept for compatibility; menu items are reached with the arrow keys,
+    /// and Tab closes the menu.
     pub fn list_tab_index(self, _index: i32) -> Self {
         self
     }
@@ -818,6 +819,7 @@ impl<'a> MaterialMenu<'a> {
         if !*open {
             menu_exit(ctx, root_id(self.id));
             reset_state(ctx, self.id);
+            self.refocus(ctx);
             return MenuResponse::default();
         }
         self.show_open(ctx, open)
@@ -863,6 +865,7 @@ impl<'a> MaterialMenu<'a> {
         let open = self.open.take()?;
         if !*open {
             reset_state(ctx, self.id);
+            self.refocus(ctx);
             return None;
         }
         self.show_open_with(ctx, open, add_contents)
@@ -876,7 +879,11 @@ impl<'a> MaterialMenu<'a> {
         add_contents: impl FnOnce(&mut Ui) -> R,
     ) -> Option<egui::InnerResponse<R>> {
         let ctx = response.ctx.clone();
-        let key = self.open_context(response)?;
+        let Some(key) = self.open_context(response) else {
+            menu_exit(&ctx, root_id(self.id));
+            self.refocus(&ctx);
+            return None;
+        };
         let mut open = true;
         let id = self.id;
         let shown = self.show_open_with(&ctx, &mut open, add_contents);
@@ -888,11 +895,15 @@ impl<'a> MaterialMenu<'a> {
     }
 
     /// Shows this menu as the context menu of `response`: it opens at the
-    /// pointer on a secondary click (or on the context-menu key while the
-    /// widget has focus) and closes like any menu.
+    /// pointer on a secondary click, or at the widget's bottom-left corner
+    /// on the Menu key or Shift+F10 while the widget has focus (or after
+    /// [`open_context_for`](Self::open_context_for)), and closes like any
+    /// menu.
     pub fn show_context(mut self, response: &Response) -> MenuResponse {
         let ctx = response.ctx.clone();
         let Some(key) = self.open_context(response) else {
+            menu_exit(&ctx, root_id(self.id));
+            self.refocus(&ctx);
             return MenuResponse::default();
         };
         let mut open = true;
@@ -905,23 +916,72 @@ impl<'a> MaterialMenu<'a> {
         shown
     }
 
+    /// Opens the context menu `id` (the id given to
+    /// [`MaterialMenu::context`]) with its top-left corner at `pos`. It
+    /// shows on the next [`show_context`](Self::show_context) or
+    /// [`show_context_with`](Self::show_context_with) call for that id
+    /// (this frame, when that call comes later in it), starting closed
+    /// submenus and no highlight. If a widget has keyboard focus and no
+    /// pointer button is involved, the menu takes focus on its first item
+    /// and gives it back to that widget when it closes.
+    ///
+    /// ```rust
+    /// # egui::__run_test_ui(|ui| {
+    /// use egui_material3::{menu_item, MaterialMenu};
+    ///
+    /// let id = egui::Id::new("canvas_menu");
+    /// let canvas = ui.label("Canvas");
+    /// if ui.button("More").clicked() {
+    ///     MaterialMenu::open_context_at(ui.ctx(), id, canvas.rect.center());
+    /// }
+    /// MaterialMenu::context(id).item(menu_item("Paste")).show_context(&canvas);
+    /// # });
+    /// ```
+    pub fn open_context_at(ctx: &Context, id: impl Into<Id>, pos: Pos2) {
+        let id = id.into();
+        reset_state(ctx, id);
+        ctx.data_mut(|d| d.insert_temp(context_key(id), pos));
+    }
+
+    /// Opens the context menu `id` for `response` as the Menu key or
+    /// Shift+F10 would: at the widget's bottom-left corner, taking focus on
+    /// its first item when the widget has keyboard focus. See
+    /// [`open_context_at`](Self::open_context_at).
+    pub fn open_context_for(response: &Response, id: impl Into<Id>) {
+        Self::open_context_at(&response.ctx, id, response.rect.left_bottom());
+    }
+
+    /// Closes the context menu `id` if it is open (no focus is moved).
+    pub fn close_context(ctx: &Context, id: impl Into<Id>) {
+        let id = id.into();
+        ctx.data_mut(|d| d.remove::<Pos2>(context_key(id)));
+        reset_state(ctx, id);
+    }
+
+    /// Whether the context menu `id` is open.
+    pub fn is_context_open(ctx: &Context, id: impl Into<Id>) -> bool {
+        let id = id.into();
+        ctx.data(|d| d.get_temp::<Pos2>(context_key(id)).is_some())
+    }
+
     /// Opens the context menu on a secondary click or the menu key, and
     /// anchors it at the remembered position. Returns the memory key of
     /// that position while the context menu is open.
     fn open_context(&mut self, response: &Response) -> Option<Id> {
         let ctx = response.ctx.clone();
-        let key = self.id.with("context_menu_at");
+        let key = context_key(self.id);
         let menu_key = response.has_focus()
-            && ctx.input(|i| i.modifiers.shift_only() && i.key_pressed(Key::F10));
-        if response.secondary_clicked() || menu_key {
-            let pos = if response.secondary_clicked() {
-                ctx.input(|i| i.pointer.interact_pos())
-                    .unwrap_or(response.rect.center())
-            } else {
-                response.rect.left_bottom()
-            };
-            ctx.data_mut(|d| d.insert_temp(key, pos));
-            reset_state(&ctx, self.id);
+            && ctx.input_mut(|i| {
+                i.consume_key(Modifiers::NONE, Key::Menu)
+                    || i.consume_key(Modifiers::SHIFT, Key::F10)
+            });
+        if response.secondary_clicked() {
+            let pos = ctx
+                .input(|i| i.pointer.interact_pos())
+                .unwrap_or(response.rect.center());
+            Self::open_context_at(&ctx, self.id, pos);
+        } else if menu_key {
+            Self::open_context_for(response, self.id);
         }
         let pos = ctx.data(|d| d.get_temp::<Pos2>(key))?;
         self.anchor_rect = Some(Rect::from_min_size(pos, Vec2::ZERO));
@@ -931,6 +991,22 @@ impl<'a> MaterialMenu<'a> {
         Some(key)
     }
 
+    /// On the frame after closing, gives focus back to the opener again if
+    /// nothing has it (see [`finish`](Self::finish)).
+    fn refocus(&self, ctx: &Context) {
+        let key = root_id(self.id).with("refocus");
+        let Some(previous) = ctx.data_mut(|d| {
+            let previous = d.get_temp::<Id>(key);
+            d.remove::<Id>(key);
+            previous
+        }) else {
+            return;
+        };
+        if ctx.memory(|m| m.focused()).is_none() {
+            ctx.memory_mut(|m| m.request_focus(previous));
+        }
+    }
+
     /// Frames-since-open bookkeeping shared by both content modes.
     fn open_top_state(&self, ctx: &Context, root: Id) -> TopState {
         let mut top: TopState = ctx
@@ -938,8 +1014,15 @@ impl<'a> MaterialMenu<'a> {
             .unwrap_or_default();
         if top.frames_open == 0 {
             top.restore_focus = ctx.memory(|m| m.focused());
+            // Opened from the keyboard: a widget had focus and no pointer
+            // button was pressed or released (egui does not focus a widget
+            // on a click, so a pointer-opened menu finds nothing focused).
+            let pointer = ctx.input(|i| i.pointer.any_pressed() || i.pointer.any_released());
+            let from_keyboard = top.restore_focus.is_some() && !pointer;
+            let first = from_keyboard || self.default_focus == FocusState::FirstItem;
+            top.focus_first = first;
             let mut level = LevelState::default();
-            if self.default_focus == FocusState::FirstItem {
+            if first {
                 level.active = next_enabled(&self.entries, None, 1);
             }
             ctx.data_mut(|d| d.insert_temp(level_id(root, &[]), level));
@@ -992,12 +1075,35 @@ impl<'a> MaterialMenu<'a> {
     }
 
     /// Closes (restoring focus) or keeps the frame count for next frame.
-    fn finish(&self, ctx: &Context, root: Id, top: TopState, close: bool, open: &mut bool) {
-        if close {
+    ///
+    /// On closing, focus goes back to the widget that had it when the menu
+    /// opened, unless focus has meanwhile moved to a widget outside the
+    /// menu (an outside click on a text field, say). Closing on Tab moves
+    /// it on from there, to the control after (Shift+Tab: before) that
+    /// widget.
+    fn finish(&self, ctx: &Context, root: Id, top: TopState, close: Close, open: &mut bool) {
+        if close.close {
             *open = false;
             if !self.skip_restore_focus {
                 if let Some(previous) = top.restore_focus {
-                    ctx.memory_mut(|m| m.request_focus(previous));
+                    let focused = ctx.memory(|m| m.focused());
+                    let free = focused.is_none_or(|f| {
+                        f == previous
+                            || crate::a11y::widget_layer(ctx, f)
+                                .is_some_and(|layer| close.layers.contains(&layer))
+                    });
+                    match close.tab {
+                        Some(direction) => {
+                            crate::a11y::move_focus_from(ctx, previous, direction);
+                        }
+                        None if free => {
+                            ctx.memory_mut(|m| m.request_focus(previous));
+                            // Again next frame: the release of an outside
+                            // click can arrive then and take focus away.
+                            ctx.data_mut(|d| d.insert_temp(root.with("refocus"), previous));
+                        }
+                        None => {}
+                    }
                 }
             }
             reset_state(ctx, self.id);
@@ -1033,6 +1139,15 @@ impl<'a> MaterialMenu<'a> {
         // takes it while the content runs); otherwise it closes the menu.
         let escape_first = level_state.open.is_none()
             && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        // Tab with focus in the menu (or nowhere) closes the whole menu and
+        // moves on from the opener (the WAI-ARIA menu pattern). Taken before
+        // the content runs, and egui's own Tab move cancelled, so focus
+        // does not step through the content first.
+        let last_layers: Vec<LayerId> = ctx
+            .data(|d| d.get_temp::<ContentFrame>(content_frame_id(root)))
+            .map(|f| f.layers)
+            .unwrap_or_default();
+        let tab = menu_tab(ctx, &last_layers);
         ctx.data_mut(|d| d.insert_temp(content_frame_id(root), ContentFrame::default()));
         let focused = ctx.memory(|m| m.focused());
         let level = ContentLevel {
@@ -1069,10 +1184,31 @@ impl<'a> MaterialMenu<'a> {
             PopupCloseBehavior::CloseOnClick => content_widget_clicked(ctx, &frame, focused),
             PopupCloseBehavior::CloseOnClickOutside | PopupCloseBehavior::IgnoreClicks => false,
         };
-        let close = escape
+        let close = tab.is_some()
+            || escape
             || should_close
             || clicked_inside
             || self.clicked_outside(ctx, &top, &frame.rects);
+        let mut top = top;
+        if top.focus_first && !close {
+            // Into the content's first focusable widget, once it is laid
+            // out enabled (an area's first frame is an invisible sizing
+            // pass).
+            if let Some(first) = crate::a11y::first_focusable(ctx, response.layer_id, true) {
+                ctx.memory_mut(|m| m.request_focus(first));
+                top.focus_first = false;
+            }
+        }
+        // Kept every open frame, so the menu fades out however it closes
+        // (here, or by the app clearing its open flag).
+        transition::snapshot(ctx, root, &frame.layers);
+        let mut layers = frame.layers.clone();
+        layers.extend(last_layers);
+        let close = Close {
+            close,
+            tab,
+            layers: &layers,
+        };
         self.finish(ctx, root, top, close, open);
         Some(egui::InnerResponse::new(inner, response))
     }
@@ -1121,14 +1257,27 @@ impl<'a> MaterialMenu<'a> {
             &mut outcome,
         );
 
-        let close =
-            outcome.close_all || close_self || self.clicked_outside(ctx, &top, &outcome.rects);
+        // Tab or Shift+Tab closes the menu (items keep egui's Tab move out
+        // with their focus lock filter).
+        let tab = menu_tab(ctx, &outcome.layers);
+        let close = tab.is_some()
+            || outcome.close_all
+            || close_self
+            || self.clicked_outside(ctx, &top, &outcome.rects);
+        // Kept every open frame, so the menu fades out however it closes.
+        transition::snapshot(ctx, root, &outcome.layers);
+        let close = Close {
+            close,
+            tab,
+            layers: &outcome.layers,
+        };
+        let closed = close.close;
         self.finish(ctx, root, top, close, open);
         MenuResponse {
             response: outcome.surface,
             items: outcome.items,
             activated: outcome.activated,
-            closed: close,
+            closed,
         }
     }
 }
@@ -1378,6 +1527,7 @@ fn content_row(
         segmented: false,
         typeahead_delay: 0.0,
         now: ctx.input(|i| i.time),
+        keys: false,
     };
     let text = item_text(&ctx, item, &items);
     let lead = has_leading(item);
@@ -1416,23 +1566,6 @@ fn content_row(
         &config,
     );
     response
-}
-
-/// The first focusable, enabled widget on `layer` this frame.
-fn first_focusable(ctx: &Context, layer: LayerId) -> Option<Id> {
-    ctx.viewport(|viewport| {
-        viewport
-            .this_pass
-            .widgets
-            .get_layer(layer)
-            .find(|w| w.enabled && w.sense.is_focusable())
-            .map(|w| w.id)
-    })
-}
-
-/// The layer of widget `id`, from this frame or the last.
-fn widget_layer(ctx: &Context, id: Id) -> Option<LayerId> {
-    ctx.read_response(id).map(|r| r.layer_id)
 }
 
 impl MaterialMenu<'_> {
@@ -1663,7 +1796,7 @@ impl MaterialMenu<'_> {
                 child_state.open = None;
             }
             if child_state.focus_first {
-                if let Some(first) = first_focusable(&ctx, layer) {
+                if let Some(first) = crate::a11y::first_focusable(&ctx, layer, true) {
                     ctx.memory_mut(|m| m.request_focus(first));
                     child_state.focus_first = false;
                 }
@@ -1675,7 +1808,7 @@ impl MaterialMenu<'_> {
             let deepest = child_state.open.is_none();
             let focus_inside = ctx
                 .memory(|m| m.focused())
-                .and_then(|f| widget_layer(&ctx, f))
+                .and_then(|f| crate::a11y::widget_layer(&ctx, f))
                 == Some(layer);
             let escape = deepest && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
             let left = deepest

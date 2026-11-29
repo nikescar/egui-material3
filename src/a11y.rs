@@ -74,19 +74,9 @@ pub(crate) fn widget_layer(ctx: &Context, id: Id) -> Option<LayerId> {
     ctx.read_response(id).map(|r| r.layer_id)
 }
 
-/// Where [`move_focus_from`] and [`refocus_next_frame`] keep their request
-/// until the next frame.
-fn focus_request_key() -> Id {
-    Id::unique("egui_material3_focus_request")
-}
-
-/// A focus change for the start of the next frame.
-#[derive(Clone, Copy, Debug)]
-enum FocusRequest {
-    /// Move on from this widget, as Tab or Shift+Tab would.
-    Move(Id, FocusDirection),
-    /// Give focus to this widget if nothing has it.
-    Refocus(Id),
+/// Where [`move_focus_from`] keeps its request until the next frame.
+fn focus_move_key() -> Id {
+    Id::unique("egui_material3_focus_move")
 }
 
 /// Moves keyboard focus from `from` in `direction` at the start of the next
@@ -96,77 +86,33 @@ enum FocusRequest {
 /// is laid out again. Used when a popup closes on Tab and focus must land
 /// on the control after (or before) the one that opened it.
 pub(crate) fn move_focus_from(ctx: &Context, from: Id, direction: FocusDirection) {
+    ctx.add_plugin(FocusMove);
     ctx.memory_mut(|m| m.request_focus(from));
-    request(ctx, FocusRequest::Move(from, direction));
+    ctx.data_mut(|d| d.insert_temp(focus_move_key(), (from, direction)));
 }
 
-/// Gives focus to `id` now, and again at the end of the next frame if
-/// nothing has it then: a modal that closes this frame still blocks the
-/// widgets under it during the next one (egui keeps the last frame's top
-/// modal layer), and egui drops focus from a blocked widget.
-pub(crate) fn refocus_next_frame(ctx: &Context, id: Id) {
-    ctx.memory_mut(|m| m.request_focus(id));
-    request(ctx, FocusRequest::Refocus(id));
-}
+/// Applies a [`move_focus_from`] request when the next frame begins, before
+/// any widget is laid out, so the move follows egui's Tab order.
+struct FocusMove;
 
-fn request(ctx: &Context, request: FocusRequest) {
-    ctx.add_plugin(FocusRequests);
-    let pass = ctx.cumulative_pass_nr();
-    ctx.data_mut(|d| d.insert_temp(focus_request_key(), (request, pass)));
-}
-
-/// Takes the pending request if it was made before this pass and `wanted`
-/// says it is the kind handled now.
-fn take_request(ctx: &Context, wanted: impl Fn(&FocusRequest) -> bool) -> Option<FocusRequest> {
-    let pass = ctx.cumulative_pass_nr();
-    ctx.data_mut(|d| {
-        let (request, made) = d.get_temp::<(FocusRequest, u64)>(focus_request_key())?;
-        if made >= pass || !wanted(&request) {
-            return None;
-        }
-        d.remove::<(FocusRequest, u64)>(focus_request_key());
-        Some(request)
-    })
-}
-
-/// Applies a [`FocusRequest`] in the frame after it was made: a move when
-/// the frame begins, before any widget is laid out, so it follows egui's
-/// Tab order; a refocus when it ends, after the widgets have been laid out
-/// (and any blocked one has lost focus).
-struct FocusRequests;
-
-impl egui::Plugin for FocusRequests {
+impl egui::Plugin for FocusMove {
     fn debug_name(&self) -> &'static str {
-        "egui_material3::FocusRequests"
+        "egui_material3::FocusMove"
     }
 
     fn on_begin_pass(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx();
-        let moving = |r: &FocusRequest| match r {
-            FocusRequest::Move(..) => true,
-            FocusRequest::Refocus(_) => false,
+        let Some((from, direction)) = ctx.data_mut(|d| {
+            let request = d.get_temp::<(Id, FocusDirection)>(focus_move_key());
+            d.remove::<(Id, FocusDirection)>(focus_move_key());
+            request
+        }) else {
+            return;
         };
-        if let Some(FocusRequest::Move(from, direction)) = take_request(ctx, moving) {
-            ctx.memory_mut(|m| {
-                if m.focused() == Some(from) {
-                    m.move_focus(direction);
-                }
-            });
-        }
-    }
-
-    fn on_end_pass(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx();
-        let refocusing = |r: &FocusRequest| match r {
-            FocusRequest::Move(..) => false,
-            FocusRequest::Refocus(_) => true,
-        };
-        if let Some(FocusRequest::Refocus(id)) = take_request(ctx, refocusing) {
-            ctx.memory_mut(|m| {
-                if m.focused().is_none() {
-                    m.request_focus(id);
-                }
-            });
-        }
+        ctx.memory_mut(|m| {
+            if m.focused() == Some(from) {
+                m.move_focus(direction);
+            }
+        });
     }
 }
