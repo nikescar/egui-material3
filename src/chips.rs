@@ -67,9 +67,7 @@ use egui::{
 
 use crate::icon::{paint_icon, Icon, SymbolOptions};
 use crate::image_utils;
-use crate::paint::{
-    paint_elevation_dp, paint_focus_ring_if_focused, paint_state_layer_with_ripple,
-};
+use crate::paint::{paint_elevation_dp, paint_focus_ring_if_focused, paint_state_layer};
 use crate::tokens::{
     animate_value_with_spring, ColorRole, CornerSize, Elevation, InteractionState, SpringSpeed,
     TypeRole,

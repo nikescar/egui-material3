@@ -9,11 +9,7 @@ use std::sync::Arc;
 
 use super::{tokens::ButtonMetrics, types::*, MaterialButton};
 use crate::material_symbol::material_symbol_text;
-use crate::paint::{
-    paint_elevation_dp, paint_focus_ring_if_focused, paint_ripple, state_beside_ripple,
-    state_layer_over,
-};
-use crate::tokens::state::animate_state_layer;
+use crate::paint::{paint_elevation_dp, paint_focus_ring_if_focused, state_layer_over};
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpeed,
 };
