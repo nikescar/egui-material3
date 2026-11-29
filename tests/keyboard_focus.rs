@@ -17,7 +17,9 @@
 //! - Search suggestions are reached with the arrow keys, not Tab.
 //! - Each composite widget (tabs, navigation bar and rail, segmented
 //!   buttons, radio groups, chip sets, lists, carousels, the date picker's
-//!   grids, layout grids) is one Tab stop; the arrows move inside it.
+//!   grids, layout grids, toolbars, tree views, image lists, data tables,
+//!   the time picker's selectors) is one Tab stop; the arrows move inside
+//!   it. A FAB menu opened from the keyboard works as a menu.
 
 mod support;
 
@@ -877,5 +879,292 @@ fn the_time_pickers_period_selector_is_one_tab_stop() -> TestResult {
     press(&mut picker, Key::ArrowDown);
     assert!(focused(&picker, "PM"), "the arrows move to PM");
     assert!(time.get().is_pm(), "and pick it, as in a radio group");
+    Ok(())
+}
+
+#[test]
+fn the_time_pickers_hour_and_minute_selectors_are_one_tab_stop() -> TestResult {
+    use egui_material3::time_picker::{Time, TimeInput, TimePicker};
+    let time = Cell::new(Time::new(9, 15).ok_or("a time")?);
+    let mut picker = composite_app(|ui| {
+        let mut t = time.get();
+        ui.add(TimePicker::new(&mut t).id_salt("selectors"));
+        time.set(t);
+    });
+    let stops = tab_stops(&mut picker);
+    let selectors: Vec<&String> = stops
+        .iter()
+        .filter(|s| s.starts_with("Hour ") || s.starts_with("Minute "))
+        .collect();
+    assert_eq!(
+        selectors,
+        vec!["Hour 09"],
+        "one stop, on the selected hour: {stops:?}"
+    );
+    let position = stops.iter().position(|s| s == "Hour 09").unwrap_or(0);
+    tab_to(&mut picker, position);
+    press(&mut picker, Key::ArrowRight);
+    assert!(focused(&picker, "Minute 15"), "Right moves to the minute");
+    let stops = tab_stops(&mut picker);
+    assert!(
+        stops.iter().any(|s| s == "Minute 15") && !stops.iter().any(|s| s == "Hour 09"),
+        "the minute, now selected, is the stop: {stops:?}"
+    );
+
+    // The input fields are text fields, whose arrows move the caret: two
+    // stops.
+    let mut input = composite_app(|ui| {
+        let mut t = time.get();
+        ui.add(TimeInput::new(&mut t).id_salt("fields"));
+        time.set(t);
+    });
+    let stops = tab_stops(&mut input);
+    let fields: Vec<&String> = stops
+        .iter()
+        .filter(|s| *s == "Hour" || *s == "Minute")
+        .collect();
+    assert_eq!(
+        fields,
+        vec!["Hour", "Minute"],
+        "the hour and minute fields are each a stop: {stops:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn toolbars_are_one_tab_stop() -> TestResult {
+    use egui_material3::{floating_toolbar, toolbar, MaterialButton};
+    let mut docked = composite_app(|ui| {
+        ui.add(
+            toolbar()
+                .item(MaterialButton::text("Home"))
+                .item(MaterialButton::text("Profile"))
+                .spacer()
+                .item(MaterialButton::text("Settings")),
+        );
+    });
+    assert_one_stop(
+        "docked toolbar",
+        &mut docked,
+        &["Home", "Profile", "Settings"],
+        "Home",
+        (Key::ArrowRight, "Profile"),
+    );
+    press(&mut docked, Key::ArrowRight);
+    assert!(
+        focused(&docked, "Settings"),
+        "Right reaches the end-aligned item"
+    );
+    press(&mut docked, Key::Tab);
+    assert!(focused(&docked, "After"), "Tab leaves the toolbar");
+    press_shift(&mut docked, Key::Tab);
+    assert!(
+        focused(&docked, "Settings"),
+        "Shift+Tab comes back to the item that last had focus"
+    );
+
+    let mut floating = composite_app(|ui| {
+        ui.add(
+            floating_toolbar()
+                .action("home", "Home", || {})
+                .action("search", "Search", || {})
+                .action("share", "Share", || {})
+                .fab("add", "Add", || {}),
+        );
+    });
+    let stops = tab_stops(&mut floating);
+    assert!(
+        stops.iter().any(|s| s == "Add"),
+        "the FAB is a stop of its own: {stops:?}"
+    );
+    assert_one_stop(
+        "floating toolbar",
+        &mut floating,
+        &["Home", "Search", "Share"],
+        "Home",
+        (Key::ArrowRight, "Search"),
+    );
+    Ok(())
+}
+
+#[test]
+fn tree_views_are_one_tab_stop() -> TestResult {
+    use egui_material3::{MaterialTreeView, TreeViewItem, TreeViewState};
+    let items = vec![
+        TreeViewItem::new("root", "Root")
+            .child(TreeViewItem::new("a", "Child A"))
+            .child(TreeViewItem::new("b", "Child B")),
+        TreeViewItem::new("other", "Other"),
+    ];
+    let mut state = TreeViewState::new();
+    state.set_expanded("root", true);
+    let mut tree = composite_app(move |ui| {
+        ui.add(MaterialTreeView::new(&items, &mut state).id_salt("tree"));
+    });
+    let labels = ["Root", "Child A", "Child B", "Other"];
+    assert_one_stop(
+        "tree",
+        &mut tree,
+        &labels,
+        "Root",
+        (Key::ArrowDown, "Child A"),
+    );
+    press(&mut tree, Key::ArrowLeft);
+    assert!(focused(&tree, "Root"), "Left on a child goes to its parent");
+    press(&mut tree, Key::ArrowLeft);
+    assert!(
+        tree.query_by_label("Child A").is_none(),
+        "Left on an expanded row collapses it"
+    );
+    press(&mut tree, Key::ArrowRight);
+    assert!(
+        tree.query_by_label("Child A").is_some(),
+        "Right expands it again"
+    );
+    press(&mut tree, Key::ArrowRight);
+    assert!(
+        focused(&tree, "Child A"),
+        "Right on an expanded row enters it"
+    );
+    press(&mut tree, Key::End);
+    assert!(focused(&tree, "Other"), "End goes to the last row");
+    press(&mut tree, Key::Home);
+    assert!(focused(&tree, "Root"), "Home goes to the first row");
+    Ok(())
+}
+
+#[test]
+fn image_lists_are_one_tab_stop() -> TestResult {
+    use egui_material3::MaterialImageList;
+    let labels: Vec<String> = (0..6).map(|i| format!("Photo {i}")).collect();
+    let item_labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+    let mut list = composite_app(|ui| {
+        let mut list = MaterialImageList::standard().columns(3).id_salt("photos");
+        for i in 0..6 {
+            list = list.item(format!("Photo {i}"), "missing.png");
+        }
+        ui.add(list);
+    });
+    assert_one_stop(
+        "image list",
+        &mut list,
+        &item_labels,
+        "Photo 0",
+        (Key::ArrowRight, "Photo 1"),
+    );
+    press(&mut list, Key::ArrowDown);
+    assert!(focused(&list, "Photo 4"), "Down moves a row (three tiles)");
+    press(&mut list, Key::ArrowDown);
+    assert!(focused(&list, "Photo 4"), "Down stops at the last row");
+    press(&mut list, Key::Home);
+    assert!(focused(&list, "Photo 0"), "Home goes to the first tile");
+    press(&mut list, Key::End);
+    assert!(focused(&list, "Photo 5"), "End goes to the last tile");
+    Ok(())
+}
+
+#[test]
+fn data_tables_are_one_tab_stop() -> TestResult {
+    use egui_material3::MaterialDataTable;
+    let selected = std::cell::RefCell::new(Vec::new());
+    let mut table = composite_app(|ui| {
+        let mut table = MaterialDataTable::new()
+            .id(egui::Id::unique("people"))
+            .allow_selection(true)
+            .sortable_column("Name", 160.0, false)
+            .column("Age", 80.0, true);
+        for (name, age) in [("Ada", "36"), ("Grace", "45"), ("Alan", "41")] {
+            table = table.row(|row| row.cell(name).cell(age));
+        }
+        let shown = table.show(ui);
+        *selected.borrow_mut() = shown.selected_rows;
+    });
+    let rows = ["Ada, 36", "Grace, 45", "Alan, 41"];
+    let mut items = rows.to_vec();
+    items.extend(["Select all rows", "Name"]);
+    assert_one_stop(
+        "data table",
+        &mut table,
+        &items,
+        "Ada, 36",
+        (Key::ArrowDown, "Grace, 45"),
+    );
+    press(&mut table, Key::Space);
+    assert_eq!(
+        selected.borrow().clone(),
+        vec![false, true, false],
+        "Space selects the focused row"
+    );
+    press(&mut table, Key::End);
+    assert!(focused(&table, "Alan, 41"), "End goes to the last row");
+    press(&mut table, Key::Home);
+    press(&mut table, Key::ArrowUp);
+    assert!(
+        focused(&table, "Select all rows"),
+        "Up from the first row reaches the header"
+    );
+    press(&mut table, Key::ArrowRight);
+    assert!(focused(&table, "Name"), "Right moves along the header");
+    press(&mut table, Key::ArrowDown);
+    assert!(focused(&table, "Ada, 36"), "Down goes back to the rows");
+    Ok(())
+}
+
+#[test]
+fn a_fab_menu_opened_from_the_keyboard_works_as_a_menu() -> TestResult {
+    use egui_material3::FabMenu;
+    let open = Cell::new(false);
+    let picked = Cell::new(None);
+    let mut harness = composite_app(|ui| {
+        let mut o = open.get();
+        let shown = FabMenu::new(&mut o)
+            .id_salt("fab_menu")
+            .item("reply", "Reply")
+            .item("forward", "Forward")
+            .item("archive", "Archive")
+            .show(ui);
+        if shown.clicked.is_some() {
+            picked.set(shown.clicked);
+        }
+        open.set(o);
+    });
+    let items = ["Reply", "Forward", "Archive"];
+    let stops = tab_stops(&mut harness);
+    assert!(
+        stops.iter().any(|s| s == "Menu") && !stops.iter().any(|s| items.contains(&s.as_str())),
+        "closed, the button is the only stop: {stops:?}"
+    );
+
+    harness.get_by_label("Menu").focus();
+    harness.run();
+    press(&mut harness, Key::Enter);
+    assert!(open.get(), "Enter opens the menu");
+    assert!(focused(&harness, "Reply"), "on its first item");
+    press(&mut harness, Key::ArrowDown);
+    assert!(focused(&harness, "Forward"), "Down moves to the next item");
+    press(&mut harness, Key::End);
+    assert!(focused(&harness, "Archive"), "End goes to the last item");
+    press(&mut harness, Key::Escape);
+    assert!(!open.get(), "Escape closes the menu");
+    assert!(focused(&harness, "Menu"), "and gives focus back to the FAB");
+
+    press(&mut harness, Key::Space);
+    assert!(
+        focused(&harness, "Reply"),
+        "Space opens it on its first item"
+    );
+    press(&mut harness, Key::ArrowDown);
+    press(&mut harness, Key::Enter);
+    assert_eq!(picked.get(), Some(1), "Enter picks the focused item");
+    assert!(!open.get(), "picking closes the menu");
+    assert!(focused(&harness, "Menu"), "a pick gives focus back");
+
+    press(&mut harness, Key::Enter);
+    press(&mut harness, Key::Tab);
+    assert!(!open.get(), "Tab closes the menu");
+    assert!(
+        focused(&harness, "After"),
+        "Tab moves on to the control after the FAB"
+    );
     Ok(())
 }
