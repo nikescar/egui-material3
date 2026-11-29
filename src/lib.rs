@@ -1,114 +1,77 @@
 //! # egui-material3
 //!
-//! A comprehensive Material Design 3 component library for [egui](https://github.com/emilk/egui),
-//! providing a complete set of Material Design components with advanced theming support.
+//! Material Design 3 components for [egui](https://github.com/emilk/egui),
+//! with per-context theming, the Material type scale and Material Symbols
+//! icons. Token values (colour roles, type scale, shapes, elevation, state
+//! layers, motion durations, easings and springs, component sizes) come from
+//! the Jetpack Compose `material3` token files; see [`tokens`].
 //!
 //! ## Features
 //!
-//! - **Complete Material Design 3 Components**: Buttons, checkboxes, sliders, dialogs, data tables, and more
-//! - **Advanced Theming System**: Support for light/dark modes, contrast levels, and custom Material Design themes
-//! - **Build-time Theme Inclusion**: Automatically include theme JSON files at compile time for optimal performance
-//! - **Runtime Theme Loading**: Load and switch themes dynamically at runtime
-//! - **Material Design Icons**: Full support for Material Symbols with built-in icon font loading
-//! - **Responsive Design**: Components adapt to different screen sizes and orientations
+//! - **Material 3 components**: buttons, icon buttons, FABs and the FAB menu,
+//!   chips, selection controls, sliders, text, number and select fields,
+//!   search, menus, dialogs, sheets, snackbars, tooltips, banners, lists,
+//!   cards, carousels, navigation, app bars, toolbars, pickers, progress and
+//!   loading indicators (see [Components](#components)).
+//! - **Per-context themes**: each egui context holds its own
+//!   [`MaterialTheme`], light or dark, at Normal, Medium or High contrast,
+//!   from Compose's baseline scheme or a Material Theme Builder export, with
+//!   theme-derived success and warning colours.
+//! - **Motion** from Compose's durations, easings and springs, and a
+//!   per-context [reduced-motion](tokens::motion#reduced-motion) flag.
+//! - **Typography and icons**: bundled Roboto and Material Symbols, installed
+//!   with [`fonts::install`]; glyphs from app fonts as icons
+//!   ([`Icon::glyph`]); optional SVG icons and emoji collections.
+//! - **Desktop density**: dense controls, 28 and 24 dp text fields, a 36 dp
+//!   search bar, and virtualised lists and grids.
+//! - **Accessibility**: AccessKit roles, names and states, keyboard focus and
+//!   the Material focus ring; right-to-left layouts.
 //!
-//! ## Quick Start
-//!
-//! Add this to your `Cargo.toml`:
-//! ```bash
-//! $ cargo add egui-material3
-//! ```
-//!
-//! ### Basic Usage
+//! ## Quick start
 //!
 //! ```rust,ignore
 //! use eframe::egui;
-//! use egui_material3::{
-//!     MaterialButton, MaterialCheckbox, MaterialSlider,
-//!     theme::{setup_google_fonts, setup_local_fonts, setup_local_theme,
-//!            load_fonts, load_themes, update_window_background}
-//! };
+//! use egui_material3::{fonts, MaterialButton, MaterialCheckbox, MaterialSwitch, MaterialTheme};
 //!
-//! fn main() -> Result<(), eframe::Error> {
-//!     let options = eframe::NativeOptions {
-//!         viewport: egui::ViewportBuilder::default().with_inner_size([800.0, 600.0]),
-//!         ..Default::default()
-//!     };
-//!     
+//! fn main() -> eframe::Result<()> {
 //!     eframe::run_native(
-//!         "Material Design App",
-//!         options,
+//!         "Material 3",
+//!         eframe::NativeOptions::default(),
 //!         Box::new(|cc| {
-//!             // Setup Material Design fonts and themes
-//!             setup_google_fonts(Some("Roboto"));
-//!             setup_local_fonts(Some("resources/MaterialSymbolsOutlined.ttf"));
-//!             setup_local_theme(None); // Use default theme
-//!             
-//!             // Load fonts and themes
-//!             load_fonts(&cc.egui_ctx);
-//!             load_themes();
-//!             
-//!             // Apply theme background
-//!             update_window_background(&cc.egui_ctx);
-//!             
-//!             Ok(Box::<MyApp>::default())
+//!             // Roboto at the type scale's weights, Material Symbols, and the
+//!             // type scale mapped into egui's text styles.
+//!             fonts::install(&cc.egui_ctx);
+//!             // Compose's baseline light scheme for this context's widgets.
+//!             MaterialTheme::set(&cc.egui_ctx, MaterialTheme::baseline(false));
+//!             Ok(Box::<App>::default())
 //!         }),
 //!     )
 //! }
 //!
 //! #[derive(Default)]
-//! struct MyApp {
+//! struct App {
 //!     checked: bool,
-//!     slider_value: f32,
+//!     wifi: bool,
 //! }
 //!
-//! impl eframe::App for MyApp {
+//! impl eframe::App for App {
 //!     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
 //!         egui::CentralPanel::default().show(ui, |ui| {
-//!             ui.heading("Material Design Components");
-//!             
-//!             // Use Material Design components
-//!             ui.add(MaterialButton::new("Click me"));
-//!             ui.add(MaterialCheckbox::new(&mut self.checked, "Check me"));
-//!             ui.add(MaterialSlider::new(&mut self.slider_value, 0.0..=100.0));
+//!             if ui.add(MaterialButton::filled("Save")).clicked() {
+//!                 // ...
+//!             }
+//!             ui.add(MaterialCheckbox::new(&mut self.checked, "Remember me"));
+//!             ui.add(MaterialSwitch::new(&mut self.wifi).text("Wi-Fi"));
 //!         });
 //!     }
 //! }
 //! ```
 //!
-//! ## Theme System
+//! ## Themes
 //!
-//! The theme system supports Material Design 3 with comprehensive theming capabilities:
-//!
-//! ### Build-time Theme Inclusion
-//!
-//! Themes can be automatically included at build time from JSON files:
-//!
-//! ```rust,no_run
-//! use egui_material3::theme::{setup_local_theme, load_themes};
-//!
-//! // Uses themes from resources/ and examples/ directories automatically
-//! setup_local_theme(None);
-//! load_themes();
-//! ```
-//!
-//! ### Runtime Theme Loading
-//!
-//! Load custom themes dynamically:
-//!
-//! ```rust,no_run
-//! use egui_material3::theme::{setup_local_theme, load_themes};
-//!
-//! // Load specific theme file
-//! setup_local_theme(Some("path/to/my-theme.json"));
-//! load_themes();
-//! ```
-//!
-//! ### Theme Modes and Contrast
-//!
-//! Each egui context carries its own theme, so two viewports (or two tests
-//! running in parallel) can differ. Change a context's mode and contrast at
-//! runtime with [`theme::apply_theme_context`]:
+//! [`MaterialTheme::set`] gives a context's widgets their colours.
+//! [`theme::apply_theme_context`] also themes egui's visuals and the type
+//! scale, and switches light/dark mode and contrast at runtime:
 //!
 //! ```rust
 //! use egui_material3::theme::{
@@ -123,117 +86,79 @@
 //! update_window_background(ctx);
 //! ```
 //!
-//! ## Available Components
+//! A Theme Builder export loads with [`MaterialTheme::from_theme_file`], or
+//! through [`theme::setup_local_theme`] and [`theme::load_themes`]. Custom
+//! widgets read colours with `MaterialTheme::of(ctx).color(ColorRole::Primary)`
+//! and the [`paint`] helpers.
 //!
-//! ### Basic Components
-//! - [`MaterialButton`] - Material Design buttons with multiple variants
-//! - [`MaterialCheckbox`] - Checkboxes following Material Design guidelines  
-//! - [`MaterialSlider`] - Sliders with Material Design styling
-//! - [`MaterialSwitch`] - Toggle switches
-//! - [`MaterialRadio`] - Radio button groups
-//! - [`MaterialSelect`] - Dropdown selection components
+//! ### Reduced motion
 //!
-//! ### Advanced Components
-//! - [`MaterialChip`] - Filter and action chips
-//! - [`MaterialCard2`] - Material Design cards
-//! - [`MaterialDialog`] - Modal dialogs and alerts
-//! - [`MaterialFab`] - Floating Action Buttons
-//! - [`MaterialProgress`] - Progress indicators and loading states
-//! - [`MaterialDataTable`] - Data tables with sorting and selection
+//! [`MaterialTheme::set_reduce_motion`] makes every animation in the crate
+//! jump to its end state, in that context only:
 //!
-//! ### Navigation Components
-//! - [`MaterialTabs`] - Tab navigation
-//! - [`MaterialDrawer`] - Navigation drawers
-//! - [`MaterialTopAppBar`] - Top app bars
-//! - [`MaterialBottomAppBar`] - Bottom app bar with a FAB slot
-//! - [`MaterialToolbar`] - Docked toolbar
-//! - [`MaterialFloatingToolbar`] - Floating toolbar
+//! ```rust
+//! use egui_material3::MaterialTheme;
 //!
-//! ### Icons and Visual Elements
-//! - [`MaterialIcon`] - Material Design icons with font support
-//! - [`MaterialList`] - Lists following Material Design patterns
-//! - [`MaterialImageList`] - Image lists with online/offline support and smart caching
-//! - [`MaterialTimeline`] - Timeline component for displaying chronological events
-//!
-//! ## Image Lists and OnDemand Feature
-//!
-//! The [`MaterialImageList`] component provides comprehensive image display capabilities:
-//!
-//! ```rust,ignore
-//! use egui_material3::image_list;
-//!
-//! // Local image files
-//! ui.add(image_list()
-//!     .columns(3)
-//!     .item_spacing(8.0)
-//!     .items_from_paths(glob::glob("resources/*.png")?));
-//!
-//! // Online images (requires 'ondemand' feature)
-//! ui.add(image_list()
-//!     .columns(4)
-//!     .item_spacing(8.0)
-//!     .items_from_urls(vec![
-//!         "https://example.com/image1.jpg".to_string(),
-//!         "https://example.com/image2.png".to_string(),
-//!     ]));
-//!
-//! // Embedded images from byte arrays
-//! ui.add(image_list()
-//!     .columns(2)
-//!     .item_spacing(8.0)
-//!     .items_from_bytes(vec![
-//!         include_bytes!("image1.png").to_vec(),
-//!         include_bytes!("image2.png").to_vec(),
-//!     ]));
+//! # egui::__run_test_ctx(|ctx| {
+//! MaterialTheme::set_reduce_motion(ctx, true);
+//! # });
 //! ```
 //!
-//! ### OnDemand Feature
+//! ### Migrating from the global theme API
 //!
-//! Enable the `ondemand` feature for online image support:
+//! Earlier releases kept one process-wide theme. The functions of that API
+//! ([`get_global_color`], [`get_global_color_role`], [`get_global_theme`],
+//! [`update_global_theme`], and `theme::set_theme_mode`, `get_theme_mode`,
+//! `set_contrast_level`, `get_contrast_level`) still compile, deprecated:
+//! they read or change the process-wide default, which only contexts without
+//! a theme of their own follow. Their replacements:
 //!
-//! ```toml
-//! [dependencies]
-//! egui-material3 = { version = "0.0.6", features = ["ondemand"] }
-//! ```
+//! | Before | Now |
+//! |---|---|
+//! | `get_global_color("primary")`, `get_global_color_role(role)` | `MaterialTheme::of(ctx).color(ColorRole::Primary)` |
+//! | `get_global_theme()` | `theme_context_of(ctx)` or `MaterialTheme::of(ctx)` |
+//! | `update_global_theme(settings)` | `apply_theme_context(ctx, &settings, ..)`, or `MaterialTheme::set(ctx, theme)` |
+//! | `set_theme_mode` / `set_contrast_level` | change `theme_context_of(ctx)` and pass it to `apply_theme_context` |
+//! | `get_theme_mode` / `get_contrast_level` | `theme_context_of(ctx).theme_mode` / `.contrast_level` |
+//! | `setup_local_fonts` and `load_fonts` for the symbol font | [`fonts::install`] |
 //!
-//! Key capabilities:
-//! - **Smart caching**: Downloaded images are cached locally with correct file extensions
-//! - **Format detection**: Automatically detects PNG, JPEG, GIF, and WebP formats
-//! - **Efficient loading**: Images are downloaded once and reused from cache
-//! - **Performance optimized**: UI repaints only when new images are available
-//! - **Error handling**: Graceful fallback with visual indicators for failed loads
+//! ## Components
+//!
+//! | Group | Components |
+//! |---|---|
+//! | Buttons | [`MaterialButton`], [`MaterialIconButton`], [`MaterialFab`], [`FabMenu`], [`ButtonGroup`], [`SplitButton`], [`SegmentedButton`] |
+//! | Selection | [`MaterialCheckbox`], [`MaterialRadio`], [`MaterialRadioGroup`], [`MaterialSwitch`], [`MaterialSlider`], [`MaterialRangeSlider`], [`MaterialChip`] |
+//! | Text input | [`MaterialInput`], [`MaterialNumberField`], [`MaterialSelect`], [`search::MaterialSearch`] |
+//! | Pickers | [`date_picker::DatePicker`], [`date_picker::DatePickerDialog`], [`date_picker::DockedDatePicker`], [`time_picker::TimePicker`] |
+//! | Menus | [`MaterialMenu`] (submenus, custom content, context menus) |
+//! | Navigation | [`NavigationBar`], [`NavigationRail`], [`MaterialDrawer`], [`MaterialTabs`], [`MaterialBreadcrumbs`] |
+//! | App bars and toolbars | [`MaterialTopAppBar`], [`MaterialBottomAppBar`], [`MaterialToolbar`], [`MaterialFloatingToolbar`] |
+//! | Containment | [`MaterialCard2`], [`MaterialDialog`], [`FullScreenDialog`], [`BottomSheet`], [`SideSheet`], [`MaterialActionSheet`], [`MaterialDivider`] |
+//! | Communication | [`MaterialSnackbar`], [`SnackbarHost`], [`MaterialTooltip`], [`RichTooltip`], [`MaterialBanner`], [`MaterialNotification`], [`MaterialBadge`], [`MaterialProgress`], [`LoadingIndicator`] |
+//! | Lists and data | [`MaterialList`], [`MaterialDataTable`], [`MaterialTreeView`], [`MaterialTimeline`], [`MaterialDashCounter`], `MaterialSpreadsheet` (`spreadsheet` feature) |
+//! | Media and layout | [`MaterialCarousel`], [`MaterialImageList`], [`MaterialLayoutGrid`] |
+//! | Icons | [`MaterialIcon`], [`Icon`], [`material_symbol`], [`noto_emoji`] |
+//!
+//! ## Cargo features
+//!
+//! No feature is on by default.
+//!
+//! | Feature | What it adds |
+//! |---|---|
+//! | `svg` | SVG icons rasterised with resvg (`Icon::Svg`, `MaterialIconButton::svg`, `MaterialFab::svg_data`, the `image_utils` SVG functions). Without it an SVG icon paints nothing and those functions return an error. |
+//! | `system-theme` | `theme::detect_os_theme` (and `ThemeMode::Auto`) follows the OS light/dark setting. Without it, it returns `ThemeMode::Light`. |
+//! | `symbols_rounded`, `symbols_sharp` | Material Symbols Rounded / Sharp besides Outlined. [`fonts::install_outlined`] registers Outlined only. |
+//! | `ondemand` | Online images in [`MaterialImageList`] and Google Fonts downloads. |
+//! | `spreadsheet` | `MaterialSpreadsheet`, with an SQLite backend. |
+//! | `svg_solar`, `svg_noto`, `svg_twemoji`, `svg_emoji` | Embedded SVG icon and emoji collections (each turns on `svg`). |
 //!
 //! ## Examples
 //!
-//! The crate includes comprehensive examples:
-//!
-//! - `widget_gallery_example` - Showcase of all Material components with theme switching
-//! - `nobel_prizes_example` - Real-world data table implementation
-//! - `stories` - Individual component showcase windows for detailed exploration
-//! - `package` - Standalone example with bundled resources and themes
-//! - `ondemand` - Image list demonstration with online/offline images and smart caching
-//!
-//! Run examples with:
 //! ```bash
+//! cargo run --example stories --features spreadsheet,svg,system-theme   # the component gallery
 //! cargo run --example widget_gallery_example
 //! cargo run --example nobel_prizes_example
-//! cargo run --example stories
-//!
-//! # OnDemand example with online image support
-//! cd examples/ondemand && cargo run
-//!
-//! # Package example runs independently with its own Cargo.toml
-//! cd examples/package && cargo run
 //! ```
-//!
-//! ## Material Design Resources
-//!
-//! - [Material Design 3](https://m3.material.io/)
-//! - [Material Theme Builder](https://m3.material.io/theme-builder)
-//! - [Material Design Icons](https://fonts.google.com/icons)
-//!
-//! This crate follows the Material Design 3 specifications and guidelines for consistent,
-//! accessible, and beautiful user interfaces.
 
 pub mod a11y;
 pub mod actionsheet;
@@ -301,8 +226,8 @@ pub mod timeline;
 pub mod tokens;
 pub mod toolbar;
 pub mod tooltip;
-mod transition;
 pub mod topappbar;
+mod transition;
 pub mod treeview;
 
 // MVVM support module
