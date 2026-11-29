@@ -419,3 +419,146 @@ fn apps_can_open_and_close_a_context_menu_programmatically() -> TestResult {
     );
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// Dialogs and sheets.
+
+/// Which modal surface a test opens.
+#[derive(Clone, Copy, Debug)]
+enum Modal {
+    Dialog,
+    FullScreen,
+    BottomSheet,
+    SideSheet,
+}
+
+/// "Open" opens `modal`, whose content is a "First" and a "Second" button
+/// ("First" closes it); "After" follows "Open".
+fn modal_app(open: &Cell<bool>, modal: Modal) -> Harness<'_> {
+    harness(move |ui| {
+        ui.horizontal(|ui| {
+            if ui.button("Open").clicked() {
+                open.set(true);
+            }
+            let _after = ui.button("After");
+        });
+        let mut o = open.get();
+        let content = |ui: &mut egui::Ui, open: &mut bool| {
+            if ui.button("First").clicked() {
+                *open = false;
+            }
+            let _second = ui.button("Second");
+        };
+        let id = egui::Id::unique(("modal", format!("{modal:?}")));
+        match modal {
+            Modal::Dialog => {
+                let _shown = egui_material3::MaterialDialog::new(id, "Title", &mut o)
+                    .quick(true)
+                    .content(content)
+                    .text_action("Cancel", || {})
+                    .show(ui.ctx());
+            }
+            Modal::FullScreen => {
+                let _shown = egui_material3::FullScreenDialog::new(id, "Title", &mut o)
+                    .show(ui.ctx(), content);
+            }
+            Modal::BottomSheet => {
+                let _shown = egui_material3::BottomSheet::modal(id, &mut o).show(ui.ctx(), content);
+            }
+            Modal::SideSheet => {
+                let _shown = egui_material3::SideSheet::modal(id, &mut o).show(ui.ctx(), content);
+            }
+        }
+        open.set(o);
+    })
+}
+
+#[test]
+fn modals_opened_from_the_keyboard_focus_their_first_control_and_give_focus_back() -> TestResult {
+    for modal in [
+        Modal::Dialog,
+        Modal::FullScreen,
+        Modal::BottomSheet,
+        Modal::SideSheet,
+    ] {
+        let open = Cell::new(false);
+        let mut harness = modal_app(&open, modal);
+        harness.get_by_label("Open").focus();
+        harness.run();
+        press(&mut harness, Key::Enter);
+        assert!(open.get(), "{modal:?}: Enter opens it");
+        let inside = ["First", "Close", "Cancel", "Drag handle"]
+            .into_iter()
+            .any(|label| focused(&harness, label));
+        assert!(inside, "{modal:?}: focus moves to its first control");
+        press(&mut harness, Key::Escape);
+        assert!(!open.get(), "{modal:?}: Escape closes it");
+        assert!(focused(&harness, "Open"), "{modal:?}: focus is given back");
+    }
+    Ok(())
+}
+
+#[test]
+fn modals_opened_with_the_pointer_focus_nothing() -> TestResult {
+    let open = Cell::new(false);
+    let mut harness = modal_app(&open, Modal::BottomSheet);
+    harness.get_by_label("Open").click();
+    harness.run();
+    assert!(open.get(), "a click opens the sheet");
+    assert!(
+        harness.ctx.memory(|m| m.focused()).is_none(),
+        "a pointer-opened modal leaves focus alone"
+    );
+    Ok(())
+}
+
+#[test]
+fn picker_dialogs_take_focus_from_the_keyboard_and_give_it_back() -> TestResult {
+    use egui_material3::date_picker::{self, Date, DatePicker, DatePickerDialog};
+    use egui_material3::time_picker::{self, Time, TimePickerDialog};
+
+    for time in [false, true] {
+        let open = Cell::new(false);
+        let mut date: Option<Date> = None;
+        let mut clock = Time::default();
+        let mut harness = harness(|ui| {
+            if ui.button("Open").clicked() {
+                open.set(true);
+            }
+            if !open.get() {
+                return;
+            }
+            let done = if time {
+                !matches!(
+                    TimePickerDialog::new(&mut clock).show(ui.ctx()),
+                    time_picker::DialogAction::Open
+                )
+            } else {
+                !matches!(
+                    DatePickerDialog::new(DatePicker::single(&mut date).id_salt("due"))
+                        .show(ui.ctx()),
+                    date_picker::DialogAction::Open
+                )
+            };
+            if done {
+                open.set(false);
+            }
+        });
+        harness.get_by_label("Open").focus();
+        harness.run();
+        press(&mut harness, Key::Enter);
+        assert!(open.get(), "Enter opens the picker");
+        let focus = harness.ctx.memory(|m| m.focused());
+        assert!(
+            focus.is_some() && !focused(&harness, "Open"),
+            "time={time}: focus moves into the dialog"
+        );
+        press(&mut harness, Key::Escape);
+        assert!(!open.get(), "time={time}: Escape dismisses it");
+        assert!(
+            focused(&harness, "Open"),
+            "time={time}: focus is given back"
+        );
+    }
+    Ok(())
+}
