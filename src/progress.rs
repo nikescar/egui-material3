@@ -37,7 +37,7 @@ use std::f32::consts::PI;
 
 use egui::epaint::{PathShape, PathStroke};
 use egui::{
-    Color32, CornerRadius, Painter, Pos2, Rect, Response, Sense, Ui, Vec2, Widget, WidgetInfo,
+    Color32, CornerRadius, Id, Painter, Pos2, Rect, Response, Sense, Ui, Vec2, Widget, WidgetInfo,
 };
 
 use crate::tokens::{ColorRole, CubicBezier, LayoutDirection};
@@ -374,17 +374,23 @@ impl Widget for MaterialProgress {
             return response;
         }
         // The wavy amplitude eases in and out with progress.
-        let amplitude = ui.ctx().animate_value_with_time(
-            response.id.with("wave_amplitude"),
-            self.amplitude_target(),
-            AMPLITUDE_ANIMATION_SECONDS,
-        );
+        let amplitude = self.eased_amplitude(ui.ctx(), self.id.unwrap_or(response.id));
         self.paint_with_amplitude(ui.painter(), rect, amplitude);
         response
     }
 }
 
 impl MaterialProgress {
+    /// The wave amplitude eased over `DurationLong2` under `id`.
+    fn eased_amplitude(&self, ctx: &egui::Context, id: Id) -> f32 {
+        crate::tokens::motion::animate_value_with_time(
+            ctx,
+            id.with("wave_amplitude"),
+            self.amplitude_target(),
+            AMPLITUDE_ANIMATION_SECONDS,
+        )
+    }
+
     /// The wave amplitude (0..=1 of the full amplitude) for the current
     /// progress, before easing.
     fn amplitude_target(&self) -> f32 {
@@ -402,8 +408,9 @@ impl MaterialProgress {
     /// thumbnail, a custom button). The colours, animation and RTL
     /// mirroring are the widget's; the size set with [`size`](Self::size)
     /// is ignored in favour of `rect` (a circular indicator uses the
-    /// largest centred square). The wavy amplitude jumps instead of easing,
-    /// since there is no widget id to animate it by. Nothing is added to
+    /// largest centred square). The wavy amplitude eases as the widget's
+    /// does when an [`id`](Self::id) is given, and jumps without one, since
+    /// there is no widget id to animate it by. Nothing is added to
     /// the AccessKit tree; label the host widget instead. Indeterminate
     /// and wavy indicators request a repaint.
     ///
@@ -416,7 +423,11 @@ impl MaterialProgress {
     /// # });
     /// ```
     pub fn paint_at(&self, painter: &Painter, rect: Rect) {
-        self.paint_with_amplitude(painter, rect, self.amplitude_target());
+        let amplitude = match self.id {
+            Some(id) => self.eased_amplitude(painter.ctx(), id),
+            None => self.amplitude_target(),
+        };
+        self.paint_with_amplitude(painter, rect, amplitude);
     }
 
     fn paint_with_amplitude(&self, painter: &Painter, rect: Rect, amplitude: f32) {
