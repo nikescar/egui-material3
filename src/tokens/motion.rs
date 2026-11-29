@@ -350,6 +350,16 @@ pub fn animate_value_with_spring(
         return snap_value_with_spring(ctx, id, target);
     }
     let now = ctx.input(|i| i.time);
+    if reduce_motion(ctx) {
+        let rest = SpringState {
+            target,
+            start_time: now,
+            x0: 0.0,
+            v0: 0.0,
+        };
+        ctx.data_mut(|d| d.insert_temp(id, rest));
+        return target;
+    }
     let state = ctx.data(|d| d.get_temp::<SpringState>(id));
     let (state, value, velocity) = match state {
         None => {
