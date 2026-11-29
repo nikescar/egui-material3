@@ -62,7 +62,7 @@ use egui::{
 
 use crate::icon::{paint_icon, Icon, SymbolOptions};
 use crate::image_utils;
-use crate::paint::{paint_elevation, paint_focus_ring_if_focused, paint_state_layer};
+use crate::paint::{paint_elevation_dp, paint_focus_ring_if_focused, paint_state_layer};
 use crate::tokens::{
     animate_value_with_spring, ColorRole, CornerSize, Elevation, InteractionState, SpringSpeed,
     TypeRole,
@@ -844,8 +844,12 @@ fn show_chip(chip: MaterialChip<'_>, ui: &mut Ui) -> ChipResponse {
 
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
-        let elevation = chip_elevation(variant, is_selected, elevated, enabled, state);
-        paint_elevation(
+        let elevation = crate::tokens::elevation::animate_elevation(
+            ui.ctx(),
+            response.id.with("elevation"),
+            chip_elevation(variant, is_selected, elevated, enabled, state),
+        );
+        paint_elevation_dp(
             painter,
             rect,
             corner_radius,

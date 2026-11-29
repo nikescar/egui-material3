@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use super::{tokens::ButtonMetrics, types::*, MaterialButton};
 use crate::material_symbol::material_symbol_text;
-use crate::paint::{paint_elevation, paint_focus_ring_if_focused, state_layer_over};
+use crate::paint::{paint_elevation_dp, paint_focus_ring_if_focused, state_layer_over};
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpeed,
 };
@@ -367,11 +367,15 @@ impl PreparedButton<'_> {
                 Some(shadow) => {
                     painter.add(shadow.as_shape(rect, corner_radius));
                 }
-                None => paint_elevation(
+                None => paint_elevation_dp(
                     painter,
                     rect,
                     corner_radius,
-                    variant.elevation(state, enabled),
+                    crate::tokens::elevation::animate_elevation(
+                        ui.ctx(),
+                        response.id.with("elevation"),
+                        variant.elevation(state, enabled),
+                    ),
                     theme.color(ColorRole::Shadow),
                 ),
             }

@@ -62,6 +62,24 @@ pub fn paint_elevation(
     }
 }
 
+/// Paints the shadows of a surface `dp` high (between levels, while an
+/// elevation animates: see [`crate::tokens::elevation::animate_elevation`])
+/// under `rect`.
+pub fn paint_elevation_dp(
+    painter: &Painter,
+    rect: Rect,
+    corner_radius: impl Into<CornerRadius>,
+    dp: f32,
+    shadow_color: Color32,
+) {
+    let corner_radius = corner_radius.into();
+    for shadow in Elevation::shadows_at(dp, shadow_color) {
+        if shadow.color != Color32::TRANSPARENT {
+            painter.add(shadow.as_shape(rect, corner_radius));
+        }
+    }
+}
+
 /// Focus ring stroke width (3 dp), from the M3 focus-indicator spec. The
 /// colour is each component's `FocusIndicatorColor` token, which Compose
 /// sets to `ColorSchemeKeyTokens.Secondary` throughout.

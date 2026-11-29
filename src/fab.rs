@@ -515,11 +515,15 @@ impl Widget for MaterialFab<'_> {
         let painter = ui.painter();
 
         if self.enabled {
-            crate::paint::paint_elevation(
+            crate::paint::paint_elevation_dp(
                 painter,
                 rect,
                 corner_radius,
-                fab_elevation(interaction, self.lowered),
+                crate::tokens::elevation::animate_elevation(
+                    ui.ctx(),
+                    response.id.with("elevation"),
+                    fab_elevation(interaction, self.lowered),
+                ),
                 theme.color(ColorRole::Shadow),
             );
         }

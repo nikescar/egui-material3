@@ -708,8 +708,12 @@ impl Widget for MaterialCard2<'_> {
         let shadow = shadow_color.unwrap_or_else(|| theme.color(ColorRole::Shadow));
 
         let painter = ui.painter();
-        let shadows: Vec<Shape> = level
-            .shadows(shadow)
+        let dp = crate::tokens::elevation::animate_elevation(
+            ui.ctx(),
+            response.id.with("elevation"),
+            level,
+        );
+        let shadows: Vec<Shape> = Elevation::shadows_at(dp, shadow)
             .into_iter()
             .filter(|s| s.color != Color32::TRANSPARENT)
             .map(|s| Shape::from(s.as_shape(rect, corner)))
