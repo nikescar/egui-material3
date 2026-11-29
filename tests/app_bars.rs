@@ -86,28 +86,6 @@ fn rects(shapes: &[ClippedShape]) -> Vec<RectShape> {
         .collect()
 }
 
-fn circles(shapes: &[ClippedShape]) -> Vec<CircleShape> {
-    shapes
-        .iter()
-        .filter_map(|c| match &c.shape {
-            PaintShape::Circle(circle) => Some(*circle),
-            PaintShape::Noop
-            | PaintShape::Vec(_)
-            | PaintShape::Rect(_)
-            | PaintShape::Ellipse(_)
-            | PaintShape::LineSegment { .. }
-            | PaintShape::Path(_)
-            | PaintShape::Band(_)
-            | PaintShape::Text(_)
-            | PaintShape::Mesh(_)
-            | PaintShape::QuadraticBezier(_)
-            | PaintShape::CubicBezier(_)
-            | PaintShape::Clear(_)
-            | PaintShape::Callback(_) => None,
-        })
-        .collect()
-}
-
 fn texts(shapes: &[ClippedShape]) -> Vec<TextShape> {
     shapes
         .iter()
