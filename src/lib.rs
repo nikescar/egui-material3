@@ -227,6 +227,7 @@ pub mod timeline;
 pub mod tokens;
 pub mod toolbar;
 pub mod tooltip;
+mod transition;
 pub mod topappbar;
 mod transition;
 pub mod treeview;
