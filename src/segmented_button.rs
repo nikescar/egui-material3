@@ -403,6 +403,28 @@ fn segment_corners(visual_index: usize, count: usize, height: f32) -> CornerRadi
     }
 }
 
+/// `SegmentedButtonDefaults.Icon`'s enter: `fadeIn` and `scaleIn` from 0
+/// about `TransformOrigin(0, 1)`, both `tween(DurationMedium3,
+/// EasingEmphasizedDecelerate)`; the exit is `ExitTransition.None`.
+const CHECK_ENTER_SECONDS: f32 = 0.35;
+
+fn emphasized_decelerate(t: f32) -> f32 {
+    crate::tokens::CubicBezier::EMPHASIZED_DECELERATE.transform(t)
+}
+
+/// How far the check mark of a segment keyed by `id` is into its enter
+/// transition (1 at once with reduced motion, 0 at once when deselected).
+fn check_progress(ctx: &egui::Context, id: egui::Id, selected: bool) -> f32 {
+    let seconds = if selected { CHECK_ENTER_SECONDS } else { 0.0 };
+    crate::tokens::motion::animate_bool_with_time_and_easing(
+        ctx,
+        id,
+        selected,
+        seconds,
+        emphasized_decelerate,
+    )
+}
+
 /// Paints a check mark (the Material `check` glyph's geometry) in `rect`.
 pub(crate) fn paint_check(painter: &egui::Painter, rect: Rect, color: Color32) {
     // The `check` symbol in its 24-unit grid: (4.5, 12.5) -> (9, 17) -> (19.5, 6.5).
@@ -633,6 +655,7 @@ impl SegmentedButton<'_> {
 
             // Content, centred: [check or icon] [label].
             let show_lead_check = selected && self.show_check;
+            let check_in = check_progress(&ctx, segment_id(index).with("check"), selected);
             let lead_icon = segment.icon.as_ref();
             let center = segment_rect.center();
             let icon_rect_at = |x: f32| {
@@ -644,7 +667,13 @@ impl SegmentedButton<'_> {
             let paint_lead = |x: f32| {
                 let icon_rect = icon_rect_at(x);
                 if show_lead_check {
-                    paint_check(painter, icon_rect, colors.content);
+                    // Scales up from the bottom-left corner as it fades in.
+                    let size = icon_rect.size() * check_in;
+                    let grown = Rect::from_min_size(
+                        Pos2::new(icon_rect.min.x, icon_rect.max.y - size.y),
+                        size,
+                    );
+                    paint_check(painter, grown, colors.content.gamma_multiply(check_in));
                 } else if let Some(Icon::Symbol(icon)) = lead_icon {
                     painter.text(
                         icon_rect.center(),
