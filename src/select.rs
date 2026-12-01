@@ -981,6 +981,7 @@ impl<'a> Widget for MaterialSelect<'a> {
                 error_font,
                 error_color,
             );
+            ui.add_space(20.0);
         } else if let Some(ref helper) = self.helper_text {
             let helper_font = FontId::new(12.0, FontFamily::Proportional);
             let helper_pos = Pos2::new(rect.min.x + 16.0, rect.max.y + 4.0);
@@ -991,6 +992,7 @@ impl<'a> Widget for MaterialSelect<'a> {
                 helper_font,
                 on_surface_variant,
             );
+            ui.add_space(20.0);
         }
 
         response
