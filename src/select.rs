@@ -442,7 +442,7 @@ impl<'a> MaterialSelect<'a> {
 
 impl<'a> Widget for MaterialSelect<'a> {
     fn ui(self, ui: &mut Ui) -> Response {
-        let width = self.width.unwrap_or(200.0);
+        let width = self.width.unwrap_or_else(|| ui.available_width());
         // Standard Material Design height: 56.0
         // Compact mode: ~32.0 (closer to text height with minimal padding)
         let height = if self.compact { 32.0 } else { 56.0 };
