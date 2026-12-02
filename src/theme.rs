@@ -1751,7 +1751,12 @@ pub fn apply_theme_context<F>(
 {
     let resolved = resolve_mode(settings.clone(), os_theme_detector);
     install_visuals(ctx, &resolved);
-    crate::MaterialTheme::set(ctx, crate::MaterialTheme::from_context(&resolved));
+    // The density and type scale are not part of the settings: keep the ones
+    // the context already has.
+    let theme = crate::MaterialTheme::from_context(&resolved)
+        .with_density(crate::MaterialTheme::density_of(ctx))
+        .with_type_scale(crate::MaterialTheme::type_scale_of(ctx));
+    crate::MaterialTheme::set(ctx, theme);
     // Keep the requested mode (Auto stays Auto) with its resolved dark state.
     let stored = MaterialThemeContext {
         dark_mode: resolved.dark_mode,

@@ -48,7 +48,7 @@ use crate::tokens::{
     animate_value_with_spring, state, ColorRole, CornerSize, InteractionState, LayoutDirection,
     SpringSpeed,
 };
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 
 /// `minimumInteractiveComponentSize`: the smallest touch target, 48 dp.
 pub const MIN_TOUCH_TARGET: f32 = 48.0;
@@ -453,12 +453,12 @@ pub struct MaterialIconButton<'a> {
     selected: Option<&'a mut bool>,
     label: Option<String>,
     enabled: bool,
-    size: IconButtonSize,
+    size: Option<IconButtonSize>,
     width: IconButtonWidth,
     shape: IconButtonShape,
     icon_color_override: Option<Color32>,
     icon_size: Option<f32>,
-    min_touch_target: bool,
+    min_touch_target: Option<bool>,
     action: Option<Box<dyn Fn() + 'a>>,
 }
 
@@ -472,12 +472,12 @@ impl<'a> MaterialIconButton<'a> {
             selected: None,
             label: None,
             enabled: true,
-            size: IconButtonSize::Small,
+            size: None,
             width: IconButtonWidth::Default,
             shape: IconButtonShape::Round,
             icon_color_override: None,
             icon_size: None,
-            min_touch_target: true,
+            min_touch_target: None,
             action: None,
         }
     }
@@ -516,9 +516,12 @@ impl<'a> MaterialIconButton<'a> {
         self
     }
 
-    /// The size: an [`IconButtonSize`], or a side in points.
+    /// The size: an [`IconButtonSize`], or a side in points. Without a call
+    /// the button is [`IconButtonSize::Small`] (40 dp), less 4 dp per step of
+    /// the theme's density
+    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)), to 24 dp.
     pub fn size(mut self, size: impl Into<IconButtonSize>) -> Self {
-        self.size = size.into();
+        self.size = Some(size.into());
         self
     }
 
@@ -605,9 +608,10 @@ impl<'a> MaterialIconButton<'a> {
     /// (`minimumInteractiveComponentSize`; default `true`). Turn it off in
     /// dense desktop rows driven by a mouse, where the target would overlap
     /// its neighbours: the button then takes exactly its container's size.
-    /// Keep it on for touch.
+    /// Keep it on for touch. Without a call the target is on at the theme's
+    /// density `0` and off below it.
     pub fn min_touch_target(mut self, enabled: bool) -> Self {
-        self.min_touch_target = enabled;
+        self.min_touch_target = Some(enabled);
         self
     }
 
@@ -623,9 +627,26 @@ impl<'a> MaterialIconButton<'a> {
 
 impl Widget for MaterialIconButton<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        let metrics = self.size.metrics();
+        let density = MaterialTheme::resolve_density(ui.ctx(), None);
+        let metrics = match self.size {
+            Some(size) => size.metrics(),
+            None if density < 0 => {
+                // The 40 dp button less the density; its 24 dp glyph stays
+                // until the container has under 4 dp above and below it.
+                let small = IconButtonSize::Small.metrics();
+                let height =
+                    Density::new(density).shrink(small.height, Density::MIN_CONTROL_HEIGHT);
+                let icon_size = small.icon_size.min((height - 8.0).max(16.0));
+                IconButtonMetrics {
+                    icon_size,
+                    default_space: (height - icon_size) / 2.0,
+                    ..IconButtonSize::Custom(height).metrics()
+                }
+            }
+            None => IconButtonSize::Small.metrics(),
+        };
         let visual = Vec2::new(metrics.width(self.width), metrics.height);
-        let target = if self.min_touch_target {
+        let target = if self.min_touch_target.unwrap_or(density == 0) {
             visual.max(Vec2::splat(MIN_TOUCH_TARGET))
         } else {
             visual

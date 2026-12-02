@@ -38,7 +38,7 @@ use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpeed, TypeRole,
 };
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 use egui::epaint::CornerRadius;
 use egui::{self, Color32, Id, Pos2, Rect, Response, Sense, Ui, Vec2, Widget};
 
@@ -65,6 +65,8 @@ pub const SCROLLABLE_MIN_TAB_WIDTH: f32 = 90.0;
 pub const SCROLLABLE_EDGE_PADDING: f32 = 52.0;
 /// `HorizontalDivider`'s default thickness (`DividerTokens.Thickness`).
 const DIVIDER_HEIGHT: f32 = 1.0;
+/// The shortest a one-line tab bar gets under a dense theme: not a token.
+const DENSE_TAB_HEIGHT: f32 = 32.0;
 /// Space between a stacked icon and label.
 const ICON_LABEL_SPACE: f32 = 2.0;
 
@@ -404,7 +406,10 @@ impl<'a> MaterialTabs<'a> {
 
     /// Set a custom height for the tab bar.
     ///
-    /// Default height is 48 dp, or 64 dp for tabs with both icons and labels.
+    /// Default height is 48 dp, or 64 dp for tabs with both icons and labels,
+    /// less 4 dp per step of the theme's density
+    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)); an explicit
+    /// height wins.
     pub fn height(mut self, height: f32) -> Self {
         self.height = Some(height);
         self
@@ -470,10 +475,16 @@ impl<'a> Widget for MaterialTabs<'a> {
         let theme = MaterialTheme::of(ui.ctx());
         let has_icons = self.tabs.iter().any(|t| t.icon.is_some());
         let has_labels = self.tabs.iter().any(|t| !t.label.is_empty());
-        let tab_height = self.height.unwrap_or(if has_icons && has_labels {
-            TAB_HEIGHT_WITH_ICON_AND_LABEL
-        } else {
-            TAB_HEIGHT
+        // The theme's density takes 4 dp per step off the default height, to
+        // a floor that still holds the content: 32 dp for one line, 48 dp for
+        // an icon over a label.
+        let density = Density::new(MaterialTheme::resolve_density(ui.ctx(), None));
+        let tab_height = self.height.unwrap_or_else(|| {
+            if has_icons && has_labels {
+                density.shrink(TAB_HEIGHT_WITH_ICON_AND_LABEL, TAB_HEIGHT)
+            } else {
+                density.shrink(TAB_HEIGHT, DENSE_TAB_HEIGHT)
+            }
         });
 
         let measured: Vec<Measured> = self

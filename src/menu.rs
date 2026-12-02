@@ -427,7 +427,17 @@ impl MenuButtonThemeData {
             pressed_overlay_opacity: self.pressed_overlay_opacity.unwrap_or(PRESSED_OPACITY),
             text_size: self.text_font.as_ref().map(|font| font.size),
             label_role,
-            min_height: self.min_height.unwrap_or(default_height).max(0.0),
+            // Without a `min_height` of its own the item follows the theme's
+            // density: 4 dp per step off the 48 dp (or 44 dp) item.
+            min_height: self
+                .min_height
+                .unwrap_or_else(|| {
+                    theme
+                        .density
+                        .shrink(default_height, crate::Density::MIN_CONTROL_HEIGHT)
+                })
+                .max(0.0),
+            type_scale: theme.scale(),
             icon_size: self.icon_size.unwrap_or(default_icon).max(0.0),
             padding_horizontal: self
                 .padding_horizontal
@@ -452,6 +462,8 @@ struct ResolvedItemTheme {
     text_size: Option<f32>,
     label_role: TypeRole,
     min_height: f32,
+    /// The theme's type scale, for the heights that add up line heights.
+    type_scale: f32,
     icon_size: f32,
     padding_horizontal: f32,
     expressive: bool,
@@ -2099,8 +2111,8 @@ fn has_trailing_icon(item: &MenuItem<'_>) -> bool {
 
 fn item_height(item: &MenuItem<'_>, items: &ResolvedItemTheme) -> f32 {
     if item.supporting_text.is_some() {
-        let label = label_style(items).line_height;
-        let supporting = TypeRole::BodyMedium.style().line_height;
+        let label = label_style(items).line_height * items.type_scale;
+        let supporting = TypeRole::BodyMedium.style().line_height * items.type_scale;
         (ITEM_VERTICAL_SPACE * 2.0 + label + supporting).max(items.min_height)
     } else {
         items.min_height
@@ -3241,6 +3253,34 @@ mod id_tests {
             "wraps backward"
         );
         assert_eq!(next_enabled(&entries, None, -1), Some(3), "last enabled");
+    }
+
+    #[test]
+    fn item_height_follows_the_theme_density() {
+        use crate::Density;
+        for (steps, want) in [(0, 48.0), (-2, 40.0), (-4, 32.0), (-5, 28.0)] {
+            let theme = MaterialTheme::baseline(false).with_density(Density::new(steps));
+            let items = MenuButtonThemeData::default().resolve(&theme, MenuVariant::Baseline);
+            let entries: Vec<MenuEntry<'_>> = vec![menu_item("a").into()];
+            assert_eq!(
+                row_heights(&entries, &items, false),
+                vec![want],
+                "a menu item at theme density {steps}"
+            );
+        }
+        // An explicit min_height beats the theme.
+        let theme = MaterialTheme::baseline(false).with_density(Density::new(-4));
+        let data = MenuButtonThemeData {
+            min_height: Some(48.0),
+            ..Default::default()
+        };
+        let items = data.resolve(&theme, MenuVariant::Baseline);
+        let entries: Vec<MenuEntry<'_>> = vec![menu_item("a").into()];
+        assert_eq!(
+            row_heights(&entries, &items, false),
+            vec![48.0],
+            "an explicit min_height wins"
+        );
     }
 
     #[test]

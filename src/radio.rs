@@ -19,7 +19,7 @@
 //! in `BodyMedium` / `onSurfaceVariant`, and a selected item in
 //! `secondaryContainer` with `CornerLarge` corners.
 
-use crate::checkbox::{focus_ring, full_corner, label_color, label_galley, TOUCH_TARGET};
+use crate::checkbox::{focus_ring, full_corner, label_color, label_galley, selection_sizes};
 use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{ColorRole, InteractionState, LayoutDirection, TypeRole};
 use crate::MaterialTheme;
@@ -228,7 +228,8 @@ impl<T: PartialEq + Clone> Widget for MaterialRadio<'_, T> {
         let text_color = label_color(&theme, self.enabled);
         let galley = label_galley(ui, &self.text, text_color);
         let label_width = galley.as_ref().map_or(0.0, |g| g.size().x);
-        let desired_size = Vec2::new(TOUCH_TARGET + label_width, TOUCH_TARGET);
+        let (touch_target, default_layer) = selection_sizes(ui.ctx());
+        let desired_size = Vec2::new(touch_target + label_width, touch_target);
 
         let sense = match self.roving {
             Some(false) => Sense::CLICK,
@@ -291,9 +292,9 @@ impl<T: PartialEq + Clone> Widget for MaterialRadio<'_, T> {
             theme.color(ColorRole::OnSurface)
         });
 
-        let target = Rect::from_min_size(rect.min, Vec2::splat(TOUCH_TARGET));
+        let target = Rect::from_min_size(rect.min, Vec2::splat(touch_target));
         let center = target.center();
-        let layer_size = self.splash_radius.map_or(STATE_LAYER_SIZE, |r| r * 2.0);
+        let layer_size = self.splash_radius.map_or(default_layer, |r| r * 2.0);
         let layer_rect = Rect::from_center_size(center, Vec2::splat(layer_size));
         let painter = ui.painter();
 

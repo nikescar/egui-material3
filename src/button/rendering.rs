@@ -17,7 +17,7 @@ use crate::tokens::state::animate_state_layer;
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpeed,
 };
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Stroke, StrokeKind},
@@ -122,7 +122,19 @@ impl<'a> MaterialButton<'a> {
             text_color,
             label,
         } = self;
-        let metrics = ButtonMetrics::of(size);
+        let mut metrics = ButtonMetrics::of(size);
+        // A button with no size of its own follows the theme's density: each
+        // step below zero takes 4 dp off the container, to 24 dp at the
+        // least. An explicit size (`.size(..)`, `.small()`) wins.
+        let density = if size.is_none() {
+            MaterialTheme::resolve_density(ui.ctx(), None)
+        } else {
+            0
+        };
+        if density < 0 {
+            metrics.height =
+                Density::new(density).shrink(metrics.height, Density::MIN_CONTROL_HEIGHT);
+        }
         let icon_size = metrics.icon_size;
         let frame = frame.unwrap_or(true);
 
@@ -239,7 +251,11 @@ impl<'a> MaterialButton<'a> {
         let content_height = content.iter().map(|c| c.size().y).fold(0.0_f32, f32::max);
         let mut desired = Vec2::new(
             padding.0 + content_width + padding.1,
-            metrics.height.max(content_height + 8.0),
+            // A dense button hugs its text line instead of keeping 4 dp
+            // above and below it.
+            metrics
+                .height
+                .max(content_height + if density < 0 { 0.0 } else { 8.0 }),
         );
         desired = desired.max(min_size);
         if let Some(width) = width {

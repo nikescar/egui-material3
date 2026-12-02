@@ -607,7 +607,7 @@ impl<'a, R> MaterialDialog<'a, R> {
                                     ui.label(
                                         RichText::new(&title)
                                             .font(style.font_id(ui.ctx()))
-                                            .line_height(Some(style.line_height))
+                                            .line_height(Some(style.scaled(ui.ctx()).line_height))
                                             .color(theme.color(ColorRole::OnSurface)),
                                     );
                                 });
@@ -631,7 +631,7 @@ impl<'a, R> MaterialDialog<'a, R> {
                                 ui.label(
                                     RichText::new(text)
                                         .font(body_style.font_id(ui.ctx()))
-                                        .line_height(Some(body_style.line_height))
+                                        .line_height(Some(body_style.scaled(ui.ctx()).line_height))
                                         .color(theme.color(ColorRole::OnSurfaceVariant)),
                                 );
                             }

@@ -238,7 +238,7 @@ impl<'a> SideSheet<'a> {
                         ui.label(
                             RichText::new(title)
                                 .font(style.font_id(ui.ctx()))
-                                .line_height(Some(style.line_height))
+                                .line_height(Some(style.scaled(ui.ctx()).line_height))
                                 .color(theme.color(ColorRole::OnSurfaceVariant)),
                         );
                         ui.add_space(SIDE_SHEET_PADDING);

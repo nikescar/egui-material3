@@ -25,16 +25,16 @@
 //! value, its expanded state and list-box options.
 
 use crate::input::{
-    container_shape, field_colors, floated_label_pos, label_progress, notch_for, paint_icon,
-    paint_label, paint_supporting, FieldState, InputVariant, LabelGeometry, HORIZONTAL_PADDING,
-    ICON_PADDING, ICON_SIZE, TEXT_PADDING_WITH_ICON,
+    container_height_for_density, container_shape, field_colors, floated_label_pos, label_progress,
+    notch_for, paint_icon, paint_label, paint_supporting, FieldState, InputVariant, LabelGeometry,
+    HORIZONTAL_PADDING, ICON_PADDING, ICON_SIZE, TEXT_PADDING_WITH_ICON,
 };
 use crate::paint::{paint_elevation, paint_state_layer_with_ripple};
 use crate::tokens::{ColorRole, Elevation, TypeRole};
 use crate::MaterialTheme;
 use egui::{
-    self, Align2, Color32, EventFilter, Id, Key, Modifiers, Pos2, Rect, Response, RichText, Sense,
-    Ui, Vec2, Widget,
+    self, Align2, Color32, Context, EventFilter, Id, Key, Modifiers, Pos2, Rect, Response,
+    RichText, Sense, Ui, Vec2, Widget,
 };
 
 /// `MenuTokens.ContainerElevation`.
@@ -99,7 +99,7 @@ pub struct MaterialSelect<'a> {
     menu_max_height: Option<f32>,
     border_radius: Option<f32>,
     menu_alignment: MenuAlignment,
-    compact: bool,
+    compact: Option<bool>,
     fill_width: bool,
     inline_descriptions: bool,
     id_salt: Option<egui::IdSalt>,
@@ -254,7 +254,7 @@ impl<'a> MaterialSelect<'a> {
             menu_max_height: None,
             border_radius: None,
             menu_alignment: MenuAlignment::default(),
-            compact: false,
+            compact: None,
             fill_width: false,
             inline_descriptions: false,
             id_salt: None,
@@ -409,9 +409,12 @@ impl<'a> MaterialSelect<'a> {
     }
 
     /// Compact mode: a 32 dp field without a floating label, for tables and
-    /// toolbars.
+    /// toolbars. Without a call the theme's density sets the height, from
+    /// the same table as [`MaterialInput`](crate::MaterialInput)
+    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)); an
+    /// explicit call wins.
     pub fn compact(mut self, compact: bool) -> Self {
-        self.compact = compact;
+        self.compact = Some(compact);
         self
     }
 
@@ -463,9 +466,14 @@ fn step_highlight(visible: &[usize], highlighted: Option<usize>, step: isize) ->
 /// The height of an option's menu row: `row_height` (48 dp,
 /// `MenuListItemContainerHeight`, or 32 dp in a compact select), plus a
 /// BodySmall line when its description is painted inline.
-fn option_height(option: &SelectOption, inline_descriptions: bool, row_height: f32) -> f32 {
+fn option_height(
+    ctx: &Context,
+    option: &SelectOption,
+    inline_descriptions: bool,
+    row_height: f32,
+) -> f32 {
     if inline_descriptions && option.description.is_some() {
-        row_height + TypeRole::BodySmall.style().line_height
+        row_height + TypeRole::BodySmall.style().scaled(ctx).line_height
     } else {
         row_height
     }
@@ -503,10 +511,16 @@ impl Widget for MaterialSelect<'_> {
         } else {
             self.width.unwrap_or_else(|| ui.available_width())
         };
-        let height = if self.compact { 32.0 } else { 56.0 };
+        let height = match self.compact {
+            Some(true) => 32.0,
+            Some(false) => 56.0,
+            None => container_height_for_density(MaterialTheme::resolve_density(&ctx, None)),
+        };
+        let dense = height < 56.0;
+        let body_line_height = body.scaled(&ctx).line_height;
         let supporting = self.error_text.as_deref().or(self.helper_text.as_deref());
         let supporting_height = if supporting.is_some() {
-            4.0 + TypeRole::BodySmall.style().line_height
+            4.0 + TypeRole::BodySmall.style().scaled(&ctx).line_height
         } else {
             0.0
         };
@@ -697,15 +711,15 @@ impl Widget for MaterialSelect<'_> {
         };
         let text_end = TEXT_PADDING_WITH_ICON;
         let container_slot = ui.painter().add(egui::Shape::Noop);
-        let has_label = self.label.is_some() && !self.compact;
+        let has_label = self.label.is_some() && !dense;
         let input_top = if variant == InputVariant::Filled && has_label {
             rect.top() + 24.0
         } else {
-            rect.center().y - body.line_height / 2.0
+            rect.center().y - body_line_height / 2.0
         };
         let input_rect = Rect::from_min_size(
             Pos2::new(rect.left() + text_start, input_top),
-            Vec2::new((width - text_start - text_end).max(1.0), body.line_height),
+            Vec2::new((width - text_start - text_end).max(1.0), body_line_height),
         );
 
         // The field's text: an editable filter, or the selected option.
@@ -869,14 +883,18 @@ impl Widget for MaterialSelect<'_> {
         let visible = visible_options(&self.options, &state);
         state.menu_rect = None;
         if state.open && !visible.is_empty() {
-            let row_height = if self.compact { 32.0 } else { MENU_ITEM_HEIGHT };
+            let row_height = if self.compact == Some(true) {
+                32.0
+            } else {
+                MENU_ITEM_HEIGHT
+            };
             let menu = MenuLayout::new(
                 &ctx,
                 rect,
                 visible
                     .iter()
                     .filter_map(|&i| self.options.get(i))
-                    .map(|o| option_height(o, self.inline_descriptions, row_height))
+                    .map(|o| option_height(&ctx, o, self.inline_descriptions, row_height))
                     .sum(),
                 self.menu_width.unwrap_or(width),
                 self.menu_max_height,
@@ -925,6 +943,7 @@ impl Widget for MaterialSelect<'_> {
                                         Vec2::new(
                                             list_rect.width(),
                                             option_height(
+                                                &ctx,
                                                 option,
                                                 self.inline_descriptions,
                                                 row_height,
@@ -988,10 +1007,14 @@ impl Widget for MaterialSelect<'_> {
                                         Some(description) => {
                                             // Two lines centred as a block:
                                             // LabelLarge over BodySmall.
-                                            let label_line =
-                                                TypeRole::LabelLarge.style().line_height;
-                                            let small_line =
-                                                TypeRole::BodySmall.style().line_height;
+                                            let label_line = TypeRole::LabelLarge
+                                                .style()
+                                                .scaled(&ctx)
+                                                .line_height;
+                                            let small_line = TypeRole::BodySmall
+                                                .style()
+                                                .scaled(&ctx)
+                                                .line_height;
                                             let top = text_rect.center().y
                                                 - (label_line + small_line) / 2.0;
                                             clipped.text(
@@ -1275,13 +1298,21 @@ mod tests {
     fn compact_field_height() {
         let mut sel: Option<usize> = None;
         let s = select(&mut sel).compact(true);
-        assert!(s.compact, "compact flag set");
+        assert_eq!(s.compact, Some(true), "compact flag set");
         // compact item height is 32 dp (matches the compact field height)
-        let compact_item_h = if s.compact { 32.0 } else { MENU_ITEM_HEIGHT };
+        let compact_item_h = if s.compact == Some(true) {
+            32.0
+        } else {
+            MENU_ITEM_HEIGHT
+        };
         assert_eq!(compact_item_h, 32.0, "compact menu row is 32 dp");
         let mut sel2: Option<usize> = None;
         let s2 = select(&mut sel2);
-        let standard_item_h = if s2.compact { 32.0 } else { MENU_ITEM_HEIGHT };
+        let standard_item_h = if s2.compact == Some(true) {
+            32.0
+        } else {
+            MENU_ITEM_HEIGHT
+        };
         assert_eq!(
             standard_item_h, MENU_ITEM_HEIGHT,
             "standard menu row is 48 dp"

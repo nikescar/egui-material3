@@ -179,7 +179,7 @@ pub struct MaterialInput<'a> {
     min_lines: usize,
     width: Option<f32>,
     fill_width: bool,
-    density: i8,
+    density: Option<i8>,
     height: Option<f32>,
     font: Option<FontId>,
     id_salt: Option<egui::IdSalt>,
@@ -239,7 +239,7 @@ impl<'a> MaterialInput<'a> {
             min_lines: 1,
             width: None,
             fill_width: false,
-            density: 0,
+            density: None,
             height: None,
             font: None,
             id_salt: None,
@@ -404,8 +404,12 @@ impl<'a> MaterialInput<'a> {
     /// unchanged. Under 32 dp the icons shrink to leave 4 dp above and
     /// below; pair the desktop steps with a smaller [`font`](Self::font)
     /// if the 24 dp `BodyLarge` line is too tall.
+    ///
+    /// Without a call the theme's density applies
+    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)), through
+    /// this same table; an explicit call, `compact` included, wins.
     pub fn density(mut self, density: i8) -> Self {
-        self.density = density.clamp(MIN_DESKTOP_DENSITY, 0);
+        self.density = Some(density.clamp(MIN_DESKTOP_DENSITY, 0));
         self
     }
 
@@ -448,7 +452,7 @@ impl<'a> MaterialInput<'a> {
     /// toolbars (density `-3`, like `MaterialSelect::compact`). `false`
     /// returns to the default density.
     pub fn compact(mut self, compact: bool) -> Self {
-        self.density = if compact { MIN_DENSITY } else { 0 };
+        self.density = Some(if compact { MIN_DENSITY } else { 0 });
         self
     }
 
@@ -494,13 +498,15 @@ impl<'a> MaterialInput<'a> {
         let ctx = ui.ctx().clone();
         let theme = MaterialTheme::of(&ctx);
         let enabled = enabled && ui.is_enabled();
+        let density = MaterialTheme::resolve_density(&ctx, density);
         let body = TypeRole::BodyLarge.style();
+        let body_line_height = body.scaled(&ctx).line_height;
         let (font, line_height) = match font {
             Some(font) => {
                 let line_height = ctx.fonts_mut(|f| f.row_height(&font));
                 (font, line_height)
             }
-            None => (body.font_id(&ctx), body.line_height),
+            None => (body.font_id(&ctx), body_line_height),
         };
 
         // A dense field has no room for a floating label: the label is the
@@ -596,7 +602,7 @@ impl<'a> MaterialInput<'a> {
             }
         });
         let supporting_height = if supporting.is_some() || counter.is_some() {
-            SUPPORTING_TOP_PADDING + TypeRole::BodySmall.style().line_height
+            SUPPORTING_TOP_PADDING + TypeRole::BodySmall.style().scaled(&ctx).line_height
         } else {
             0.0
         };
@@ -780,7 +786,7 @@ impl<'a> MaterialInput<'a> {
         // Prefix and suffix fade in with the label.
         let affix_color = colors.affix.gamma_multiply(progress);
         let affix_y = if multiline {
-            input_rect.top() + body.line_height / 2.0
+            input_rect.top() + body_line_height / 2.0
         } else {
             input_rect.center().y
         };
@@ -1126,7 +1132,10 @@ pub(crate) fn paint_label(
         pos,
         Align2::LEFT_CENTER,
         label,
-        FontId::new(label_size(progress), family),
+        FontId::new(
+            label_size(progress) * MaterialTheme::type_scale_of(ctx),
+            family,
+        ),
         color,
     );
 }
@@ -1147,7 +1156,7 @@ pub(crate) fn notch_for(
     let width = painter
         .layout_no_wrap(
             label.to_owned(),
-            FontId::new(label_size(1.0), family),
+            FontId::new(label_size(1.0) * MaterialTheme::type_scale_of(ctx), family),
             Color32::WHITE,
         )
         .size()

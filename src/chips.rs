@@ -74,7 +74,7 @@ use crate::tokens::{
     animate_value_with_spring, ColorRole, CornerSize, Elevation, InteractionState, SpringSpeed,
     TypeRole,
 };
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 
 /// `ContainerHeight` in every chip token file: 32.
 const CONTAINER_HEIGHT: f32 = 32.0;
@@ -739,10 +739,13 @@ fn show_chip(chip: MaterialChip<'_>, ui: &mut Ui) -> ChipResponse {
     };
     let galley = ui.painter().layout_job(job);
 
+    // `.small()` is an explicit size; otherwise the theme's density takes 4 dp
+    // per step off the 32 dp container, down to 24 dp.
     let height = if is_small {
         SMALL_HEIGHT
     } else {
-        CONTAINER_HEIGHT
+        Density::new(MaterialTheme::resolve_density(ui.ctx(), None))
+            .shrink(CONTAINER_HEIGHT, SMALL_HEIGHT)
     };
     // A selected filter chip shows a check mark, so its leading slot is
     // filled; the check mark is an icon, never an avatar.
