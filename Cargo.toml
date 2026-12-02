@@ -5,7 +5,10 @@
 name = "egui-material3"
 version = "0.0.0"
 edition = "2021"
-license = "MIT OR Apache-2.0"
+# The code is MIT OR Apache-2.0. The embedded fonts add their own: Roboto
+# is OFL-1.1 and Material Symbols Apache-2.0 (resources/fonts/), so an app
+# that ships this crate credits them too.
+license = "(MIT OR Apache-2.0) AND Apache-2.0 AND OFL-1.1"
 authors = ["Woojae Park <nikescar@gmail.com>"]
 description = "Material Design 3 components for egui with comprehensive theming support"
 repository = "https://github.com/nikescar/egui-material3"
