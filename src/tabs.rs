@@ -154,6 +154,10 @@ pub struct TabItem {
     enabled: bool,
     /// Optional badge on the icon, or on the label when there is no icon
     badge: Option<NavigationBadge>,
+    /// Optional hover text
+    tooltip: Option<String>,
+    /// Optional name for assistive technology
+    accessible_label: Option<String>,
 }
 
 impl TabItem {
@@ -165,6 +169,8 @@ impl TabItem {
             color: None,
             enabled: true,
             badge: None,
+            tooltip: None,
+            accessible_label: None,
         }
     }
 
@@ -192,6 +198,34 @@ impl TabItem {
     pub fn badge(mut self, badge: NavigationBadge) -> Self {
         self.badge = Some(badge);
         self
+    }
+
+    /// Text shown when the pointer rests on the tab (even a disabled one).
+    /// An icon-only tab (empty label) with no
+    /// [`accessible_label`](Self::accessible_label) also uses it as its
+    /// accessible name.
+    pub fn tooltip(mut self, text: impl Into<String>) -> Self {
+        self.tooltip = Some(text.into());
+        self
+    }
+
+    /// The name assistive technology reports for the tab. Without one the
+    /// tab is named by its label, or, when the label is empty (an
+    /// icon-only tab), by its [`tooltip`](Self::tooltip). A tab with none
+    /// of the three has no name.
+    pub fn accessible_label(mut self, label: impl Into<String>) -> Self {
+        self.accessible_label = Some(label.into());
+        self
+    }
+
+    /// The name reported to AccessKit.
+    fn name(&self) -> &str {
+        match (&self.accessible_label, self.label.is_empty(), &self.tooltip) {
+            (Some(label), _, _) => label,
+            (None, false, _) => &self.label,
+            (None, true, Some(tooltip)) => tooltip,
+            (None, true, None) => &self.label,
+        }
     }
 }
 
@@ -651,7 +685,10 @@ impl MaterialTabs<'_> {
                 ui.scroll_to_rect(tab_rect, None);
             }
             let is_selected = *self.selected == index;
-            describe_item(&tab_response, enabled, &tab.label, is_selected);
+            describe_item(&tab_response, enabled, tab.name(), is_selected);
+            if let Some(tooltip) = &tab.tooltip {
+                tab_response.clone().on_hover_text(tooltip);
+            }
             ids.push((tab_id, enabled));
             tab_rects.push(tab_rect);
 
