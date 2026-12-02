@@ -3119,6 +3119,131 @@ pub fn menu_item<'a>(text: impl Into<String>) -> MenuItem<'a> {
     MenuItem::new(text)
 }
 
+/// A full-width Material menu row for egui's own menus and popups
+/// (`ui.menu_button`, `response.context_menu`, `egui::Popup::menu`), where
+/// the surface and its closing are egui's and only the rows are ours.
+///
+/// It looks like an item of a [`MaterialMenu`]: leading icon, label,
+/// trailing text (a shortcut), state layer, ripple and focus ring, in a
+/// 48 dp row (less under a compact theme density, as
+/// [`MenuButtonThemeData::min_height`] resolves it) that fills
+/// `ui.available_width()`. It is focusable and reports AccessKit's
+/// `MenuItem` role. A disabled item paints its content at 38% opacity,
+/// has no hover or press state and cannot be clicked. A destructive item
+/// paints in the theme's error colour.
+///
+/// **It never closes the menu.** Clicking it returns a [`Response`] whose
+/// `.clicked()` is true; the caller decides, usually with `ui.close()`.
+///
+/// ```rust
+/// # egui::__run_test_ui(|ui| {
+/// use egui_material3::MaterialMenuItem;
+///
+/// ui.menu_button("Edit", |ui| {
+///     if ui
+///         .add(
+///             MaterialMenuItem::new("Delete")
+///                 .leading_icon("delete")
+///                 .trailing_text("Del")
+///                 .destructive(true),
+///         )
+///         .clicked()
+///     {
+///         // delete something
+///         ui.close();
+///     }
+/// });
+/// # });
+/// ```
+#[must_use = "Add it to a `Ui` with `ui.add(item)`"]
+pub struct MaterialMenuItem {
+    text: String,
+    leading_icon: Option<String>,
+    trailing_text: Option<String>,
+    enabled: bool,
+    destructive: bool,
+}
+
+impl MaterialMenuItem {
+    /// A menu row labelled `text`.
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            leading_icon: None,
+            trailing_text: None,
+            enabled: true,
+            destructive: false,
+        }
+    }
+
+    /// A leading icon (a Material Symbols name, e.g. `"content_copy"`).
+    pub fn leading_icon(mut self, icon: impl Into<String>) -> Self {
+        self.leading_icon = Some(icon.into());
+        self
+    }
+
+    /// Text at the trailing edge, such as a keyboard shortcut.
+    pub fn trailing_text(mut self, text: impl Into<String>) -> Self {
+        self.trailing_text = Some(text.into());
+        self
+    }
+
+    /// Whether the row can be used (default `true`). A disabled row shows
+    /// its content at 38% opacity, has no hover state and never reports a
+    /// click.
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
+    }
+
+    /// Paints the row in the theme's error colour, for an action that
+    /// destroys something (default `false`).
+    pub fn destructive(mut self, destructive: bool) -> Self {
+        self.destructive = destructive;
+        self
+    }
+}
+
+impl egui::Widget for MaterialMenuItem {
+    fn ui(self, ui: &mut Ui) -> Response {
+        let ctx = ui.ctx().clone();
+        let theme = MaterialTheme::of(&ctx);
+        let style = MenuStyle::default().resolve(&theme, MenuVariant::Baseline);
+        let mut items = MenuButtonThemeData::default().resolve(&theme, MenuVariant::Baseline);
+        if self.destructive {
+            let error = theme.color(ColorRole::Error);
+            items.foreground_color = error;
+            items.icon_color = error;
+            items.supporting_color = error;
+            let disabled = error.gamma_multiply(DISABLED_CONTENT_OPACITY);
+            items.disabled_foreground_color = disabled;
+            items.disabled_icon_color = disabled;
+        }
+        let config = LevelConfig {
+            style: &style,
+            items: &items,
+            theme: &theme,
+            segmented: false,
+            typeahead_delay: 0.0,
+            now: ctx.input(|i| i.time),
+            keys: false,
+        };
+        let mut item = MenuItem::new(self.text).enabled(self.enabled);
+        item.leading_icon = self.leading_icon;
+        item.trailing_text = self.trailing_text;
+        let text = item_text(&ctx, &item, &items);
+        let lead = has_leading(&item);
+        let width = ui.available_width().max(0.0);
+        let (id, rect) = ui.allocate_space(Vec2::new(width, item_height(&item, &items)));
+        let response = ui.interact(rect, id, crate::a11y::sense(item.enabled, Sense::click()));
+        crate::a11y::describe(&response, Role::MenuItem, item.enabled, &item.text, None);
+        paint_item(
+            ui, &item, &text, rect, &response, false, false, lead, &config,
+        );
+        response
+    }
+}
+
 /// Shows `menu` as the context menu of `response` (secondary click, or
 /// the Menu key or Shift+F10 while it has focus). Shorthand for
 /// [`MaterialMenu::show_context`].

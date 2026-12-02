@@ -19,7 +19,7 @@ use egui::accesskit::{Role, Toggled};
 use egui::{Event, Key, PopupCloseBehavior, Pos2, Rect, Vec2};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_material3::{
-    context_menu, menu_item, FocusState, MaterialMenu, MaterialTheme, MenuVariant,
+    context_menu, menu_item, FocusState, MaterialMenu, MaterialMenuItem, MaterialTheme, MenuVariant,
 };
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -760,5 +760,164 @@ fn menu_snapshots() -> TestResult {
             }
         }
     }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// MaterialMenuItem: rows for egui's own menus
+
+#[test]
+fn menu_item_widget_fills_the_width_and_is_48_dp() -> TestResult {
+    let mut harness = support::harness_for(
+        MaterialTheme::baseline(false),
+        Vec2::new(300.0, 200.0),
+        |ui| {
+            ui.set_width(240.0);
+            ui.add(
+                MaterialMenuItem::new("Copy")
+                    .leading_icon("content_copy")
+                    .trailing_text("Ctrl+C"),
+            );
+        },
+    );
+    harness.run();
+    let node = harness.get_by_label("Copy");
+    assert_eq!(node.accesskit_node().role(), Role::MenuItem, "a menu item");
+    let rect = node.rect();
+    assert_eq!(rect.width(), 240.0, "fills ui.available_width()");
+    assert_eq!(rect.height(), 48.0, "MenuListItemContainerHeight");
+    Ok(())
+}
+
+#[test]
+fn menu_item_widget_height_follows_theme_density() -> TestResult {
+    let theme = MaterialTheme::baseline(false).with_density(egui_material3::Density::new(-2));
+    let mut harness = support::harness_for(theme, Vec2::new(300.0, 200.0), |ui| {
+        ui.add(MaterialMenuItem::new("Dense"));
+    });
+    harness.run();
+    assert_eq!(
+        harness.get_by_label("Dense").rect().height(),
+        40.0,
+        "two density steps shave 8 dp"
+    );
+    Ok(())
+}
+
+#[test]
+fn menu_item_widget_clicks_and_does_not_close_anything() -> TestResult {
+    let clicks = Cell::new(0);
+    let mut harness = support::harness_for(
+        MaterialTheme::baseline(false),
+        Vec2::new(300.0, 200.0),
+        |ui| {
+            if ui.add(MaterialMenuItem::new("Cut")).clicked() {
+                clicks.set(clicks.get() + 1);
+            }
+        },
+    );
+    harness.get_by_label("Cut").click();
+    harness.run();
+    assert_eq!(clicks.get(), 1, "a click reports clicked()");
+    Ok(())
+}
+
+#[test]
+fn disabled_menu_item_widget_ignores_clicks_and_reports_disabled() -> TestResult {
+    let clicks = Cell::new(0);
+    let mut harness = support::harness_for(
+        MaterialTheme::baseline(false),
+        Vec2::new(300.0, 200.0),
+        |ui| {
+            if ui
+                .add(MaterialMenuItem::new("Paste").enabled(false))
+                .clicked()
+            {
+                clicks.set(clicks.get() + 1);
+            }
+        },
+    );
+    assert!(
+        harness.get_by_label("Paste").accesskit_node().is_disabled(),
+        "AccessKit sees it disabled"
+    );
+    harness.get_by_label("Paste").click();
+    harness.run();
+    assert_eq!(clicks.get(), 0, "a disabled item is not clickable");
+    Ok(())
+}
+
+/// The colour `text` was painted in, from the last frame's shapes.
+fn painted_text_colour(harness: &egui_kittest::Harness<'_>, text: &str) -> Option<egui::Color32> {
+    harness.output().shapes.iter().find_map(|clipped| {
+        if let egui::epaint::Shape::Text(t) = &clipped.shape {
+            (t.galley.text() == text).then_some(t.fallback_color)
+        } else {
+            None
+        }
+    })
+}
+
+#[test]
+fn destructive_menu_item_widget_paints_in_the_error_colour() -> TestResult {
+    use egui_material3::tokens::ColorRole;
+    let theme = MaterialTheme::baseline(false);
+    let error = theme.color(ColorRole::Error);
+    let on_surface = theme.color(ColorRole::OnSurface);
+    let mut harness = support::harness_for(theme, Vec2::new(300.0, 200.0), |ui| {
+        ui.add(MaterialMenuItem::new("Delete").destructive(true));
+        ui.add(MaterialMenuItem::new("Rename"));
+    });
+    harness.run();
+    assert_eq!(
+        painted_text_colour(&harness, "Delete"),
+        Some(error),
+        "destructive uses error"
+    );
+    assert_eq!(
+        painted_text_colour(&harness, "Rename"),
+        Some(on_surface),
+        "default uses onSurface"
+    );
+    Ok(())
+}
+
+#[test]
+fn disabled_menu_item_widget_paints_content_at_38_percent() -> TestResult {
+    use egui_material3::tokens::ColorRole;
+    let theme = MaterialTheme::baseline(false);
+    let want = theme.color(ColorRole::OnSurface).gamma_multiply(0.38);
+    let mut harness = support::harness_for(theme, Vec2::new(300.0, 200.0), |ui| {
+        ui.add(MaterialMenuItem::new("Paste").enabled(false));
+    });
+    harness.run();
+    assert_eq!(
+        painted_text_colour(&harness, "Paste"),
+        Some(want),
+        "onSurface at 38 %"
+    );
+    Ok(())
+}
+
+#[test]
+fn menu_item_widget_works_inside_an_egui_menu_button() -> TestResult {
+    let clicked = Cell::new(false);
+    let mut harness = support::harness_for(
+        MaterialTheme::baseline(false),
+        Vec2::new(400.0, 400.0),
+        |ui| {
+            ui.menu_button("File", |ui| {
+                if ui.add(MaterialMenuItem::new("Open")).clicked() {
+                    clicked.set(true);
+                    ui.close();
+                }
+            });
+        },
+    );
+    harness.get_by_label("File").click();
+    harness.run();
+    harness.get_by_label("Open").click();
+    harness.run();
+    assert!(clicked.get(), "the row works in egui's own menu");
     Ok(())
 }
