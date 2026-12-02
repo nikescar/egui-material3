@@ -1201,7 +1201,10 @@ fn outline_shape(
 ) -> egui::Shape {
     const ARC_SEGMENTS: usize = 6;
     let inner = rect.shrink(stroke.width / 2.0);
-    let r = (radius - stroke.width / 2.0).clamp(0.0, inner.height().min(inner.width()) / 2.0);
+    // A field narrower (or shorter) than its stroke shrinks to a negative
+    // size, and `clamp` panics on a negative maximum: floor it at zero.
+    let fits = (inner.height().min(inner.width()) / 2.0).max(0.0);
+    let r = (radius - stroke.width / 2.0).clamp(0.0, fits);
     let arc = |points: &mut Vec<Pos2>, center: Pos2, from_deg: f32| {
         for i in 0..=ARC_SEGMENTS {
             let angle = (from_deg + 90.0 * i as f32 / ARC_SEGMENTS as f32).to_radians();

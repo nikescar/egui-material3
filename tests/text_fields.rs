@@ -446,3 +446,37 @@ fn caret_uses_primary() {
     });
     assert!(caret, "the caret is painted in primary");
 }
+
+/// A field squeezed narrower than its own outline (a collapsing panel, a
+/// tiny window) must still draw: the corner radius used to be clamped to a
+/// negative maximum there, which panics, and aborts a `panic = "abort"`
+/// build.
+#[test]
+fn a_field_narrower_than_its_outline_draws_without_panicking() {
+    for width in [0.0, 0.5, 1.0, 2.0, 3.0] {
+        let mut outlined = String::from("abc");
+        let mut filled = String::new();
+        let mut harness = support::harness_for(
+            MaterialTheme::baseline(true),
+            egui::vec2(320.0, 160.0),
+            |ui| {
+                ui.add(
+                    MaterialInput::outlined(&mut outlined)
+                        .label("Name")
+                        .width(width),
+                );
+                ui.add(
+                    MaterialInput::filled(&mut filled)
+                        .label("Notes")
+                        .width(width),
+                );
+            },
+        );
+        harness.get_by_label("Name").focus();
+        harness.run();
+        assert!(
+            !harness.output().shapes.is_empty(),
+            "a {width} px field still paints"
+        );
+    }
+}
