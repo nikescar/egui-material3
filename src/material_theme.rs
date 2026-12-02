@@ -127,6 +127,14 @@ pub const SUCCESS_SEED: Color32 = Color32::from_rgb(0x4C, 0xAF, 0x50);
 /// role.
 pub const WARNING_SEED: Color32 = Color32::from_rgb(0xFF, 0xC1, 0x07);
 
+fn clamp_type_scale(scale: f32) -> f32 {
+    if scale.is_nan() {
+        1.0
+    } else {
+        scale.clamp(MIN_TYPE_SCALE, MAX_TYPE_SCALE)
+    }
+}
+
 fn theme_id() -> Id {
     Id::unique("egui_material3::MaterialTheme")
 }

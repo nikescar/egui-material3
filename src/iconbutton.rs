@@ -458,7 +458,7 @@ pub struct MaterialIconButton<'a> {
     shape: IconButtonShape,
     icon_color_override: Option<Color32>,
     icon_size: Option<f32>,
-    min_touch_target: bool,
+    min_touch_target: Option<bool>,
     action: Option<Box<dyn Fn() + 'a>>,
 }
 
@@ -477,7 +477,7 @@ impl<'a> MaterialIconButton<'a> {
             shape: IconButtonShape::Round,
             icon_color_override: None,
             icon_size: None,
-            min_touch_target: true,
+            min_touch_target: None,
             action: None,
         }
     }
@@ -608,9 +608,10 @@ impl<'a> MaterialIconButton<'a> {
     /// (`minimumInteractiveComponentSize`; default `true`). Turn it off in
     /// dense desktop rows driven by a mouse, where the target would overlap
     /// its neighbours: the button then takes exactly its container's size.
-    /// Keep it on for touch.
+    /// Keep it on for touch. Without a call the target is on at the theme's
+    /// density `0` and off below it.
     pub fn min_touch_target(mut self, enabled: bool) -> Self {
-        self.min_touch_target = enabled;
+        self.min_touch_target = Some(enabled);
         self
     }
 
@@ -645,7 +646,7 @@ impl Widget for MaterialIconButton<'_> {
             None => IconButtonSize::Small.metrics(),
         };
         let visual = Vec2::new(metrics.width(self.width), metrics.height);
-        let target = if self.min_touch_target {
+        let target = if self.min_touch_target.unwrap_or(density == 0) {
             visual.max(Vec2::splat(MIN_TOUCH_TARGET))
         } else {
             visual

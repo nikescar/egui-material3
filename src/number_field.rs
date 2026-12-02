@@ -80,7 +80,7 @@ pub struct MaterialNumberField<'a, N: Numeric> {
     decimals: Option<usize>,
     prefix: Option<String>,
     suffix: Option<String>,
-    density: i8,
+    density: Option<i8>,
     width: Option<f32>,
     fill_width: bool,
     enabled: bool,
@@ -113,7 +113,7 @@ impl<'a, N: Numeric> MaterialNumberField<'a, N> {
             decimals: None,
             prefix: None,
             suffix: None,
-            density: 0,
+            density: None,
             width: None,
             fill_width: false,
             enabled: true,
@@ -184,15 +184,16 @@ impl<'a, N: Numeric> MaterialNumberField<'a, N> {
 
     /// Density from `0` (56 dp) to `-3` (32 dp), as
     /// [`crate::MaterialInput::density`]; below zero the label is not
-    /// painted.
+    /// painted. Without a call the theme's density applies
+    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)).
     pub fn density(mut self, density: i8) -> Self {
-        self.density = density.clamp(MIN_DENSITY, 0);
+        self.density = Some(density.clamp(MIN_DENSITY, 0));
         self
     }
 
     /// Compact mode: 32 dp, no painted label (density `-3`).
     pub fn compact(mut self, compact: bool) -> Self {
-        self.density = if compact { MIN_DENSITY } else { 0 };
+        self.density = Some(if compact { MIN_DENSITY } else { 0 });
         self
     }
 
@@ -348,6 +349,8 @@ impl<N: Numeric> Widget for MaterialNumberField<'_, N> {
         let enabled = enabled && ui.is_enabled();
         let body = TypeRole::BodyLarge.style();
         let font = body.font_id(&ctx);
+        let body_line_height = body.scaled(&ctx).line_height;
+        let density = MaterialTheme::resolve_density(&ctx, density);
 
         let width = if fill_width {
             ui.available_width()
@@ -462,13 +465,13 @@ impl<N: Numeric> Widget for MaterialNumberField<'_, N> {
         let input_top = if variant == InputVariant::Filled && painted_label.is_some() {
             rect.top() + 24.0
         } else {
-            rect.center().y - body.line_height / 2.0
+            rect.center().y - body_line_height / 2.0
         };
         let input_rect = Rect::from_min_size(
             Pos2::new(rect.left() + HORIZONTAL_PADDING + prefix_width, input_top),
             Vec2::new(
                 (width - 2.0 * HORIZONTAL_PADDING - prefix_width - suffix_width).max(1.0),
-                body.line_height,
+                body_line_height,
             ),
         );
         let container_slot = ui.painter().add(egui::Shape::Noop);
