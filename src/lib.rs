@@ -331,7 +331,9 @@ pub use {
         MaterialRadioGroup, RadioListTile,
     },
     segmented_button::{Segment, SegmentedButton, SegmentedButtonResponse},
-    select::{select, MaterialSelect, MenuAlignment, SelectOption, SelectVariant},
+    select::{
+        select, MaterialSelect, MaterialValueSelect, MenuAlignment, SelectOption, SelectVariant,
+    },
     side_sheet::{SideSheet, SideSheetKind, SideSheetResponse},
     slider::{
         range_slider, slider, MaterialRangeSlider, MaterialSlider, RangeValues, SliderInteraction,

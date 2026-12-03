@@ -24,6 +24,7 @@
 //!   and can increment, decrement or set it.
 
 use std::ops::RangeInclusive;
+use std::rc::Rc;
 
 use egui::emath::Numeric;
 use egui::text::CCursorRange;
@@ -42,6 +43,9 @@ use crate::MaterialTheme;
 /// The width of a number field without [`MaterialNumberField::width`] or
 /// [`MaterialNumberField::fill_width`].
 pub const DEFAULT_WIDTH: f32 = 120.0;
+/// The width of a number field without a width call when the density is
+/// below zero (the denser rows of a control surface).
+pub const COMPACT_WIDTH: f32 = 96.0;
 /// Points of drag per step by default.
 pub const DRAG_POINTS_PER_STEP: f32 = 4.0;
 /// Space between a prefix or suffix and the number.
@@ -86,7 +90,14 @@ pub struct MaterialNumberField<'a, N: Numeric> {
     enabled: bool,
     drag_points_per_step: f32,
     id_salt: Option<egui::IdSalt>,
+    formatter: Option<Formatter>,
+    parser: Option<Parser>,
 }
+
+/// A caller's value-to-text function.
+type Formatter = Rc<dyn Fn(f64) -> String>;
+/// A caller's text-to-value function.
+type Parser = Rc<dyn Fn(&str) -> Option<f64>>;
 
 /// What a number field remembers between frames.
 #[derive(Clone, Debug, Default)]
@@ -119,6 +130,8 @@ impl<'a, N: Numeric> MaterialNumberField<'a, N> {
             enabled: true,
             drag_points_per_step: DRAG_POINTS_PER_STEP,
             id_salt: None,
+            formatter: None,
+            parser: None,
         }
     }
 
@@ -223,6 +236,37 @@ impl<'a, N: Numeric> MaterialNumberField<'a, N> {
         self
     }
 
+    /// Drag speed in value units per point of drag, as egui's
+    /// `DragValue::speed`. It sets [`Self::drag_points_per_step`] to
+    /// `step / speed`, so the value still moves in whole steps (and stays
+    /// rounded). Non-finite or non-positive speeds are ignored. Call it after
+    /// [`Self::step`].
+    pub fn speed(mut self, speed: f64) -> Self {
+        if speed.is_finite() && speed > 0.0 {
+            self.drag_points_per_step = (self.step / speed) as f32;
+        }
+        self
+    }
+
+    /// Show the value with `formatter` instead of the built-in formatting
+    /// (as egui's `DragValue::custom_formatter`), for example `50 %` for a
+    /// stored 0.5. It is used for the resting text and for the text while
+    /// editing; [`Self::prefix`] and [`Self::suffix`] are still added around
+    /// it. Pair it with [`Self::parser`] so typed text reads back.
+    pub fn formatter(mut self, formatter: impl Fn(f64) -> String + 'static) -> Self {
+        self.formatter = Some(Rc::new(formatter));
+        self
+    }
+
+    /// Read typed text with `parser` instead of the built-in parsing (as
+    /// egui's `DragValue::custom_parser`). It gets the text with the prefix,
+    /// suffix and surrounding spaces already removed; returning `None` drops
+    /// the text. The result is still clamped to the range and rounded.
+    pub fn parser(mut self, parser: impl Fn(&str) -> Option<f64> + 'static) -> Self {
+        self.parser = Some(Rc::new(parser));
+        self
+    }
+
     /// Derive the field's id from `salt` instead of its position in the
     /// layout.
     pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
@@ -232,7 +276,7 @@ impl<'a, N: Numeric> MaterialNumberField<'a, N> {
 }
 
 /// How a field's numbers are rounded, shown and read back.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 struct NumberFormat {
     range: RangeInclusive<f64>,
     step: f64,
@@ -240,6 +284,8 @@ struct NumberFormat {
     integral: bool,
     prefix: Option<String>,
     suffix: Option<String>,
+    formatter: Option<Formatter>,
+    parser: Option<Parser>,
 }
 
 impl NumberFormat {
@@ -266,6 +312,9 @@ impl NumberFormat {
 
     /// The number as shown, without prefix or suffix.
     fn format(&self, value: f64) -> String {
+        if let Some(formatter) = &self.formatter {
+            return formatter(value);
+        }
         match (self.integral, self.decimals) {
             (true, _) => format!("{}", value.round()),
             (false, Some(decimals)) => format!("{value:.decimals$}"),
@@ -288,12 +337,16 @@ impl NumberFormat {
         if let Some(suffix) = self.suffix.as_deref().filter(|s| !s.is_empty()) {
             text = text.strip_suffix(suffix).unwrap_or(text);
         }
-        let cleaned: String = text
-            .chars()
-            .filter(|c| !c.is_whitespace())
-            .map(|c| if c == '\u{2212}' { '-' } else { c })
-            .collect();
-        let value: f64 = cleaned.parse().ok()?;
+        let value: f64 = if let Some(parser) = &self.parser {
+            parser(text.trim())?
+        } else {
+            let cleaned: String = text
+                .chars()
+                .filter(|c| !c.is_whitespace())
+                .map(|c| if c == '\u{2212}' { '-' } else { c })
+                .collect();
+            cleaned.parse().ok()?
+        };
         if !value.is_finite() {
             return None;
         }
@@ -334,6 +387,8 @@ impl<N: Numeric> Widget for MaterialNumberField<'_, N> {
             enabled,
             drag_points_per_step,
             id_salt,
+            formatter,
+            parser,
         } = self;
         let format = NumberFormat {
             range: range.clone(),
@@ -342,6 +397,8 @@ impl<N: Numeric> Widget for MaterialNumberField<'_, N> {
             integral: N::INTEGRAL,
             prefix: prefix.clone(),
             suffix: suffix.clone(),
+            formatter,
+            parser,
         };
 
         let ctx = ui.ctx().clone();
@@ -355,7 +412,11 @@ impl<N: Numeric> Widget for MaterialNumberField<'_, N> {
         let width = if fill_width {
             ui.available_width()
         } else {
-            width.unwrap_or(DEFAULT_WIDTH)
+            width.unwrap_or(if density < 0 {
+                COMPACT_WIDTH
+            } else {
+                DEFAULT_WIDTH
+            })
         };
         let height = container_height_for_density(density);
         let dense = density < 0;
@@ -685,6 +746,8 @@ mod tests {
             integral,
             prefix: Some("$".to_owned()),
             suffix: Some("px".to_owned()),
+            formatter: None,
+            parser: None,
         }
     }
 
@@ -752,6 +815,26 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn custom_formatter_and_parser_round_trip() {
+        let mut f = format(0.01, None, false);
+        f.range = 0.0..=1.0;
+        f.prefix = None;
+        f.suffix = None;
+        f.formatter = Some(Rc::new(|v| format!("{:.0} %", v * 100.0)));
+        f.parser = Some(Rc::new(|t| {
+            t.trim_end_matches('%')
+                .trim()
+                .parse::<f64>()
+                .ok()
+                .map(|p| p / 100.0)
+        }));
+        assert_eq!(f.format(0.5), "50 %", "stored 0.5 shows as a percentage");
+        assert_eq!(f.parse("25 %"), Some(0.25), "typed percentage reads back");
+        assert_eq!(f.parse("250 %"), Some(1.0), "still clamped");
+        assert_eq!(f.parse("x"), None, "the parser can reject");
     }
 
     #[test]

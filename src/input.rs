@@ -183,6 +183,7 @@ pub struct MaterialInput<'a> {
     height: Option<f32>,
     font: Option<FontId>,
     id_salt: Option<egui::IdSalt>,
+    edit_id: Option<egui::Id>,
 }
 
 /// Visual variants for Material Design text inputs
@@ -243,6 +244,7 @@ impl<'a> MaterialInput<'a> {
             height: None,
             font: None,
             id_salt: None,
+            edit_id: None,
         }
     }
 
@@ -464,6 +466,26 @@ impl<'a> MaterialInput<'a> {
         self
     }
 
+    /// Use `id` as the id of the inner `TextEdit`, so the app can find it:
+    /// `ctx.memory_mut(|m| m.request_focus(id))` focuses the field (a
+    /// Ctrl+F search box) and `ctx.memory(|m| m.has_focus(id))` asks.
+    /// The response's `id` is this id too. Without it the id is derived
+    /// from [`Self::id_salt`] (see [`Self::edit_id_for_salt`]) or, with
+    /// neither, from the field's position in the layout.
+    pub fn edit_id(mut self, id: egui::Id) -> Self {
+        self.edit_id = Some(id);
+        self
+    }
+
+    /// The id of the inner `TextEdit` of a field built with
+    /// `.id_salt(salt)` in `ui`, without a call to [`Self::edit_id`]. It
+    /// depends on `ui`'s own id, so ask from the same parent `ui` that adds
+    /// the field.
+    pub fn edit_id_for_salt(ui: &Ui, salt: impl egui::AsIdSalt) -> egui::Id {
+        ui.make_persistent_id(egui::IdSalt::new(salt))
+            .with("text_edit")
+    }
+
     /// Show the field, returning its response and whether the trailing icon
     /// button was clicked.
     pub fn show(self, ui: &mut Ui) -> TextFieldResponse {
@@ -493,6 +515,7 @@ impl<'a> MaterialInput<'a> {
             height,
             font,
             id_salt,
+            edit_id,
         } = self;
 
         let ctx = ui.ctx().clone();
@@ -612,7 +635,7 @@ impl<'a> MaterialInput<'a> {
             Sense::hover(),
         );
         let id = id_salt.map_or(allocated.id, |salt| ui.make_persistent_id(salt));
-        let edit_id = id.with("text_edit");
+        let edit_id = edit_id.unwrap_or_else(|| id.with("text_edit"));
         let container_rect =
             Rect::from_min_size(total_rect.min, Vec2::new(width, container_height));
         // Clicks on the container outside the text focus the text. Not

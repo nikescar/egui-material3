@@ -210,6 +210,36 @@ impl<'a> MaterialSelect<'a> {
         Self::with_binding(Binding::Value(selected))
     }
 
+    /// A select bound to any value type instead of an index: `value` is
+    /// the chosen option's value, picked from the `(value, label)` pairs
+    /// added with [`MaterialValueSelect::option`] or
+    /// [`MaterialValueSelect::options`]. The index-based [`Self::new`] is
+    /// unchanged.
+    ///
+    /// The response reports `changed()` when the user picks an option whose
+    /// value differs from `*value`. A `value` that matches no option shows
+    /// the placeholder.
+    ///
+    /// ```rust
+    /// # use egui_material3::MaterialSelect;
+    /// # egui::__run_test_ui(|ui| {
+    /// #[derive(Clone, PartialEq)]
+    /// enum Blend { Add, Mix }
+    /// let mut blend = Blend::Mix;
+    /// let response = ui.add(MaterialSelect::for_value(&mut blend)
+    ///     .label("Blend")
+    ///     .options([(Blend::Add, "Add"), (Blend::Mix, "Mix")]));
+    /// if response.changed() { /* apply */ }
+    /// # });
+    /// ```
+    pub fn for_value<T: PartialEq + Clone>(value: &'a mut T) -> MaterialValueSelect<'a, T> {
+        MaterialValueSelect {
+            value,
+            options: Vec::new(),
+            config: Vec::new(),
+        }
+    }
+
     /// An editable exposed dropdown bound to free text: the field is a text
     /// field, the menu suggests the options containing the typed text, and
     /// picking one puts its text in `text`. Any text is allowed; it does not
@@ -1213,6 +1243,147 @@ fn paint_drop_down_arrow(painter: &egui::Painter, center: Pos2, turn: f32, color
 /// ```
 pub fn select<'a>(selected: &'a mut Option<usize>) -> MaterialSelect<'a> {
     MaterialSelect::new(selected)
+}
+
+/// A change applied to the inner index-based select.
+type SelectConfig<'a> = Box<dyn for<'b> FnOnce(MaterialSelect<'b>) -> MaterialSelect<'b> + 'a>;
+
+/// A [`MaterialSelect`] bound to any `T: PartialEq + Clone` instead of an
+/// option index, made with [`MaterialSelect::for_value`].
+///
+/// It keeps the options as `(T, label)` pairs, draws an ordinary
+/// [`MaterialSelect`] over their positions, and writes the picked option's
+/// value back, so the look, keyboard and AccessKit behaviour are the same.
+#[must_use = "You should put this widget in a ui with `ui.add(widget);`"]
+pub struct MaterialValueSelect<'a, T: PartialEq + Clone> {
+    value: &'a mut T,
+    options: Vec<(T, SelectOption)>,
+    config: Vec<SelectConfig<'a>>,
+}
+
+/// Forwards builder methods to the inner [`MaterialSelect`].
+macro_rules! forward_to_select {
+    ($($(#[$doc:meta])* $name:ident($($arg:ident: $ty:ty),*) => $inner:ident;)*) => {
+        $(
+            $(#[$doc])*
+            pub fn $name(mut self, $($arg: $ty),*) -> Self {
+                self.config.push(Box::new(move |s| s.$inner($($arg),*)));
+                self
+            }
+        )*
+    };
+}
+
+impl<'a, T: PartialEq + Clone> MaterialValueSelect<'a, T> {
+    /// Add an option: choosing it sets the bound value to `value`.
+    pub fn option(mut self, value: T, text: impl Into<String>) -> Self {
+        let position = self.options.len();
+        self.options
+            .push((value, SelectOption::new(position, text)));
+        self
+    }
+
+    /// Add an option with a description (see
+    /// [`MaterialSelect::option_with_description`]).
+    pub fn option_with_description(
+        mut self,
+        value: T,
+        text: impl Into<String>,
+        description: impl Into<String>,
+    ) -> Self {
+        let position = self.options.len();
+        self.options.push((
+            value,
+            SelectOption::new(position, text).description(description),
+        ));
+        self
+    }
+
+    /// Add every `(value, label)` pair, in order.
+    pub fn options<S: Into<String>>(mut self, options: impl IntoIterator<Item = (T, S)>) -> Self {
+        for (value, text) in options {
+            self = self.option(value, text);
+        }
+        self
+    }
+
+    /// Derive the select's id from `salt` instead of its position.
+    pub fn id_salt(mut self, salt: impl egui::AsIdSalt + 'a) -> Self {
+        self.config.push(Box::new(move |s| s.id_salt(salt)));
+        self
+    }
+
+    forward_to_select! {
+        /// Text shown when the value matches no option.
+        placeholder(placeholder: impl Into<String> + 'a) => placeholder;
+        /// The floating label.
+        label(label: impl Into<String> + 'a) => label;
+        /// Filled or outlined.
+        variant(variant: SelectVariant) => variant;
+        /// Whether the select can be changed.
+        enabled(enabled: bool) => enabled;
+        /// A fixed width.
+        width(width: f32) => width;
+        /// Fill the available width.
+        fill_width(fill: bool) => fill_width;
+        /// Compact (36 dp) or standard height.
+        compact(compact: bool) => compact;
+        /// Error text under the field (also marks it as an error).
+        error_text(text: impl Into<String> + 'a) => error_text;
+        /// Helper text under the field.
+        helper_text(text: impl Into<String> + 'a) => helper_text;
+        /// A leading icon.
+        leading_icon(icon: impl Into<String> + 'a) => leading_icon;
+        /// A trailing icon.
+        trailing_icon(icon: impl Into<String> + 'a) => trailing_icon;
+        /// Keep the menu open after a pick.
+        keep_open_on_select(keep_open: bool) => keep_open_on_select;
+        /// Filter the options by the typed text.
+        enable_filter(enable: bool) => enable_filter;
+        /// Jump to an option by typing its first letters.
+        enable_search(enable: bool) => enable_search;
+        /// Mark the field as required.
+        required(required: bool) => required;
+        /// A fixed menu width.
+        menu_width(width: f32) => menu_width;
+        /// The tallest the menu grows before it scrolls.
+        menu_max_height(height: f32) => menu_max_height;
+        /// Corner radius of the field.
+        border_radius(radius: f32) => border_radius;
+        /// Where the menu opens relative to the field.
+        menu_alignment(alignment: MenuAlignment) => menu_alignment;
+        /// Paint descriptions as a second line in the menu.
+        inline_descriptions(inline: bool) => inline_descriptions;
+    }
+}
+
+impl<T: PartialEq + Clone> Widget for MaterialValueSelect<'_, T> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        let Self {
+            value,
+            options,
+            config,
+        } = self;
+        let mut index = options.iter().position(|(v, _)| v == value);
+        let before = index;
+        let mut select = MaterialSelect::new(&mut index);
+        for (_, option) in &options {
+            select = select.option_item(option.clone());
+        }
+        for apply in config {
+            select = apply(select);
+        }
+        let mut response = ui.add(select);
+        if index != before {
+            if let Some((picked, _)) = index.and_then(|i| options.get(i)) {
+                if picked != value {
+                    value.clone_from(picked);
+                    response.mark_changed();
+                }
+            }
+        }
+        response
+    }
 }
 
 #[cfg(test)]
