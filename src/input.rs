@@ -649,9 +649,6 @@ impl<'a> MaterialInput<'a> {
                 Sense::hover()
             },
         );
-        if container.clicked() {
-            ctx.memory_mut(|m| m.request_focus(edit_id));
-        }
         let was_focused = ctx.memory(|m| m.has_focus(edit_id));
 
         // Colours that do not depend on this frame's focus or hover.
@@ -716,6 +713,15 @@ impl<'a> MaterialInput<'a> {
                 ui.add(options.build(text))
             }
         };
+        // A click on the container outside the text focuses the text. Asked
+        // only after the TextEdit is laid out: a TextEdit gives its focus up
+        // on a click outside its own rect (`clicked_elsewhere`), so a request
+        // made before it ran was surrendered in the same frame and the field
+        // never took focus.
+        if container.clicked() {
+            ctx.memory_mut(|m| m.request_focus(edit_id));
+            ctx.request_repaint();
+        }
 
         // Text set from outside can be longer than the limit; cut it on a
         // character boundary (a byte index could split a character).

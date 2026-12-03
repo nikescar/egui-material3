@@ -63,6 +63,51 @@ fn typing_past_max_length_in_multibyte_text_does_not_panic() {
     );
 }
 
+/// A click on the container's padding, outside the text, focuses the field
+/// and keeps it focused (the TextEdit used to give the focus straight back,
+/// taking the click as one outside it).
+#[test]
+fn a_click_on_the_container_padding_focuses_the_text() -> TestResult {
+    let text = RefCell::new(String::from("9000"));
+    let rect = Cell::new(Rect::NOTHING);
+    let edit = egui::Id::unique("padding-click-edit");
+    let mut harness = support::harness_for(
+        MaterialTheme::baseline(true),
+        egui::vec2(320.0, 120.0),
+        |ui| {
+            let mut text = text.borrow_mut();
+            let response = ui.add(
+                MaterialInput::outlined(&mut text)
+                    .label("Port")
+                    .edit_id(edit),
+            );
+            rect.set(response.rect);
+        },
+    );
+    let field = rect.get();
+    // 4 dp inside the top-left corner: the container, not the text.
+    let at = field.left_top() + egui::vec2(12.0, 4.0);
+    for pressed in [None, Some(true), Some(false)] {
+        let event = match pressed {
+            None => egui::Event::PointerMoved(at),
+            Some(pressed) => egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            },
+        };
+        harness.input_mut().events.push(event);
+        harness.run();
+    }
+    harness.run();
+    assert!(
+        harness.ctx.memory(|m| m.has_focus(edit)),
+        "the field has focus after a click on its padding at {at:?} in {field:?}"
+    );
+    Ok(())
+}
+
 #[test]
 fn label_floats_on_focus() -> TestResult {
     let text = RefCell::new(String::new());
