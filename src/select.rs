@@ -210,6 +210,36 @@ impl<'a> MaterialSelect<'a> {
         Self::with_binding(Binding::Value(selected))
     }
 
+    /// A select bound to any value type instead of an index: `value` is
+    /// the chosen option's value, picked from the `(value, label)` pairs
+    /// added with [`MaterialValueSelect::option`] or
+    /// [`MaterialValueSelect::options`]. The index-based [`Self::new`] is
+    /// unchanged.
+    ///
+    /// The response reports `changed()` when the user picks an option whose
+    /// value differs from `*value`. A `value` that matches no option shows
+    /// the placeholder.
+    ///
+    /// ```rust
+    /// # use egui_material3::MaterialSelect;
+    /// # egui::__run_test_ui(|ui| {
+    /// #[derive(Clone, PartialEq)]
+    /// enum Blend { Add, Mix }
+    /// let mut blend = Blend::Mix;
+    /// let response = ui.add(MaterialSelect::for_value(&mut blend)
+    ///     .label("Blend")
+    ///     .options([(Blend::Add, "Add"), (Blend::Mix, "Mix")]));
+    /// if response.changed() { /* apply */ }
+    /// # });
+    /// ```
+    pub fn for_value<T: PartialEq + Clone>(value: &'a mut T) -> MaterialValueSelect<'a, T> {
+        MaterialValueSelect {
+            value,
+            options: Vec::new(),
+            config: Vec::new(),
+        }
+    }
+
     /// An editable exposed dropdown bound to free text: the field is a text
     /// field, the menu suggests the options containing the typed text, and
     /// picking one puts its text in `text`. Any text is allowed; it does not
