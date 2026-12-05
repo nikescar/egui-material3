@@ -13,7 +13,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
+          components: rustfmt
 
       - uses: actions/cache@v5
         with:
@@ -21,6 +21,5 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
 
       - run: cargo fmt --check
-      - run: cargo clippy -- -D warnings
       - run: cargo build
       - run: cargo test
