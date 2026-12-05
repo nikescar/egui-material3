@@ -114,32 +114,152 @@ fix_lib_rs() {
       log "  added mod: $mod"
     fi
   }
-  add_mod bottom_sheet     bottom_app_bar
-  add_mod button_group     button
-  add_mod date_picker      datatable
-  add_mod divider          dialog
-  add_mod fab_menu         fab
+  add_mod bottom_sheet      bottom_app_bar
+  add_mod button_group      button
+  add_mod carousel          card2    # ensure carousel present
+  add_mod color             carousel
+  add_mod date_picker       datatable
+  add_mod divider           dialog
+  add_mod fab_menu          fab
   add_mod loading_indicator list
-  add_mod navigation       menu
-  add_mod navigation_bar   navigation
-  add_mod navigation_rail  navigation_bar
-  add_mod scrim            radio
-  add_mod search           scrim
-  add_mod segmented_button search
-  add_mod shapes           select
-  add_mod side_sheet       select
-  add_mod split_button     snackbar
-  add_mod time_picker      timeline
+  add_mod navigation        menu
+  add_mod navigation_bar    navigation
+  add_mod navigation_rail   navigation_bar
+  add_mod scrim             radio
+  add_mod search            scrim
+  add_mod segmented_button  search
+  add_mod shapes            select
+  add_mod side_sheet        select
+  add_mod split_button      snackbar
+  add_mod time_picker       timeline
 
-  if ! grep -q "loading_indicator::LoadingIndicator" "$lib"; then
-    sed -i 's|    material_theme::MaterialTheme,|    loading_indicator::LoadingIndicator,\n    material_theme::MaterialTheme,|' "$lib"
+  # Replace the full pub use block with the canonical version that includes
+  # all types from every PR, using Python for reliable multiline replacement.
+  if ! grep -q "button_group::{ButtonGroup" "$lib"; then
+    python3 - "$lib" <<'PYEOF'
+import re, sys
+path = sys.argv[1]
+txt = open(path).read()
+block = r'''pub use {
+    actionsheet::{action_sheet, ActionButton, ActionGroup, MaterialActionSheet},
+    badge::{badge, badge_dot, BadgeColor, BadgePosition, BadgeSize, MaterialBadge},
+    bottom_app_bar::{bottom_app_bar, MaterialBottomAppBar, BOTTOM_APP_BAR_HEIGHT},
+    bottom_sheet::{BottomSheet, BottomSheetKind, BottomSheetResponse, SheetCloseReason},
+    breadcrumbs::{breadcrumbs, MaterialBreadcrumbs},
+    button::{ButtonShape, ButtonSize, MaterialButton, MaterialButtonVariant},
+    button_group::{ButtonGroup, ButtonGroupResponse},
+    card2::{elevated_card2, filled_card2, outlined_card2, Card2Variant, MaterialCard2},
+    carousel::{
+        carousel, CarouselItem, CarouselItemLayout, CarouselMetrics, CarouselResponse,
+        CarouselStrategy, MaterialCarousel,
+    },
+    checkbox::{checkbox, MaterialCheckbox},
+    chips::{
+        assist_chip, chip_set, filter_chip, input_chip, suggestion_chip, ChipResponse,
+        ChipVariant, MaterialChip,
+    },
+    dashcounter::{dashcounter, CounterCard, MaterialDashCounter},
+    datatable::{
+        data_table, CellContent, ColumnWidth, DataTableCell, DataTableColumn, DataTableRow,
+        DataTableSource, DataTableState, DataTableTheme, HAlign, MaterialDataTable, RowAction,
+        SortDirection, VAlign,
+    },
+    dialog::{dialog, DialogCloseReason, DialogResponse, FullScreenDialog, MaterialDialog},
+    divider::{divider, vertical_divider, DividerOrientation, MaterialDivider},
+    drawer::{
+        dismissible_drawer, modal_drawer, permanent_drawer, standard_drawer, DrawerAlignment,
+        DrawerHeader, DrawerItem, DrawerSection, DrawerThemeData, DrawerVariant, MaterialDrawer,
+    },
+    egui::TextEdit, // Re-export egui's TextEdit
+    fab::{
+        fab_primary, fab_primary_container, fab_secondary, fab_secondary_container, fab_surface,
+        fab_tertiary, fab_tertiary_container, ExtendedFabMetrics, FabMetrics, FabSize, FabVariant,
+        MaterialFab,
+    },
+    fab_menu::{FabMenu, FabMenuColors, FabMenuResponse},
+    floating_toolbar::{
+        floating_toolbar, FloatingToolbarOrientation, FloatingToolbarStyle,
+        MaterialFloatingToolbar, FLOATING_TOOLBAR_SIZE,
+    },
+    icon::{icon, paint_icon, Icon, MaterialIcon},
+    iconbutton::{
+        icon_button_filled, icon_button_filled_tonal, icon_button_outlined, icon_button_standard,
+        icon_button_toggle, IconButtonColors, IconButtonMetrics, IconButtonShape, IconButtonSize,
+        IconButtonVariant, IconButtonWidth, MaterialIconButton,
+    },
+    imagelist::{
+        image_list, masonry_image_list, woven_image_list, ImageListItem, ImageListVariant,
+        MaterialImageList,
+    },
+    input::{InputVariant, MaterialInput},
+    layoutgrid::{debug_layout_grid, layout_grid, GridTile, GridTileBar, MaterialLayoutGrid},
+    list::{
+        list, list_item, ListItem, ListLeading, ListTileStyle, ListTileTitleAlignment, MaterialList,
+        MaterialListState, VisualDensity,
+    },
+    loading_indicator::LoadingIndicator,
+    material_theme::MaterialTheme,
+    menu::{
+        context_menu, menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData,
+        MenuButtonThemeData, MenuEntry, MenuItem, MenuStyle, MenuThemeData, MenuVariant,
+        Positioning,
+    },
+    navigation::{NavigationBadge, NavigationItem},
+    navigation_bar::{NavigationBar, NavigationBarVariant},
+    navigation_rail::{NavigationRail, RailHeader},
+    notification::{
+        notification, MaterialNotification, MaterialNotificationWithOffset, NotificationAlign,
+    },
+    progress::{circular_progress, linear_progress, MaterialProgress, ProgressVariant},
+    radio::{
+        radio, radio_group, radio_list_tile, ListTileControlAffinity, MaterialRadio,
+        MaterialRadioGroup, RadioListTile,
+    },
+    segmented_button::{Segment, SegmentedButton},
+    select::{select, MaterialSelect, MenuAlignment, SelectVariant},
+    side_sheet::{SideSheet, SideSheetKind, SideSheetResponse},
+    slider::{
+        range_slider, slider, MaterialRangeSlider, MaterialSlider, RangeValues, SliderInteraction,
+        SliderSize, ThumbShape,
+    },
+    snackbar::{
+        snackbar, snackbar_with_action, MaterialSnackbar, MaterialSnackbarWithOffset,
+        SnackBarBehavior, SnackbarDuration, SnackbarHost, SnackbarId, SnackbarOutcome,
+        SnackbarPosition, SnackbarResult, SnackbarVisuals,
+    },
+    split_button::{SplitButton, SplitButtonResponse},
+    switch::{switch, MaterialSwitch},
+    tabs::{tabs_primary, tabs_secondary, MaterialTabs, TabItem, TabLayout, TabVariant},
+    theme::{
+        get_global_color, get_global_color_role, get_global_theme, update_global_theme,
+        ContrastLevel, MaterialThemeContext, MaterialThemeFile, ThemeMode,
+    },
+    timeline::{
+        timeline, MaterialTimeline, TimelineDot, TimelineDotColor, TimelineDotVariant,
+        TimelineItem, TimelinePosition,
+    },
+    tokens::{ColorRole, ColorScheme},
+    toolbar::{
+        docked_toolbar, scroll_area_id, scroll_area_offset, toolbar, MaterialToolbar,
+        ToolbarElevation,
+    },
+    tooltip::{
+        show_tooltip_on_hover, show_tooltip_on_hover_custom, tooltip, with_tooltip,
+        MaterialTooltip, RichTooltip, RichTooltipResponse, TooltipPosition,
+    },
+    topappbar::{
+        center_aligned_top_app_bar, large_flexible_top_app_bar, large_top_app_bar,
+        medium_flexible_top_app_bar, medium_top_app_bar, top_app_bar, MaterialTopAppBar,
+        TopAppBarScrollBehavior, TopAppBarVariant,
+    },
+    treeview::{tree_view, MaterialTreeView, TreeViewItem, TreeViewState},
+};'''
+out = re.sub(r'pub use \{.*?\};', block, txt, flags=re.DOTALL)
+open(path, 'w').write(out)
+print("replaced pub use block")
+PYEOF
     (( changed++ )) || true
-    log "  added pub use: loading_indicator::LoadingIndicator"
-  fi
-  if ! grep -q "SliderSize," "$lib"; then
-    sed -i 's|SliderInteraction,|SliderInteraction,\n        SliderSize,|' "$lib"
-    (( changed++ )) || true
-    log "  added pub use: SliderSize"
+    log "  replaced pub use block with full canonical version"
   fi
 
   if [[ "$changed" -gt 0 ]]; then
