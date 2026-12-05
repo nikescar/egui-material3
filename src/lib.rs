@@ -242,6 +242,7 @@ pub mod button;
 pub mod button_group;
 pub mod card2;
 pub mod carousel;
+pub mod color;
 pub mod checkbox;
 pub mod chips;
 pub mod dashcounter;
@@ -305,28 +306,39 @@ pub use {
     actionsheet::{action_sheet, ActionButton, ActionGroup, MaterialActionSheet},
     badge::{badge, badge_dot, BadgeColor, BadgePosition, BadgeSize, MaterialBadge},
     bottom_app_bar::{bottom_app_bar, MaterialBottomAppBar, BOTTOM_APP_BAR_HEIGHT},
+    bottom_sheet::{BottomSheet, BottomSheetKind, BottomSheetResponse, SheetCloseReason},
     breadcrumbs::{breadcrumbs, MaterialBreadcrumbs},
-    button::{MaterialButton, MaterialButtonVariant},
+    button::{ButtonShape, ButtonSize, MaterialButton, MaterialButtonVariant},
+    button_group::{ButtonGroup, ButtonGroupResponse},
     card2::{elevated_card2, filled_card2, outlined_card2, Card2Variant, MaterialCard2},
-    carousel::{carousel, CarouselItem, MaterialCarousel},
+    carousel::{
+        carousel, CarouselItem, CarouselItemLayout, CarouselMetrics, CarouselResponse,
+        CarouselStrategy, MaterialCarousel,
+    },
     checkbox::{checkbox, MaterialCheckbox},
-    chips::{assist_chip, filter_chip, input_chip, suggestion_chip, ChipVariant, MaterialChip},
+    chips::{
+        assist_chip, chip_set, filter_chip, input_chip, suggestion_chip, ChipResponse,
+        ChipVariant, MaterialChip,
+    },
     dashcounter::{dashcounter, CounterCard, MaterialDashCounter},
     datatable::{
         data_table, CellContent, ColumnWidth, DataTableCell, DataTableColumn, DataTableRow,
         DataTableSource, DataTableState, DataTableTheme, HAlign, MaterialDataTable, RowAction,
         SortDirection, VAlign,
     },
-    dialog::{dialog, MaterialDialog},
+    dialog::{dialog, DialogCloseReason, DialogResponse, FullScreenDialog, MaterialDialog},
+    divider::{divider, vertical_divider, DividerOrientation, MaterialDivider},
     drawer::{
         dismissible_drawer, modal_drawer, permanent_drawer, standard_drawer, DrawerAlignment,
         DrawerHeader, DrawerItem, DrawerSection, DrawerThemeData, DrawerVariant, MaterialDrawer,
     },
     egui::TextEdit, // Re-export egui's TextEdit
     fab::{
-        fab_branded, fab_primary, fab_secondary, fab_surface, fab_tertiary, google_branded_icon,
-        FabSize, FabVariant, MaterialFab, SvgIcon, SvgPath,
+        fab_primary, fab_primary_container, fab_secondary, fab_secondary_container, fab_surface,
+        fab_tertiary, fab_tertiary_container, ExtendedFabMetrics, FabMetrics, FabSize, FabVariant,
+        MaterialFab,
     },
+    fab_menu::{FabMenu, FabMenuColors, FabMenuResponse},
     floating_toolbar::{
         floating_toolbar, FloatingToolbarOrientation, FloatingToolbarStyle,
         MaterialFloatingToolbar, FLOATING_TOOLBAR_SIZE,
@@ -334,7 +346,8 @@ pub use {
     icon::{icon, paint_icon, Icon, MaterialIcon},
     iconbutton::{
         icon_button_filled, icon_button_filled_tonal, icon_button_outlined, icon_button_standard,
-        icon_button_toggle, IconButtonVariant, MaterialIconButton,
+        icon_button_toggle, IconButtonColors, IconButtonMetrics, IconButtonShape, IconButtonSize,
+        IconButtonVariant, IconButtonWidth, MaterialIconButton,
     },
     imagelist::{
         image_list, masonry_image_list, woven_image_list, ImageListItem, ImageListVariant,
@@ -343,15 +356,19 @@ pub use {
     input::{InputVariant, MaterialInput},
     layoutgrid::{debug_layout_grid, layout_grid, GridTile, GridTileBar, MaterialLayoutGrid},
     list::{
-        list, list_item, ListItem, ListTileStyle, ListTileTitleAlignment, MaterialList,
+        list, list_item, ListItem, ListLeading, ListTileStyle, ListTileTitleAlignment, MaterialList,
         MaterialListState, VisualDensity,
     },
     loading_indicator::LoadingIndicator,
     material_theme::MaterialTheme,
     menu::{
-        menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData, MenuButtonThemeData,
-        MenuItem, MenuStyle, MenuThemeData, Positioning,
+        context_menu, menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData,
+        MenuButtonThemeData, MenuEntry, MenuItem, MenuStyle, MenuThemeData, MenuVariant,
+        Positioning,
     },
+    navigation::{NavigationBadge, NavigationItem},
+    navigation_bar::{NavigationBar, NavigationBarVariant},
+    navigation_rail::{NavigationRail, RailHeader},
     notification::{
         notification, MaterialNotification, MaterialNotificationWithOffset, NotificationAlign,
     },
@@ -360,16 +377,21 @@ pub use {
         radio, radio_group, radio_list_tile, ListTileControlAffinity, MaterialRadio,
         MaterialRadioGroup, RadioListTile,
     },
+    segmented_button::{Segment, SegmentedButton},
     select::{select, MaterialSelect, MenuAlignment, SelectVariant},
+    side_sheet::{SideSheet, SideSheetKind, SideSheetResponse},
     slider::{
         range_slider, slider, MaterialRangeSlider, MaterialSlider, RangeValues, SliderInteraction,
         SliderSize, ThumbShape,
     },
     snackbar::{
-        snackbar, snackbar_with_action, MaterialSnackbar, SnackBarBehavior, SnackbarPosition,
+        snackbar, snackbar_with_action, MaterialSnackbar, MaterialSnackbarWithOffset,
+        SnackBarBehavior, SnackbarDuration, SnackbarHost, SnackbarId, SnackbarOutcome,
+        SnackbarPosition, SnackbarResult, SnackbarVisuals,
     },
+    split_button::{SplitButton, SplitButtonResponse},
     switch::{switch, MaterialSwitch},
-    tabs::{tabs_primary, tabs_secondary, MaterialTabs, TabVariant},
+    tabs::{tabs_primary, tabs_secondary, MaterialTabs, TabItem, TabLayout, TabVariant},
     theme::{
         get_global_color, get_global_color_role, get_global_theme, update_global_theme,
         ContrastLevel, MaterialThemeContext, MaterialThemeFile, ThemeMode,
@@ -385,7 +407,7 @@ pub use {
     },
     tooltip::{
         show_tooltip_on_hover, show_tooltip_on_hover_custom, tooltip, with_tooltip,
-        MaterialTooltip, TooltipPosition,
+        MaterialTooltip, RichTooltip, RichTooltipResponse, TooltipPosition,
     },
     topappbar::{
         center_aligned_top_app_bar, large_flexible_top_app_bar, large_top_app_bar,
