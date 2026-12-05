@@ -236,6 +236,7 @@ fn paint_mirrored(painter: &Painter, pos: Pos2, galley: &egui::Galley, axis_x: f
 }
 
 /// A rasterised SVG, cached per document and pixel size.
+#[cfg(feature = "svg")]
 #[derive(Clone)]
 struct SvgTexture {
     texture: TextureHandle,
@@ -244,6 +245,7 @@ struct SvgTexture {
     tintable: bool,
 }
 
+#[cfg(feature = "svg")]
 fn rasterize_svg(bytes: &[u8], width: u32, height: u32) -> Option<(ColorImage, bool)> {
     use resvg::{tiny_skia, usvg};
     let tree = usvg::Tree::from_data(bytes, &usvg::Options::default()).ok()?;
@@ -281,6 +283,7 @@ fn rasterize_svg(bytes: &[u8], width: u32, height: u32) -> Option<(ColorImage, b
     Some((ColorImage::from_rgba_unmultiplied(size, &rgba), tintable))
 }
 
+#[cfg(feature = "svg")]
 fn svg_texture(ctx: &egui::Context, bytes: &[u8], rect: Rect) -> Option<SvgTexture> {
     let ppp = ctx.pixels_per_point();
     let width = (rect.width() * ppp).round().clamp(1.0, 1024.0) as u32;
@@ -323,10 +326,13 @@ pub fn paint_icon(
             }
         }
         Icon::Svg(bytes) => {
+            #[cfg(feature = "svg")]
             if let Some(svg) = svg_texture(painter.ctx(), bytes, rect) {
                 let tint = if svg.tintable { tint } else { Color32::WHITE };
                 painter.image(svg.texture.id(), rect, FULL_UV, tint);
             }
+            #[cfg(not(feature = "svg"))]
+            let _ = bytes;
         }
         Icon::Texture(texture) => {
             let fitted = if texture.size.x > 0.0 && texture.size.y > 0.0 {
