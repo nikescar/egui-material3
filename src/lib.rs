@@ -246,6 +246,7 @@ pub mod checkbox;
 pub mod chips;
 pub mod dashcounter;
 pub mod datatable;
+pub mod date_picker;
 pub mod dialog;
 pub mod divider;
 pub mod drawer;
@@ -290,6 +291,7 @@ pub mod switch;
 pub mod tabs;
 pub mod theme;
 pub mod timeline;
+pub mod time_picker;
 pub mod tokens;
 pub mod toolbar;
 pub mod tooltip;
@@ -344,6 +346,7 @@ pub use {
         list, list_item, ListItem, ListTileStyle, ListTileTitleAlignment, MaterialList,
         MaterialListState, VisualDensity,
     },
+    loading_indicator::LoadingIndicator,
     material_theme::MaterialTheme,
     menu::{
         menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData, MenuButtonThemeData,
@@ -360,7 +363,7 @@ pub use {
     select::{select, MaterialSelect, MenuAlignment, SelectVariant},
     slider::{
         range_slider, slider, MaterialRangeSlider, MaterialSlider, RangeValues, SliderInteraction,
-        ThumbShape,
+        SliderSize, ThumbShape,
     },
     snackbar::{
         snackbar, snackbar_with_action, MaterialSnackbar, SnackBarBehavior, SnackbarPosition,
