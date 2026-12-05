@@ -114,17 +114,6 @@ impl CheckboxWindow {
                 }
             });
         });
-        ui.add_space(10.0);
-
-        ui.horizontal(|ui| {
-            ui.add(MaterialCheckbox::new(&mut self.checked, "Checked"));
-            ui.add(MaterialCheckbox::new(&mut self.disabled, "Disabled"));
-            ui.add(MaterialCheckbox::new(
-                &mut self.indeterminate,
-                "Indeterminate",
-            ));
-            ui.add(MaterialCheckbox::new(&mut self.error, "Error"));
-        });
     }
 
     fn render_checkbox_states(&mut self, ui: &mut egui::Ui) {

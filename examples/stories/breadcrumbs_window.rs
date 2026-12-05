@@ -58,28 +58,6 @@ impl BreadcrumbsWindow {
         ui.horizontal(|ui| {
             ui.heading("Breadcrumbs Controls");
         });
-
-        ui.horizontal(|ui| {
-            ui.label("Separator:");
-            ui.text_edit_singleline(&mut self.separator);
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Font Size:");
-            ui.add(egui::Slider::new(&mut self.font_size, 10.0..=24.0));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Spacing:");
-            ui.add(egui::Slider::new(&mut self.spacing, 4.0..=20.0));
-        });
-
-        ui.checkbox(&mut self.show_separator, "Show Separator");
-
-        ui.horizontal(|ui| {
-            ui.label("Last Clicked:");
-            ui.label(&self.last_clicked);
-        });
     }
 
     fn render_basic_breadcrumbs(&mut self, ui: &mut Ui) {

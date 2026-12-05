@@ -70,14 +70,6 @@ impl ButtonWindow {
                 let _ = webbrowser::open("https://material-web.dev/components/button/stories/");
             }
         });
-
-        ui.horizontal(|ui| {
-            ui.label("Label:");
-            ui.text_edit_singleline(&mut self.label);
-        });
-
-        ui.checkbox(&mut self.disabled, "Disabled");
-        ui.checkbox(&mut self.soft_disabled, "Soft Disabled");
     }
 
     fn is_disabled(&self) -> bool {

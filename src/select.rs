@@ -366,7 +366,7 @@ impl Widget for MaterialSelect<'_> {
         let body = TypeRole::BodyLarge.style();
         let font = body.font_id(&ctx);
 
-        let width = self.width.unwrap_or(200.0);
+        let width = self.width.unwrap_or_else(|| ui.available_width());
         let height = if self.compact { 32.0 } else { 56.0 };
         let supporting = self.error_text.as_deref().or(self.helper_text.as_deref());
         let supporting_height = if supporting.is_some() {
