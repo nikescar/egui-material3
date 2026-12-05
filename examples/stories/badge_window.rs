@@ -59,45 +59,6 @@ impl BadgeWindow {
                 let _ = webbrowser::open("https://konstaui.com/react/badge");
             }
         });
-
-        ui.horizontal(|ui| {
-            ui.label("Badge Text:");
-            ui.text_edit_singleline(&mut self.badge_content);
-        });
-
-        ui.checkbox(&mut self.show_as_dot, "Show as dot (no text)");
-
-        ui.horizontal(|ui| {
-            ui.label("Color:");
-            egui::ComboBox::from_label("")
-                .selected_text(format!("{:?}", self.selected_color))
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.selected_color, BadgeColor::Primary, "Primary");
-                    ui.selectable_value(&mut self.selected_color, BadgeColor::Error, "Error (Red)");
-                    ui.selectable_value(
-                        &mut self.selected_color,
-                        BadgeColor::Success,
-                        "Success (Green)",
-                    );
-                    ui.selectable_value(
-                        &mut self.selected_color,
-                        BadgeColor::Warning,
-                        "Warning (Yellow)",
-                    );
-                    ui.selectable_value(
-                        &mut self.selected_color,
-                        BadgeColor::Neutral,
-                        "Neutral (Gray)",
-                    );
-                });
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Size:");
-            ui.radio_value(&mut self.selected_size, BadgeSize::Small, "Small");
-            ui.radio_value(&mut self.selected_size, BadgeSize::Regular, "Regular");
-            ui.radio_value(&mut self.selected_size, BadgeSize::Large, "Large");
-        });
     }
 
     fn render_examples(&mut self, ui: &mut egui::Ui) {

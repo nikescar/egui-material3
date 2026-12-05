@@ -63,20 +63,6 @@ impl ToolbarWindow {
                 let _ = webbrowser::open("https://konstaui.com/react/toolbar");
             }
         });
-
-        ui.horizontal(|ui| {
-            ui.label("Min Height:");
-            ui.add(egui::Slider::new(&mut self.min_height, 40.0..=80.0));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Item Spacing:");
-            ui.add(egui::Slider::new(&mut self.item_spacing, 4.0..=20.0));
-        });
-
-        ui.checkbox(&mut self.show_outline, "Show Outline");
-        ui.checkbox(&mut self.is_top, "Position at Top");
-        ui.checkbox(&mut self.tabbar_mode, "Tabbar Mode");
     }
 
     fn render_basic_toolbar(&mut self, ui: &mut Ui) {

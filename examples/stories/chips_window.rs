@@ -198,15 +198,6 @@ impl ChipsWindow {
             }
         });
 
-        ui.horizontal(|ui| {
-            ui.label("Label:");
-            ui.text_edit_singleline(&mut self.label);
-        });
-
-        ui.add(MaterialCheckbox::new(&mut self.elevated, "Elevated"));
-        ui.add(MaterialCheckbox::new(&mut self.disabled, "Disabled"));
-
-        ui.separator();
         ui.label("System Font (for testing vertical centering):");
         ui.horizontal(|ui| {
             ui.label("Font:");

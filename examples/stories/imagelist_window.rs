@@ -88,27 +88,6 @@ impl ImageListWindow {
                         webbrowser::open("https://material-web.dev/components/image-list/stories/");
                 }
             });
-
-            ui.horizontal(|ui| {
-                ui.label("Columns:");
-                ui.add(egui::Slider::new(&mut self.columns, 1..=6));
-            });
-
-            ui.horizontal(|ui| {
-                ui.label("Item Spacing:");
-                ui.add(egui::Slider::new(&mut self.item_spacing, 0.0..=20.0).suffix("px"));
-            });
-
-            ui.horizontal(|ui| {
-                ui.add(MaterialCheckbox::new(
-                    &mut self.text_protected,
-                    "Text Protected",
-                ));
-                ui.add(MaterialCheckbox::new(
-                    &mut self.show_supporting_text,
-                    "Show Supporting Text",
-                ));
-            });
         });
     }
 

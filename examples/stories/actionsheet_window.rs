@@ -61,14 +61,6 @@ impl ActionSheetWindow {
                 let _ = webbrowser::open("https://konstaui.com/react/action-sheet");
             }
         });
-
-        ui.checkbox(&mut self.backdrop, "Show backdrop");
-        ui.checkbox(&mut self.backdrop_dismissible, "Backdrop dismissible");
-
-        ui.horizontal(|ui| {
-            ui.label("Max Width:");
-            ui.add(egui::DragValue::new(&mut self.max_width).range(280.0..=800.0));
-        });
     }
 
     fn render_triggers(&mut self, ui: &mut egui::Ui) {

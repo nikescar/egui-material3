@@ -120,12 +120,6 @@ impl MenuWindow {
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     self.render_component_examples(ui);
-                    ui.add_space(20.0);
-                    ui.separator();
-                    self.render_style_controls(ui);
-                    ui.add_space(10.0);
-                    self.render_controls(ui);
-                    ui.add_space(20.0);
                     self.render_menu_triggers(ui);
                 });
             });

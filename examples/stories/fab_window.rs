@@ -50,29 +50,6 @@ impl FabWindow {
                 let _ = webbrowser::open("https://material-web.dev/components/fab/stories/");
             }
         });
-
-        ui.horizontal(|ui| {
-            ui.label("Icon:");
-            ui.text_edit_singleline(&mut self.icon);
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Label:");
-            ui.text_edit_singleline(&mut self.label);
-        });
-
-        ui.checkbox(&mut self.lowered, "Lowered");
-
-        ui.horizontal(|ui| {
-            ui.label("Size:");
-            egui::ComboBox::from_label("")
-                .selected_text(format!("{:?}", self.size))
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.size, FabSize::Small, "Small");
-                    ui.selectable_value(&mut self.size, FabSize::Regular, "Regular");
-                    ui.selectable_value(&mut self.size, FabSize::Large, "Large");
-                });
-        });
     }
 
     fn render_fab_variants(&mut self, ui: &mut egui::Ui) {

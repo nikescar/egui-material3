@@ -100,26 +100,6 @@ impl TabsWindow {
                     let _ = webbrowser::open("https://material-web.dev/components/tabs/stories/");
                 }
             });
-
-            ui.horizontal(|ui| {
-                ui.label("Active Tab Index:");
-                ui.add(egui::Slider::new(&mut self.active_tab_index, 0..=4));
-            });
-
-            ui.checkbox(&mut self.auto_activate, "Auto Activate");
-            ui.checkbox(&mut self.inline_icon, "Inline Icon");
-            ui.checkbox(&mut self.tabs_enabled, "Enabled");
-
-            ui.horizontal(|ui| {
-                ui.label("Content:");
-                egui::ComboBox::from_label("")
-                    .selected_text(&self.content)
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.content, "both".to_string(), "Both");
-                        ui.selectable_value(&mut self.content, "icon".to_string(), "Icon");
-                        ui.selectable_value(&mut self.content, "label".to_string(), "Label");
-                    });
-            });
         });
     }
 

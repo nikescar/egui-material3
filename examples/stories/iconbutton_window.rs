@@ -58,26 +58,6 @@ impl IconButtonWindow {
                 let _ = webbrowser::open("https://github.com/material-components/material-web/blob/main/docs/components/icon-button.md");
             }
         });
-
-        ui.horizontal(|ui| {
-            ui.add(MaterialCheckbox::new(&mut self.enabled, "Enabled"));
-            ui.separator();
-            ui.add(MaterialCheckbox::new(
-                &mut self.container,
-                "Container Button (Rectangular)",
-            ));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Size:");
-            ui.add(egui::Slider::new(&mut self.size, 24.0..=56.0).suffix("px"));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Icon:");
-            ui.text_edit_singleline(&mut self.selected_icon);
-            ui.label("(Material Icons name)");
-        });
     }
 
     fn render_icon_button_examples(&mut self, ui: &mut Ui) {

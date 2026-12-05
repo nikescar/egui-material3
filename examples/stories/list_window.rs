@@ -180,33 +180,6 @@ impl ListWindow {
                     let _ = webbrowser::open("https://material-web.dev/components/list/stories/");
                 }
             });
-
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut self.disabled, "Disabled");
-                ui.checkbox(&mut self.selected, "Selected");
-                ui.checkbox(&mut self.dense, "Dense");
-                ui.checkbox(&mut self.leading_icon, "Leading Icon");
-                ui.checkbox(&mut self.trailing_icon, "Trailing Icon");
-            });
-
-            ui.horizontal(|ui| {
-                ui.label("Visual Density:");
-                ui.radio_value(&mut self.visual_density_mode, 0, "Standard");
-                ui.radio_value(&mut self.visual_density_mode, 1, "Comfortable");
-                ui.radio_value(&mut self.visual_density_mode, 2, "Compact");
-            });
-        });
-
-        ui.push_id("list_text_controls", |ui| {
-            ui.horizontal(|ui| {
-                ui.label("Overline:");
-                ui.text_edit_singleline(&mut self.overline);
-            });
-
-            ui.horizontal(|ui| {
-                ui.label("Trailing Supporting Text:");
-                ui.text_edit_singleline(&mut self.trailing_supporting_text);
-            });
         });
     }
 

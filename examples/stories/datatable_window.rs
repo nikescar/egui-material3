@@ -272,26 +272,6 @@ impl DataTableWindow {
                 }
             });
 
-            ui.horizontal(|ui| {
-                ui.push_id("allow_selection_control", |ui| {
-                    ui.add(MaterialCheckbox::new(
-                        &mut self.allow_selection,
-                        "Allow Selection",
-                    ));
-                });
-                ui.push_id("sticky_header_control", |ui| {
-                    ui.add(MaterialCheckbox::new(
-                        &mut self.sticky_header,
-                        "Sticky Header",
-                    ));
-                });
-                ui.push_id("show_progress_control", |ui| {
-                    ui.add(MaterialCheckbox::new(
-                        &mut self.show_progress,
-                        "Show Progress",
-                    ));
-                });
-            });
         });
     }
 

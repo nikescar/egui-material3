@@ -79,53 +79,6 @@ impl ProgressWindow {
                 let _ = webbrowser::open("https://material-web.dev/components/progress/stories/");
             }
         });
-
-        ui.horizontal(|ui| {
-            ui.label("Value:");
-            ui.add(egui::Slider::new(&mut self.value, 0.0..=1.0).step_by(0.01));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Max:");
-            ui.add(egui::Slider::new(&mut self.max, 0.1..=2.0).step_by(0.1));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Buffer (Linear):");
-            ui.add(egui::Slider::new(&mut self.buffer, 0.0..=1.0).step_by(0.01));
-        });
-
-        ui.checkbox(&mut self.indeterminate, "Indeterminate");
-        ui.checkbox(&mut self.four_color, "Four Color");
-        ui.checkbox(&mut self.custom_theme, "Custom Theme");
-
-        ui.separator();
-        ui.label("Style Controls:");
-
-        ui.horizontal(|ui| {
-            ui.label("Track Height (Linear):");
-            ui.add(egui::Slider::new(&mut self.track_height, 1.0..=20.0).step_by(1.0));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Stroke Width (Circular):");
-            ui.add(egui::Slider::new(&mut self.stroke_width, 1.0..=10.0).step_by(0.5));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Track Gap:");
-            ui.add(egui::Slider::new(&mut self.track_gap, 0.0..=10.0).step_by(0.5));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Stop Indicator Radius:");
-            ui.add(egui::Slider::new(&mut self.stop_indicator_radius, 0.0..=6.0).step_by(0.5));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Border Radius (Linear):");
-            ui.add(egui::Slider::new(&mut self.border_radius, 0.0..=10.0).step_by(0.5));
-        });
     }
 
     fn render_linear_progress(&mut self, ui: &mut egui::Ui) {

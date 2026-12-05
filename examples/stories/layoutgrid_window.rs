@@ -72,49 +72,6 @@ impl LayoutGridWindow {
                     webbrowser::open("https://material-web.dev/components/layout-grid/stories/");
             }
         });
-
-        ui.horizontal(|ui| {
-            ui.label("Columns:");
-            ui.add(egui::Slider::new(&mut self.columns, 1..=24));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Gutter:");
-            ui.add(egui::Slider::new(&mut self.gutter, 0.0..=48.0).suffix("px"));
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Margin:");
-            ui.add(egui::Slider::new(&mut self.margin, 0.0..=48.0).suffix("px"));
-        });
-
-        ui.horizontal(|ui| {
-            ui.add(MaterialCheckbox::new(&mut self.debug_mode, "Debug Mode"));
-            ui.add(MaterialCheckbox::new(
-                &mut self.use_max_width,
-                "Use Max Width",
-            ));
-        });
-
-        ui.horizontal(|ui| {
-            ui.add(MaterialCheckbox::new(
-                &mut self.show_grid_tiles,
-                "Show Grid Tiles",
-            ));
-            ui.add(MaterialCheckbox::new(
-                &mut self.show_elevation_demo,
-                "Show Elevation Demo",
-            ));
-        });
-
-        if self.use_max_width {
-            ui.horizontal(|ui| {
-                ui.label("Max Width:");
-                let mut max_width = self.max_width.unwrap_or(1200.0);
-                ui.add(egui::Slider::new(&mut max_width, 400.0..=2000.0).suffix("px"));
-                self.max_width = Some(max_width);
-            });
-        }
     }
 
     fn render_layout_grid_examples(&mut self, ui: &mut Ui) {

@@ -94,43 +94,6 @@ impl TopAppBarWindow {
                         webbrowser::open("https://m3.material.io/components/top-app-bar/overview");
                 }
             });
-
-            ui.horizontal(|ui| {
-                ui.label("Title:");
-                ui.text_edit_singleline(&mut self.title_text);
-            });
-
-            ui.horizontal(|ui| {
-                ui.add(MaterialCheckbox::new(
-                    &mut self.show_navigation,
-                    "Show Navigation Icon",
-                ));
-                ui.add(MaterialCheckbox::new(
-                    &mut self.show_actions,
-                    "Show Action Icons",
-                ));
-                ui.add(MaterialCheckbox::new(
-                    &mut self.is_scrolled,
-                    "Scrolled State",
-                ));
-            });
-
-            ui.horizontal(|ui| {
-                ui.add(MaterialCheckbox::new(
-                    &mut self.use_custom_height,
-                    "Custom Height",
-                ));
-                if self.use_custom_height {
-                    ui.add(egui::Slider::new(&mut self.custom_height, 48.0..=200.0).suffix("px"));
-                }
-            });
-
-            ui.horizontal(|ui| {
-                ui.add(MaterialCheckbox::new(
-                    &mut self.use_custom_colors,
-                    "Custom Colors",
-                ));
-            });
         });
     }
 
