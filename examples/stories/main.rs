@@ -1,6 +1,7 @@
 #![doc(hidden)]
 
 use eframe::egui::{self};
+use egui_file_dialog::FileDialog;
 use egui_material3::theme::{
     load_fonts, load_themes, setup_google_fonts, setup_local_fonts_from_bytes, setup_local_theme,
 };
@@ -124,10 +125,10 @@ fn main() -> Result<(), eframe::Error> {
     )
 }
 
-#[derive(Default)]
 struct MaterialApp {
     // Theme changer controls
     selected_file_path: Option<PathBuf>,
+    file_dialog: FileDialog,
     color_pickers_open: HashMap<String, bool>,
     // Demo windows
     actionsheet_window: ActionSheetWindow,
@@ -237,7 +238,16 @@ impl MaterialApp {
     }
 
     fn load_theme_file(&mut self) {
-        // egui-file-dialog removed pending egui 0.38 support
+        self.file_dialog.pick_file();
+    }
+
+    fn load_theme_from_file(
+        &self,
+        file_path: &std::path::PathBuf,
+    ) -> Result<egui_material3::theme::MaterialThemeFile, Box<dyn std::error::Error>> {
+        let content = std::fs::read_to_string(file_path)?;
+        let theme: egui_material3::theme::MaterialThemeFile = serde_json::from_str(&content)?;
+        Ok(theme)
     }
 
     /// Apply Material Design 3 theme colors to egui context
@@ -419,6 +429,23 @@ impl eframe::App for MaterialApp {
         // Global ESC key handler to close all sub windows
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.close_all_windows();
+        }
+
+        // Update file dialog
+        self.file_dialog.update(ctx);
+        if let Some(path) = self.file_dialog.take_picked() {
+            match self.load_theme_from_file(&path) {
+                Ok(theme) => {
+                    self.selected_file_path = Some(path);
+                    self.update_theme(|global_theme| {
+                        global_theme.material_theme = Some(theme);
+                        global_theme.selected_colors.clear();
+                    });
+                }
+                Err(e) => {
+                    eprintln!("Failed to load theme file: {}", e);
+                }
+            }
         }
 
         // Update the file dialog
