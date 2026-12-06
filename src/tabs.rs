@@ -224,7 +224,7 @@ impl<'a> MaterialTabs<'a> {
     ///
     /// # Example
     /// ```rust
-/// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
+    /// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
     /// # egui::__run_test_ui(|ui| {
     /// let mut tab_index = 0;
     /// let tabs = MaterialTabs::new(&mut tab_index, TabVariant::Primary);
@@ -255,7 +255,7 @@ impl<'a> MaterialTabs<'a> {
     ///
     /// # Example
     /// ```rust
-/// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
+    /// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
     /// # egui::__run_test_ui(|ui| {
     /// let mut tab_index = 0;
     /// let tabs = MaterialTabs::primary(&mut tab_index);
@@ -274,7 +274,7 @@ impl<'a> MaterialTabs<'a> {
     ///
     /// # Example
     /// ```rust
-/// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
+    /// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
     /// # egui::__run_test_ui(|ui| {
     /// let mut tab_index = 0;
     /// let tabs = MaterialTabs::secondary(&mut tab_index);
@@ -291,7 +291,7 @@ impl<'a> MaterialTabs<'a> {
     ///
     /// # Example
     /// ```rust
-/// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
+    /// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
     /// # egui::__run_test_ui(|ui| {
     /// let mut tab_index = 0;
     /// ui.add(MaterialTabs::primary(&mut tab_index)
@@ -312,7 +312,7 @@ impl<'a> MaterialTabs<'a> {
     ///
     /// # Example
     /// ```rust
-/// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
+    /// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
     /// # egui::__run_test_ui(|ui| {
     /// let mut tab_index = 0;
     /// ui.add(MaterialTabs::primary(&mut tab_index)
@@ -334,7 +334,7 @@ impl<'a> MaterialTabs<'a> {
     ///
     /// # Example
     /// ```rust
-/// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
+    /// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
     /// # egui::__run_test_ui(|ui| {
     /// let mut tab_index = 0;
     /// ui.add(MaterialTabs::primary(&mut tab_index)
@@ -361,7 +361,7 @@ impl<'a> MaterialTabs<'a> {
     ///
     /// # Example
     /// ```rust
-/// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
+    /// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
     /// # egui::__run_test_ui(|ui| {
     /// let mut tab_index = 0;
     /// ui.add(MaterialTabs::primary(&mut tab_index)
@@ -385,7 +385,7 @@ impl<'a> MaterialTabs<'a> {
     ///
     /// # Example
     /// ```rust
-/// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
+    /// # use egui_material3::{MaterialTabs, TabVariant, tabs_primary, tabs_secondary};
     /// # egui::__run_test_ui(|ui| {
     /// let mut tab_index = 0;
     /// ui.add(MaterialTabs::primary(&mut tab_index)
