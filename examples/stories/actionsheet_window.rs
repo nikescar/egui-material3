@@ -137,7 +137,7 @@ impl ActionSheetWindow {
     // animate out.
     fn show_sheets(&mut self, ctx: &egui::Context) {
         let modal = BottomSheet::modal(
-            egui::Id::unique("story_modal_sheet"),
+            egui::Id::new("story_modal_sheet"),
             &mut self.modal_sheet_open,
         )
         .show(ctx, |ui, open| {
@@ -151,7 +151,7 @@ impl ActionSheetWindow {
             ui.add_space(24.0);
         });
         let standard = BottomSheet::standard(
-            egui::Id::unique("story_standard_sheet"),
+            egui::Id::new("story_standard_sheet"),
             &mut self.standard_sheet_open,
         )
         .show(ctx, |ui, _| {
@@ -161,7 +161,7 @@ impl ActionSheetWindow {
             ui.add_space(120.0);
         });
         let modal_side = SideSheet::modal(
-            egui::Id::unique("story_modal_side"),
+            egui::Id::new("story_modal_side"),
             &mut self.modal_side_open,
         )
         .title("Filters")
@@ -172,7 +172,7 @@ impl ActionSheetWindow {
             }
         });
         let standard_side = SideSheet::standard(
-            egui::Id::unique("story_standard_side"),
+            egui::Id::new("story_standard_side"),
             &mut self.standard_side_open,
         )
         .title("Details")
@@ -193,7 +193,7 @@ impl ActionSheetWindow {
     fn show_action_sheets(&mut self, ctx: &egui::Context) {
         // One Group Action Sheet
         if self.one_group_open {
-            action_sheet(egui::Id::unique("one_group"), &mut self.one_group_open)
+            action_sheet(egui::Id::new("one_group"), &mut self.one_group_open)
                 .label("Do something")
                 .bold_button("Button 1", || {
                     println!("Button 1 clicked!");
@@ -209,7 +209,7 @@ impl ActionSheetWindow {
 
         // Two Groups Action Sheet
         if self.two_groups_open {
-            action_sheet(egui::Id::unique("two_groups"), &mut self.two_groups_open)
+            action_sheet(egui::Id::new("two_groups"), &mut self.two_groups_open)
                 .label("Do something")
                 .bold_button("Button 1", || {
                     println!("Button 1 clicked!");
@@ -226,7 +226,7 @@ impl ActionSheetWindow {
 
         // With Labels Action Sheet
         if self.with_labels_open {
-            action_sheet(egui::Id::unique("with_labels"), &mut self.with_labels_open)
+            action_sheet(egui::Id::new("with_labels"), &mut self.with_labels_open)
                 .label("Choose an action")
                 .button("Share", || {
                     println!("Share clicked!");
@@ -249,7 +249,7 @@ impl ActionSheetWindow {
         // Many Actions Action Sheet
         if self.many_actions_open {
             let mut sheet = action_sheet(
-                egui::Id::unique("many_actions"),
+                egui::Id::new("many_actions"),
                 &mut self.many_actions_open,
             )
             .label("Choose an option");
@@ -271,7 +271,7 @@ impl ActionSheetWindow {
 
         // Custom Options Action Sheet
         if self.custom_open {
-            action_sheet(egui::Id::unique("custom"), &mut self.custom_open)
+            action_sheet(egui::Id::new("custom"), &mut self.custom_open)
                 .backdrop(self.backdrop)
                 .backdrop_dismissible(self.backdrop_dismissible)
                 .max_width(self.max_width)

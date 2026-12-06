@@ -179,7 +179,7 @@ impl MenuWindow {
         let mut bold = self.m3_bold;
         // Several radio items share one value: a Cell lets each closure set it.
         let align = std::cell::Cell::new(self.m3_align);
-        menu(egui::Id::unique("m3_format_menu"), &mut self.m3_open)
+        menu(egui::Id::new("m3_format_menu"), &mut self.m3_open)
             .anchor_rect(button.rect)
             .variant(self.m3_variant)
             .segmented(self.m3_segmented)
@@ -223,7 +223,7 @@ impl MenuWindow {
         );
         crate::context_menu(
             &target,
-            crate::MaterialMenu::context(egui::Id::unique("m3_context_menu"))
+            crate::MaterialMenu::context(egui::Id::new("m3_context_menu"))
                 .variant(self.m3_variant)
                 .item(menu_item("Cut").leading_icon("content_cut"))
                 .item(menu_item("Copy").leading_icon("content_copy"))
@@ -272,7 +272,7 @@ impl MenuWindow {
         // ButtonAnchorExample menu
         if self.button_anchor_open {
             let mut builder = menu(
-                egui::Id::unique("button_anchor_menu"),
+                egui::Id::new("button_anchor_menu"),
                 &mut self.button_anchor_open,
             )
             .item(
@@ -307,7 +307,7 @@ impl MenuWindow {
         // IconButtonAnchorExample menu
         if self.icon_anchor_open {
             let mut builder = menu(
-                egui::Id::unique("icon_anchor_menu"),
+                egui::Id::new("icon_anchor_menu"),
                 &mut self.icon_anchor_open,
             )
             .item(menu_item("Menu 1").on_click(|| println!("Menu 1 clicked!")))
@@ -665,7 +665,7 @@ impl MenuWindow {
             let orange_item = self.create_menu_item("Orange", "orange");
 
             let mut menu_builder = menu(
-                egui::Id::unique("standard_menu"),
+                egui::Id::new("standard_menu"),
                 &mut self.standard_menu_open,
             )
             .item(apple_item)
@@ -714,7 +714,7 @@ impl MenuWindow {
             let olive_link = self.create_link_item("Olive", "olive");
             let orange_link = self.create_link_item("Orange", "orange");
 
-            let mut menu_builder = menu(egui::Id::unique("link_menu"), &mut self.link_menu_open)
+            let mut menu_builder = menu(egui::Id::new("link_menu"), &mut self.link_menu_open)
                 .item(apple_link)
                 .item(apricot_link)
                 .item(avocado_link)
@@ -775,7 +775,7 @@ impl MenuWindow {
                 self.menu_corner
             };
 
-            let mut menu_builder = menu(egui::Id::unique("submenu"), &mut self.submenu_open)
+            let mut menu_builder = menu(egui::Id::new("submenu"), &mut self.submenu_open)
                 .item(
                     menu_item("Fruits")
                         .leading_icon("expand_more")
@@ -821,7 +821,7 @@ impl MenuWindow {
         // Context Menu
         if self.context_menu_open {
             let mut builder = menu(
-                egui::Id::unique("context_menu"),
+                egui::Id::new("context_menu"),
                 &mut self.context_menu_open,
             )
             .item(

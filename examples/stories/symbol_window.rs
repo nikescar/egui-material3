@@ -304,7 +304,7 @@ impl SymbolWindow {
         // List with material symbol icons
         ui.label("List:");
         let symbol_list = MaterialList::new()
-            .id(egui::Id::unique("material_symbol_list"))
+            .id(egui::Id::new("material_symbol_list"))
             .item(
                 ListItem::new("Home")
                     .leading_icon("home")

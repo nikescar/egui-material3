@@ -335,7 +335,7 @@ impl SnackbarWindow {
 
         // The snackbar draws in its own foreground layer and writes `false`
         // back to the flag when it times out or is dismissed.
-        egui::Area::new(egui::Id::unique("snackbar_story_overlay"))
+        egui::Area::new(egui::Id::new("snackbar_story_overlay"))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 let basic = configure(snackbar(self.message_text.clone()));

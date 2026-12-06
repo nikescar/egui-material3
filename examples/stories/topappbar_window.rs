@@ -2,7 +2,7 @@
 
 use crate::{
     center_aligned_top_app_bar, large_top_app_bar, medium_top_app_bar, menu, menu_item,
-    top_app_bar, MaterialButton, MaterialTopAppBar,
+    top_app_bar, MaterialButton, MaterialCheckbox, MaterialTopAppBar,
 };
 use eframe::egui::{self, Color32, Rect, Ui, Window};
 use egui_material3::material_symbol::{
@@ -545,7 +545,7 @@ impl TopAppBarWindow {
             .leading_icon("help")
             .on_click(|| println!("Help & Feedback clicked!"));
 
-        let mut menu_builder = menu(egui::Id::unique("topappbar_nav_menu"), &mut self.menu_open)
+        let mut menu_builder = menu(egui::Id::new("topappbar_nav_menu"), &mut self.menu_open)
             .item(home_item)
             .item(profile_item)
             .item(menu_item("").divider_after(true))
