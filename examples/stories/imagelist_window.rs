@@ -325,7 +325,7 @@ impl ImageListWindow {
                 ui.heading("Image List");
                 if ui.add(MaterialButton::filled("Target").small()).clicked() {
                     let _ = webbrowser::open(
-                        "https://github.com/v5tech/bing-wallpaper/raw/refs/heads/main/bing-wallpaper.md",
+                        "https://www.bing.com/images",
                     );
                 }
             });
