@@ -4,15 +4,15 @@ use egui_material3::MaterialDialog;
 
 fn show_dialog(open: &mut bool, close_from_content: bool) {
     let ctx = egui::Context::default();
-    ctx.run_ui(Default::default(), |ui| {
-        MaterialDialog::new(egui::Id::unique("dialog_open_flag"), "Title", open)
+    ctx.run(Default::default(), |ctx| {
+        MaterialDialog::new(egui::Id::new("dialog_open_flag"), "Title", open)
             .content(move |ui, open| {
                 ui.label("Body");
                 if close_from_content {
                     *open = false;
                 }
             })
-            .show(ui.ctx());
+            .show(ctx);
     })
     .textures_delta
     .clear();

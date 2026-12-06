@@ -9,8 +9,8 @@ fn test_multiline_vertical_centering() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new().item(
                 ListItem::new("Backend Development")
                     .overline("Engineering")
@@ -35,8 +35,8 @@ fn test_3line_centering_unchanged() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new().item(
                 ListItem::new("Primary Text")
                     .overline("Overline")
@@ -66,8 +66,8 @@ fn test_2line_with_multiline_secondary() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
                 .item(ListItem::new("Primary Text").secondary_text("Line 1\nLine 2"));
 
@@ -94,8 +94,8 @@ fn test_dense_multiline_centering() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new().item(
                 ListItem::new("Primary")
                     .overline("Overline")
@@ -126,8 +126,8 @@ fn test_no_overline_centering() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
                 .item(ListItem::new("Primary").secondary_text("Line 1\nLine 2\nLine 3"));
 

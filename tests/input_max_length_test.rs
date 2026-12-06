@@ -4,8 +4,8 @@ use egui_material3::MaterialInput;
 
 fn render_with_max_length(text: &mut String, max: usize) {
     let ctx = egui::Context::default();
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             ui.add(MaterialInput::outlined(text).max_length(max));
         });
     })

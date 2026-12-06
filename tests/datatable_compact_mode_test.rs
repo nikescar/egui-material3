@@ -10,11 +10,11 @@ use egui_material3::datatable::{data_table, CompactMode};
 fn test_auto_mode_uses_automatic_detection() {
     let ctx = Context::default();
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             // Wide table with Auto mode should use wide styling (default behavior)
             let table = data_table()
-                .id(Id::unique("auto_wide_test"))
+                .id(Id::new("auto_wide_test"))
                 .compact_mode(CompactMode::Auto)
                 .column("Col1", 180.0, false)
                 .column("Col2", 150.0, false)
@@ -39,11 +39,11 @@ fn test_auto_mode_uses_automatic_detection() {
 fn test_force_narrow_on_wide_table() {
     let ctx = Context::default();
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             // Wide table forced to use narrow styling
             let table = data_table()
-                .id(Id::unique("force_narrow_test"))
+                .id(Id::new("force_narrow_test"))
                 .compact_mode(CompactMode::ForceNarrow)
                 .column("Product", 180.0, false)
                 .column("Category", 150.0, false)
@@ -76,10 +76,10 @@ fn test_force_narrow_on_wide_table() {
 fn test_force_compact_on_wide_table() {
     let ctx = Context::default();
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let table = data_table()
-                .id(Id::unique("force_compact_test"))
+                .id(Id::new("force_compact_test"))
                 .compact_mode(CompactMode::ForceCompact)
                 .column("Item", 150.0, false)
                 .column("Description", 200.0, false)
@@ -108,11 +108,11 @@ fn test_force_compact_on_wide_table() {
 fn test_force_wide_on_narrow_table() {
     let ctx = Context::default();
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             // Narrow table forced to use wide styling
             let table = data_table()
-                .id(Id::unique("force_wide_test"))
+                .id(Id::new("force_wide_test"))
                 .compact_mode(CompactMode::ForceWide)
                 .column("ID", 50.0, true)
                 .column("Name", 80.0, false)
@@ -136,10 +136,10 @@ fn test_compact_mode_persists_across_redraws() {
     let ctx = Context::default();
 
     // First frame: set ForceNarrow
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let table = data_table()
-                .id(Id::unique("persist_compact_mode"))
+                .id(Id::new("persist_compact_mode"))
                 .compact_mode(CompactMode::ForceNarrow)
                 .column("A", 100.0, false)
                 .column("B", 100.0, false)
@@ -153,12 +153,12 @@ fn test_compact_mode_persists_across_redraws() {
     .clear();
 
     // Second frame: redraw same table
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             // Even without specifying compact_mode again, table should render
             // (compact_mode is not persisted in state, it's part of widget definition)
             let table = data_table()
-                .id(Id::unique("persist_compact_mode"))
+                .id(Id::new("persist_compact_mode"))
                 .compact_mode(CompactMode::ForceNarrow)
                 .column("A", 100.0, false)
                 .column("B", 100.0, false)
@@ -177,8 +177,8 @@ fn test_compact_mode_persists_across_redraws() {
 fn test_all_compact_modes_render_without_panic() {
     let ctx = Context::default();
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             // Test all 4 modes on the same table structure
             let modes = [
                 CompactMode::Auto,
@@ -189,7 +189,7 @@ fn test_all_compact_modes_render_without_panic() {
 
             for (i, mode) in modes.iter().enumerate() {
                 let table = data_table()
-                    .id(Id::unique(format!("mode_test_{}", i)))
+                    .id(Id::new(format!("mode_test_{}", i)))
                     .compact_mode(mode.clone())
                     .column("Col1", 100.0, false)
                     .column("Col2", 100.0, false)

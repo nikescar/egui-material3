@@ -10,10 +10,10 @@ fn test_icon_without_label_renders() {
     ctx.set_pixels_per_point(1.0);
 
     // Act & Assert
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
-                .id(egui::Id::unique("test_icon_only"))
+                .id(egui::Id::new("test_icon_only"))
                 .item(ListItem::new("Test Item").leading_icon("folder"));
 
             let response = ui.add(list);
@@ -31,10 +31,10 @@ fn test_label_without_icon_ignored() {
     ctx.set_pixels_per_point(1.0);
 
     // Act & Assert
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
-                .id(egui::Id::unique("test_label_only"))
+                .id(egui::Id::new("test_label_only"))
                 .item(ListItem::new("Test Item").leading_icon_label("Label"));
 
             let response = ui.add(list);
@@ -53,10 +53,10 @@ fn test_icon_with_label_renders_both() {
     ctx.set_pixels_per_point(1.0);
 
     // Act & Assert
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
-                .id(egui::Id::unique("test_icon_and_label"))
+                .id(egui::Id::new("test_icon_and_label"))
                 .item(
                     ListItem::new("Test Item")
                         .leading_icon("folder")
@@ -88,10 +88,10 @@ fn test_multiple_items_with_labels() {
     ctx.set_pixels_per_point(1.0);
 
     // Act & Assert
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
-                .id(egui::Id::unique("test_multiple_labels"))
+                .id(egui::Id::new("test_multiple_labels"))
                 .item(
                     ListItem::new("Item 1")
                         .leading_icon("folder")

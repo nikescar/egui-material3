@@ -9,9 +9,9 @@ fn test_item_click_toggles_drawer_when_drawer_present() {
     ctx.set_pixels_per_point(1.0);
 
     // First frame: drawer closed
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
-            let list_id = egui::Id::unique("test_list_toggle");
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let list_id = egui::Id::new("test_list_toggle");
 
             let list = MaterialList::new().id(list_id).allow_drawer(true).item(
                 ListItem::new("Test Item").drawer(|ui| {
@@ -45,9 +45,9 @@ fn test_item_click_closes_open_drawer() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
-            let list_id = egui::Id::unique("test_list_close");
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let list_id = egui::Id::new("test_list_close");
 
             // Pre-set drawer to open state
             let mut state = ui
@@ -87,9 +87,9 @@ fn test_chevron_still_works() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
-            let list_id = egui::Id::unique("test_chevron");
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let list_id = egui::Id::new("test_chevron");
 
             let list = MaterialList::new().id(list_id).allow_drawer(true).item(
                 ListItem::new("Test Item").drawer(|ui| {
@@ -110,8 +110,8 @@ fn test_item_without_drawer_uses_action_callback() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
                 .allow_drawer(true)
                 .item(ListItem::new("Test Item"));
@@ -129,9 +129,9 @@ fn test_action_callback_ignored_when_drawer_present() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
-            let list_id = egui::Id::unique("test_priority");
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let list_id = egui::Id::new("test_priority");
 
             let list = MaterialList::new().id(list_id).allow_drawer(true).item(
                 ListItem::new("Test Item").drawer(|ui| {
@@ -159,9 +159,9 @@ fn test_disabled_item_no_toggle() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
-            let list_id = egui::Id::unique("test_disabled");
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let list_id = egui::Id::new("test_disabled");
 
             let list = MaterialList::new().id(list_id).allow_drawer(true).item(
                 ListItem::new("Disabled Item").enabled(false).drawer(|ui| {

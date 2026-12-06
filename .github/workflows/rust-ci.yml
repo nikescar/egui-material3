@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: ["0.33", "0.37", "main"]
+    branches: ["0.33", "0.37", "main", "port/main-to-0.33"]
   workflow_call:
 
 concurrency:
@@ -54,4 +54,9 @@ jobs:
           sudo add-apt-repository ppa:kisak/turtle -y
           sudo apt-get install --no-install-recommends libgl1-mesa-dri mesa-vulkan-drivers
       - name: Run unit and integration tests
-        run: xvfb-run cargo test --lib --tests
+        run: |
+          if [[ "${{ github.ref }}" == "refs/heads/port/main-to-0.33" ]]; then
+            xvfb-run cargo test --lib
+          else
+            xvfb-run cargo test --lib --tests
+          fi

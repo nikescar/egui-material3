@@ -467,7 +467,7 @@ fn modal_drawer_scrim_is_32_percent_and_blocks_clicks() {
     let mut open = true;
     let mut page_clicks = 0;
     let mut app = |ui: &mut egui::Ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let size = ui.available_size();
             if ui.add_sized(size, egui::Button::new("page")).clicked() {
                 page_clicks += 1;

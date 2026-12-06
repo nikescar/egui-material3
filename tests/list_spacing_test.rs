@@ -16,16 +16,16 @@ fn test_multiline_item_height_applied() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             // Single-line item
             let single = MaterialList::new()
-                .id(egui::Id::unique("single"))
+                .id(egui::Id::new("single"))
                 .item(ListItem::new("Primary").secondary_text("One line"));
 
             // Multi-line item (should be taller)
             let multi = MaterialList::new()
-                .id(egui::Id::unique("multi"))
+                .id(egui::Id::new("multi"))
                 .item(ListItem::new("Primary").secondary_text("Line 1\nLine 2\nLine 3"));
 
             let single_response = ui.add(single);
@@ -48,8 +48,8 @@ fn test_five_line_item_spacing() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new().item(
                 ListItem::new("Backend Development")
                     .overline("Engineering")
@@ -80,8 +80,8 @@ fn test_no_accumulated_bottom_spacing() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
                 .item(ListItem::new("Item 1").secondary_text("Line A\nLine B"))
                 .item(ListItem::new("Item 2").secondary_text("Line C\nLine D"))
@@ -115,8 +115,8 @@ fn test_dividers_with_multiline() {
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(1.0);
 
-    ctx.run_ui(Default::default(), |ui| {
-        egui::CentralPanel::default().show(ui, |ui| {
+    ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
                 .dividers(true)
                 .item(ListItem::new("Item 1").secondary_text("Line A\nLine B"))

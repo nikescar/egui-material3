@@ -219,7 +219,7 @@ fn scrim_is_the_scrim_role_at_32_percent() -> TestResult {
     let open = Cell::new(true);
     let mut app = |ui: &mut egui::Ui| {
         let mut o = open.get();
-        MaterialDialog::new(egui::Id::unique("scrim"), "Title", &mut o).show(ui.ctx());
+        MaterialDialog::new(egui::Id::new("scrim"), "Title", &mut o).show(ui.ctx());
         open.set(o);
     };
     let shapes = driver.settle(1.0, &mut app);
@@ -240,7 +240,7 @@ fn scrim_pixel_darkens_white_by_32_percent() -> TestResult {
         ui.painter()
             .rect_filled(ui.ctx().content_rect(), 0.0, Color32::WHITE);
         let mut open = true;
-        MaterialDialog::new(egui::Id::unique("pixel"), "Title", &mut open).show(ui.ctx());
+        MaterialDialog::new(egui::Id::new("pixel"), "Title", &mut open).show(ui.ctx());
     });
     harness.run();
     let _renderer = one_renderer_at_a_time();
@@ -275,7 +275,7 @@ fn dialog_frame(
     let mut app = |ui: &mut egui::Ui| {
         let mut open = true;
         configure(MaterialDialog::new(
-            egui::Id::unique("geometry"),
+            egui::Id::new("geometry"),
             "Title",
             &mut open,
         ))
@@ -295,7 +295,7 @@ fn dialog_container_follows_the_dialog_tokens() -> TestResult {
     let mut driver = Driver::new(SIZE);
     let mut app = |ui: &mut egui::Ui| {
         let mut open = true;
-        MaterialDialog::new(egui::Id::unique("tokens"), "Title", &mut open)
+        MaterialDialog::new(egui::Id::new("tokens"), "Title", &mut open)
             .icon("delete")
             .text_action("OK", || {})
             .show(ui.ctx());
@@ -363,7 +363,7 @@ fn dialog_enters_and_leaves_with_motion() -> TestResult {
     let open = Cell::new(true);
     let mut app = |ui: &mut egui::Ui| {
         let mut o = open.get();
-        MaterialDialog::new(egui::Id::unique("motion"), "Title", &mut o).show(ui.ctx());
+        MaterialDialog::new(egui::Id::new("motion"), "Title", &mut o).show(ui.ctx());
         open.set(o);
     };
     driver.frame(0.0, vec![], &mut app);
@@ -408,13 +408,13 @@ fn escape_closes_only_the_top_dialog() -> TestResult {
     let upper_reason = Cell::new(None);
     let mut app = |ui: &mut egui::Ui| {
         let mut o = lower.get();
-        let r = MaterialDialog::new(egui::Id::unique("lower"), "Lower", &mut o).show(ui.ctx());
+        let r = MaterialDialog::new(egui::Id::new("lower"), "Lower", &mut o).show(ui.ctx());
         lower.set(o);
         if r.close_reason.is_some() {
             lower_reason.set(r.close_reason);
         }
         let mut o = upper.get();
-        let r = MaterialDialog::new(egui::Id::unique("upper"), "Upper", &mut o).show(ui.ctx());
+        let r = MaterialDialog::new(egui::Id::new("upper"), "Upper", &mut o).show(ui.ctx());
         upper.set(o);
         if r.close_reason.is_some() {
             upper_reason.set(r.close_reason);
@@ -452,7 +452,7 @@ fn scrim_click_closes_unless_disabled() -> TestResult {
         let reason = Cell::new(None);
         let mut app = |ui: &mut egui::Ui| {
             let mut o = open.get();
-            let r = MaterialDialog::new(egui::Id::unique("scrim_click"), "Title", &mut o)
+            let r = MaterialDialog::new(egui::Id::new("scrim_click"), "Title", &mut o)
                 .dismiss_on_scrim(dismissible)
                 .show(ui.ctx());
             open.set(o);
@@ -481,7 +481,7 @@ fn an_action_closes_with_its_index_and_runs() -> TestResult {
     let confirmed = Cell::new(false);
     let mut harness = support::harness_for(theme(), SIZE, |ui| {
         let mut o = open.get();
-        let r = MaterialDialog::new(egui::Id::unique("actions"), "Delete file?", &mut o)
+        let r = MaterialDialog::new(egui::Id::new("actions"), "Delete file?", &mut o)
             .content(|ui, _| {
                 ui.label("It cannot be restored.");
                 42
@@ -521,7 +521,7 @@ fn the_close_button_closes() -> TestResult {
     let reason = Cell::new(None);
     let mut harness = support::harness_for(theme(), SIZE, |ui| {
         let mut o = open.get();
-        let r = MaterialDialog::new(egui::Id::unique("close"), "Settings", &mut o)
+        let r = MaterialDialog::new(egui::Id::new("close"), "Settings", &mut o)
             .close_button(true)
             .show(ui.ctx());
         open.set(o);
@@ -547,7 +547,7 @@ fn content_can_close_with_a_reason() -> TestResult {
     let reason = Cell::new(None);
     let mut app = |ui: &mut egui::Ui| {
         let mut o = open.get();
-        let r = MaterialDialog::new(egui::Id::unique("content_close"), "Title", &mut o)
+        let r = MaterialDialog::new(egui::Id::new("content_close"), "Title", &mut o)
             .content(|_, open| {
                 if close_now.get() {
                     *open = false;
@@ -576,7 +576,7 @@ fn the_dialog_is_a_labelled_dialog_node() -> TestResult {
     for (name, theme) in support::themes() {
         let harness = support::harness_for(theme, SIZE, |ui| {
             let mut open = true;
-            MaterialDialog::new(egui::Id::unique("a11y"), "Discard draft?", &mut open)
+            MaterialDialog::new(egui::Id::new("a11y"), "Discard draft?", &mut open)
                 .show(ui.ctx());
         });
         let dialogs: Vec<String> = harness
@@ -601,7 +601,7 @@ fn tab_stays_inside_the_dialog_and_focus_returns() -> TestResult {
             behind.request_focus();
         }
         let mut o = open.get();
-        MaterialDialog::new(egui::Id::unique("trap"), "Trap", &mut o)
+        MaterialDialog::new(egui::Id::new("trap"), "Trap", &mut o)
             .content(|ui, _| {
                 let _one = ui.button("One");
                 let _two = ui.button("Two");
@@ -663,7 +663,7 @@ fn full_screen_dialog_covers_the_window() -> TestResult {
     let open = Cell::new(true);
     let mut app = |ui: &mut egui::Ui| {
         let mut o = open.get();
-        FullScreenDialog::new(egui::Id::unique("full"), "New event", &mut o)
+        FullScreenDialog::new(egui::Id::new("full"), "New event", &mut o)
             .action("Save")
             .show(ui.ctx(), |ui, _| {
                 ui.label("Details");
@@ -695,7 +695,7 @@ fn full_screen_dialog_action_and_close() -> TestResult {
         let reason = Cell::new(None);
         let mut harness = support::harness_for(theme(), SIZE, |ui| {
             let mut o = open.get();
-            let r = FullScreenDialog::new(egui::Id::unique("full_actions"), "New event", &mut o)
+            let r = FullScreenDialog::new(egui::Id::new("full_actions"), "New event", &mut o)
                 .action("Save")
                 .show(ui.ctx(), |ui, _| {
                     ui.label("Details");
@@ -747,7 +747,7 @@ impl SheetFixture {
     fn show(&self, ui: &mut egui::Ui, kind: BottomSheetKind) {
         let mut o = self.open.get();
         let r =
-            BottomSheet::new(egui::Id::unique("sheet"), &mut o, kind).show(ui.ctx(), |ui, _| {
+            BottomSheet::new(egui::Id::new("sheet"), &mut o, kind).show(ui.ctx(), |ui, _| {
                 ui.label("Sheet body");
                 ui.add_space(240.0);
             });
@@ -905,7 +905,7 @@ fn escape_closes_a_dialog_over_a_sheet_first() -> TestResult {
     let mut app = |ui: &mut egui::Ui| {
         sheet.show(ui, BottomSheetKind::Modal);
         let mut o = dialog_open.get();
-        MaterialDialog::new(egui::Id::unique("over_sheet"), "Confirm", &mut o).show(ui.ctx());
+        MaterialDialog::new(egui::Id::new("over_sheet"), "Confirm", &mut o).show(ui.ctx());
         dialog_open.set(o);
     };
     driver.settle(1.0, &mut app);
@@ -939,7 +939,7 @@ fn a_scrim_click_dismisses_a_modal_sheet() -> TestResult {
 fn the_drag_handle_is_a_labelled_button() -> TestResult {
     let harness = support::harness_for(theme(), SIZE, |ui| {
         let mut open = true;
-        BottomSheet::modal(egui::Id::unique("a11y_sheet"), &mut open).show(ui.ctx(), |ui, _| {
+        BottomSheet::modal(egui::Id::new("a11y_sheet"), &mut open).show(ui.ctx(), |ui, _| {
             ui.label("Body");
         });
     });
@@ -975,7 +975,7 @@ fn a_modal_side_sheet_docks_to_the_end_edge() -> TestResult {
         let reason = Cell::new(None);
         let mut app = |ui: &mut egui::Ui| {
             let mut o = open.get();
-            let r = SideSheet::modal(egui::Id::unique("side"), &mut o)
+            let r = SideSheet::modal(egui::Id::new("side"), &mut o)
                 .title("Filters")
                 .show(ui.ctx(), |ui, _| {
                     ui.label("Body");
@@ -1021,7 +1021,7 @@ fn a_standard_side_sheet_has_no_scrim() -> TestResult {
     let mut driver = Driver::new(SIZE);
     let mut app = |ui: &mut egui::Ui| {
         let mut open = true;
-        SideSheet::standard(egui::Id::unique("side_standard"), &mut open).show(
+        SideSheet::standard(egui::Id::new("side_standard"), &mut open).show(
             ui.ctx(),
             |ui, _| {
                 ui.label("Body");
@@ -1046,7 +1046,7 @@ fn an_action_sheet_button_runs_and_closes() -> TestResult {
     let archived = Cell::new(false);
     let mut harness = support::harness_for(theme(), SIZE, |ui| {
         let mut o = open.get();
-        let _response = MaterialActionSheet::new(egui::Id::unique("actions_sheet"), &mut o)
+        let _response = MaterialActionSheet::new(egui::Id::new("actions_sheet"), &mut o)
             .button("Archive", || archived.set(true))
             .button("Cancel", || {})
             .show(ui.ctx());

@@ -37,7 +37,7 @@ fn width_is_content_sized_within_112_and_280() -> TestResult {
     let open = Cell::new(true);
     let narrow = support::harness_for(MaterialTheme::baseline(false), harness_size(), |ui| {
         let mut o = open.get();
-        MaterialMenu::new(egui::Id::unique("narrow"), &mut o)
+        MaterialMenu::new(egui::Id::new("narrow"), &mut o)
             .anchor_rect(ANCHOR)
             .item(menu_item("A"))
             .show(ui.ctx());
@@ -48,7 +48,7 @@ fn width_is_content_sized_within_112_and_280() -> TestResult {
 
     let wide = support::harness_for(MaterialTheme::baseline(false), harness_size(), |ui| {
         let mut o = true;
-        MaterialMenu::new(egui::Id::unique("wide"), &mut o)
+        MaterialMenu::new(egui::Id::new("wide"), &mut o)
             .anchor_rect(ANCHOR)
             .item(menu_item(
                 "An extremely long menu item label that cannot possibly fit in 280 dp",
@@ -60,7 +60,7 @@ fn width_is_content_sized_within_112_and_280() -> TestResult {
 
     let medium = support::harness_for(MaterialTheme::baseline(false), harness_size(), |ui| {
         let mut o = true;
-        MaterialMenu::new(egui::Id::unique("medium"), &mut o)
+        MaterialMenu::new(egui::Id::new("medium"), &mut o)
             .anchor_rect(ANCHOR)
             .item(
                 menu_item("Select all")
@@ -86,7 +86,7 @@ fn item_height_is_48_baseline_and_44_expressive() -> TestResult {
     ] {
         let harness = support::harness_for(MaterialTheme::baseline(false), harness_size(), |ui| {
             let mut o = true;
-            MaterialMenu::new(egui::Id::unique("heights"), &mut o)
+            MaterialMenu::new(egui::Id::new("heights"), &mut o)
                 .anchor_rect(ANCHOR)
                 .variant(variant)
                 .item(menu_item("Cut"))
@@ -110,7 +110,7 @@ fn arrows_move_the_highlight_and_enter_activates() -> TestResult {
     let picked = RefCell::new(Vec::new());
     let mut harness = support::harness_for(MaterialTheme::baseline(false), harness_size(), |ui| {
         let mut o = open.get();
-        MaterialMenu::new(egui::Id::unique("keys"), &mut o)
+        MaterialMenu::new(egui::Id::new("keys"), &mut o)
             .anchor_rect(ANCHOR)
             .item(menu_item("Cut").on_click(|| picked.borrow_mut().push("Cut")))
             .item(
@@ -149,7 +149,7 @@ fn arrows_move_the_highlight_and_enter_activates() -> TestResult {
 fn typeahead_jumps_to_the_matching_item() -> TestResult {
     let mut harness = support::harness_for(MaterialTheme::baseline(false), harness_size(), |ui| {
         let mut o = true;
-        MaterialMenu::new(egui::Id::unique("typeahead"), &mut o)
+        MaterialMenu::new(egui::Id::new("typeahead"), &mut o)
             .anchor_rect(ANCHOR)
             .item(menu_item("Apple"))
             .item(menu_item("Banana"))
@@ -170,7 +170,7 @@ fn right_arrow_opens_a_submenu_and_left_closes_it() -> TestResult {
     let shared = Cell::new(false);
     let mut harness = support::harness_for(MaterialTheme::baseline(false), harness_size(), |ui| {
         let mut o = true;
-        MaterialMenu::new(egui::Id::unique("cascade"), &mut o)
+        MaterialMenu::new(egui::Id::new("cascade"), &mut o)
             .anchor_rect(ANCHOR)
             .default_focus(FocusState::FirstItem)
             .item(menu_item("Share").submenu([
@@ -221,7 +221,7 @@ fn check_and_radio_items_report_their_state() -> TestResult {
         let mut harness = support::harness_for(theme, harness_size(), |ui| {
             let mut o = true;
             let mut b = bold.get();
-            MaterialMenu::new(egui::Id::unique("format"), &mut o)
+            MaterialMenu::new(egui::Id::new("format"), &mut o)
                 .anchor_rect(ANCHOR)
                 .item(menu_item("Bold").toggles(&mut b).keep_open(true))
                 .group("Align")
@@ -261,7 +261,7 @@ fn disabled_items_report_disabled_and_do_not_click() -> TestResult {
     let clicked = Cell::new(false);
     let harness = support::harness_for(MaterialTheme::baseline(false), harness_size(), |ui| {
         let mut o = true;
-        MaterialMenu::new(egui::Id::unique("disabled"), &mut o)
+        MaterialMenu::new(egui::Id::new("disabled"), &mut o)
             .anchor_rect(ANCHOR)
             .item(
                 menu_item("Undo")
@@ -285,7 +285,7 @@ fn escape_and_outside_clicks_close() -> TestResult {
     let open = Cell::new(true);
     let mut harness = support::harness_for(MaterialTheme::baseline(false), harness_size(), |ui| {
         let mut o = open.get();
-        MaterialMenu::new(egui::Id::unique("closing"), &mut o)
+        MaterialMenu::new(egui::Id::new("closing"), &mut o)
             .anchor_rect(ANCHOR)
             .item(menu_item("One"))
             .show(ui.ctx());
@@ -323,7 +323,7 @@ fn context_menu_opens_at_the_pointer() -> TestResult {
         let response = ui.add(egui::Button::new("Target"));
         context_menu(
             &response,
-            MaterialMenu::context(egui::Id::unique("target_menu")).item(menu_item("Inspect")),
+            MaterialMenu::context(egui::Id::new("target_menu")).item(menu_item("Inspect")),
         );
     });
     assert!(
@@ -400,7 +400,7 @@ fn menu_snapshots() -> TestResult {
                 let mut harness =
                     support::harness_for(theme.clone(), Vec2::new(340.0, 380.0), |ui| {
                         let mut o = true;
-                        MaterialMenu::new(egui::Id::unique("snapshot"), &mut o)
+                        MaterialMenu::new(egui::Id::new("snapshot"), &mut o)
                             .anchor_rect(Rect::from_min_size(Pos2::new(16.0, 0.0), Vec2::ZERO))
                             .variant(variant)
                             .segmented(segmented)

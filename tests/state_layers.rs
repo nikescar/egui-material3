@@ -16,8 +16,10 @@ fn filled_rects(ctx: &egui::Context, pointer: Option<Pos2>) -> Vec<Color32> {
     if let Some(pos) = pointer {
         input.events.push(egui::Event::PointerMoved(pos));
     }
-    let mut output = ctx.run_ui(input, |ui| {
-        ui.add(MaterialButton::text("Text button"));
+    let mut output = ctx.run(input, |ctx| {
+        egui::Area::new(egui::Id::new("test")).show(ctx, |ui| {
+            ui.add(MaterialButton::text("Text button"));
+        });
     });
     output.textures_delta.clear();
     output

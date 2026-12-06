@@ -183,7 +183,7 @@ fn install_maps_the_type_scale_into_text_styles() {
         egui::vec2(10.0, 10.0),
         |_| {},
     );
-    let styles = harness.ctx.global_style().text_styles.clone();
+    let styles = harness.ctx.style().text_styles.clone();
     let medium = FontFamily::Name("plain-500".into());
     let regular = FontFamily::Name("plain-400".into());
     let expect = [

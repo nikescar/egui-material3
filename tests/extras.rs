@@ -107,7 +107,7 @@ fn test_data_table_header_and_stripes_use_surface_containers() -> TestResult {
     let shapes = paint(theme, |ui| {
         ui.add(
             data_table()
-                .id(egui::Id::unique("extras_table"))
+                .id(egui::Id::new("extras_table"))
                 .column("Name", 120.0, false)
                 .row(|r| r.cell("one"))
                 .row(|r| r.cell("two"))
@@ -196,7 +196,7 @@ fn test_image_list_placeholder_and_failed_mark_use_theme() -> TestResult {
     let started = std::time::Instant::now();
     let mut shapes = Vec::new();
     while started.elapsed() < std::time::Duration::from_secs(10) {
-        let mut output = ctx.run_ui(Default::default(), |ui| {
+        let mut output = ctx.run(Default::default(), |ctx| {
             ui.add(image_list().item("Missing", "no/such/file.png"));
         });
         output.textures_delta.clear();
@@ -296,7 +296,7 @@ fn test_extras_snapshots() -> TestResult {
         let mut harness = support::harness_for(theme, egui::vec2(480.0, 520.0), |ui| {
             ui.add(
                 data_table()
-                    .id(egui::Id::unique("extras_snapshot_table"))
+                    .id(egui::Id::new("extras_snapshot_table"))
                     .column("Name", 160.0, false)
                     .column("Count", 100.0, true)
                     .row(|r| r.cell("Alpha").cell("1"))
