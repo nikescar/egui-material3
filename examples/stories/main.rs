@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 // Import window modules - reorganized from src/ to examples/stories/ directory structure
+mod bing_wallpaper;
 mod actionsheet_window;
 mod badge_window;
 mod breadcrumbs_window;
