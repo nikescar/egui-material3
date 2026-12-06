@@ -2,7 +2,7 @@
 
 use crate::{dialog, MaterialButton};
 use eframe::egui::{self, Window};
-use egui_material3::{ListItem, MaterialList, VisualDensity};
+use egui_material3::{ListItem, ListTileTitleAlignment, MaterialList, VisualDensity};
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone)]
@@ -1113,6 +1113,7 @@ impl ListWindow {
             let list_item = ListItem::new(&item.title)
                 .secondary_text(&item.description)
                 .leading_icon("article".to_string())
+                .title_alignment(ListTileTitleAlignment::Center)
                 .trailing_widget(move |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
@@ -1306,6 +1307,7 @@ impl ListWindow {
                 .secondary_text(&item.description)
                 .leading_icon("folder".to_string())
                 .leading_icon_label(&item.department)
+                .title_alignment(ListTileTitleAlignment::Center)
                 .drawer(move |ui| {
                     ui.label("Department Details:");
                     ui.label(format!("• Team Size: {} members", team_size));
