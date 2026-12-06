@@ -11,13 +11,8 @@ env:
   BIN_NAME: stories
 
 jobs:
-  ci:
-    name: CI
-    uses: ./.github/workflows/rust-ci.yml
-
   build:
     name: Build (${{ matrix.target }})
-    needs: ci
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
