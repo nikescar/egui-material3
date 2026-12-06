@@ -537,18 +537,17 @@ impl ChatWindow {
 
             // Right: action buttons + reference link
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // Hamburger menu (noop)
-                let _ = ui.small_button("≡");
+                let hamburger = ui.small_button("≡");
+                self.hamburger_anchor = Some(hamburger.rect);
+                if hamburger.clicked() {
+                    self.hamburger_open = !self.hamburger_open;
+                }
 
-                // Snooze (noop)
                 let _ = ui.small_button("⏰");
-
-                // Phone (noop)
                 let _ = ui.small_button("📞");
 
                 ui.add_space(8.0);
 
-                // Reference link
                 if ui
                     .add(MaterialButton::filled("Reference").small())
                     .clicked()
