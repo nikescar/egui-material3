@@ -1264,6 +1264,22 @@ mod tests {
     }
 
     #[test]
+    fn distinct_id_salts_produce_distinct_ids() {
+        let ctx = egui::Context::default();
+        let mut id_a = egui::Id::NULL;
+        let mut id_b = egui::Id::NULL;
+        ctx.run_ui(egui::RawInput::default(), |ui| {
+            let a = MaterialSnackbar::new("same message").id_salt("salt_a");
+            let b = MaterialSnackbar::new("same message").id_salt("salt_b");
+            id_a = a.state_id(ui);
+            id_b = b.state_id(ui);
+        })
+        .textures_delta
+        .clear();
+        assert_ne!(id_a, id_b, "different id_salt must yield different state ids");
+    }
+
+    #[test]
     fn durations_follow_compose() {
         assert_eq!(
             SnackbarDuration::Short.timeout(),
