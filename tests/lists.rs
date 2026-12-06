@@ -155,6 +155,7 @@ fn container_is_surface_and_selection_is_secondary_container() -> TestResult {
             | PaintShape::Mesh(_)
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
+            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => None,
         })
         .collect();
