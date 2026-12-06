@@ -278,6 +278,7 @@ impl<'a> MaterialDataTable<'a> {
                     text: column.title.clone(),
                     sections: vec![egui::text::LayoutSection {
                         leading_space: 0.0,
+                        wrap_indent: 0.0,
                         byte_range: egui::text::ByteIndex(0)
                             ..egui::text::ByteIndex(column.title.len()),
                         format: egui::TextFormat {
@@ -346,6 +347,7 @@ impl<'a> MaterialDataTable<'a> {
                                         text: cell_text.text().to_string(),
                                         sections: vec![egui::text::LayoutSection {
                                             leading_space: 0.0,
+                        wrap_indent: 0.0,
                                             byte_range: egui::text::ByteIndex(0)
                                                 ..egui::text::ByteIndex(cell_text.text().len()),
                                             format: egui::TextFormat {
@@ -571,6 +573,7 @@ impl<'a> MaterialDataTable<'a> {
                     text: column.title.clone(),
                     sections: vec![egui::text::LayoutSection {
                         leading_space: 0.0,
+                        wrap_indent: 0.0,
                         byte_range: egui::text::ByteIndex(0)
                             ..egui::text::ByteIndex(column.title.len()),
                         format: egui::TextFormat {
@@ -1074,6 +1077,7 @@ impl<'a> MaterialDataTable<'a> {
                                         text: cell_text.text().to_string(),
                                         sections: vec![egui::text::LayoutSection {
                                             leading_space: 0.0,
+                        wrap_indent: 0.0,
                                             byte_range: egui::text::ByteIndex(0)
                                                 ..egui::text::ByteIndex(cell_text.text().len()),
                                             format: egui::TextFormat {
