@@ -145,18 +145,15 @@ jobs:
           pip install requests
           python .github/scripts/virustotal_scan.py "$VT_API_KEY" distbin/*
 
+      - name: Install git-cliff
+        run: cargo install git-cliff --locked
+
       - name: Build changelog
         id: changelog
         run: |
-          prev=$(git tag --sort=-version:refname | grep -E '^v[0-9]' | sed -n '2p')
-          if [ -z "$prev" ]; then
-            log=$(git log --pretty=format:"- %s")
-          else
-            log=$(git log --pretty=format:"- %s" "${prev}..HEAD")
-          fi
           {
             echo "CHANGELOG<<EOF"
-            echo "$log"
+            git cliff --tag "$GITHUB_REF_NAME" --unreleased --strip all
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
