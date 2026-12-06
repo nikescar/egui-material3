@@ -1193,7 +1193,7 @@ impl SnackbarHost {
 
         self.with_state(ctx, |s| {
             // Keep anything queued while this frame ran.
-            state.queue.extend(s.queue.drain(..));
+            state.queue.append(&mut s.queue);
             state.next_id = state.next_id.max(s.next_id);
             state.dismiss_requested |= s.dismiss_requested;
             *s = state;

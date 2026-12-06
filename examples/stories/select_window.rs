@@ -1,4 +1,5 @@
 #![doc(hidden)]
+#![allow(dead_code)]
 
 use crate::{select, MaterialButton, SelectVariant};
 use eframe::egui::{self, Window};

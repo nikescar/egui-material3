@@ -1,6 +1,6 @@
 #![doc(hidden)]
 
-use crate::{layout_grid, GridTile, GridTileBar, MaterialButton, MaterialCard2, MaterialCheckbox};
+use crate::{layout_grid, GridTile, GridTileBar, MaterialButton, MaterialCard2};
 use eframe::egui::{self, Color32, Ui, Window};
 
 #[doc(hidden)]

@@ -242,9 +242,9 @@ pub mod button;
 pub mod button_group;
 pub mod card2;
 pub mod carousel;
-pub mod color;
 pub mod checkbox;
 pub mod chips;
+pub mod color;
 pub mod dashcounter;
 pub mod datatable;
 pub mod date_picker;
@@ -280,8 +280,8 @@ pub mod scrim;
 pub mod search;
 pub mod segmented_button;
 pub mod select;
-pub mod side_sheet;
 pub mod shapes;
+pub mod side_sheet;
 pub mod slider;
 pub mod snackbar;
 pub mod split_button;
@@ -291,8 +291,8 @@ pub mod svg_emoji;
 pub mod switch;
 pub mod tabs;
 pub mod theme;
-pub mod timeline;
 pub mod time_picker;
+pub mod timeline;
 pub mod tokens;
 pub mod toolbar;
 pub mod tooltip;
@@ -302,9 +302,12 @@ pub mod treeview;
 // MVVM support module
 pub mod mvvm;
 
+#[allow(deprecated)]
+pub use badge::BadgeSize;
+
 pub use {
     actionsheet::{action_sheet, ActionButton, ActionGroup, MaterialActionSheet},
-    badge::{badge, badge_dot, BadgeColor, BadgePosition, BadgeSize, MaterialBadge},
+    badge::{badge, badge_dot, BadgeColor, BadgePosition, MaterialBadge},
     bottom_app_bar::{bottom_app_bar, MaterialBottomAppBar, BOTTOM_APP_BAR_HEIGHT},
     bottom_sheet::{BottomSheet, BottomSheetKind, BottomSheetResponse, SheetCloseReason},
     breadcrumbs::{breadcrumbs, MaterialBreadcrumbs},
@@ -317,8 +320,8 @@ pub use {
     },
     checkbox::{checkbox, MaterialCheckbox},
     chips::{
-        assist_chip, chip_set, filter_chip, input_chip, suggestion_chip, ChipResponse,
-        ChipVariant, MaterialChip,
+        assist_chip, chip_set, filter_chip, input_chip, suggestion_chip, ChipResponse, ChipVariant,
+        MaterialChip,
     },
     dashcounter::{dashcounter, CounterCard, MaterialDashCounter},
     datatable::{
@@ -356,8 +359,8 @@ pub use {
     input::{InputVariant, MaterialInput},
     layoutgrid::{debug_layout_grid, layout_grid, GridTile, GridTileBar, MaterialLayoutGrid},
     list::{
-        list, list_item, ListItem, ListLeading, ListTileStyle, ListTileTitleAlignment, MaterialList,
-        MaterialListState, VisualDensity,
+        list, list_item, ListItem, ListLeading, ListTileStyle, ListTileTitleAlignment,
+        MaterialList, MaterialListState, VisualDensity,
     },
     loading_indicator::LoadingIndicator,
     material_theme::MaterialTheme,

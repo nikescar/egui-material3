@@ -1,7 +1,8 @@
 #![doc(hidden)]
+#![allow(dead_code)]
 
 use crate::theme::get_global_color;
-use crate::{DrawerItem, MaterialButton, MaterialCheckbox};
+use crate::{DrawerItem, MaterialButton};
 use eframe::egui::{self, Ui, Window};
 
 #[doc(hidden)]

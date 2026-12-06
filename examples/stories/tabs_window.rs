@@ -1,4 +1,5 @@
 #![doc(hidden)]
+#![allow(dead_code)]
 
 use crate::{get_global_color, tabs_primary, tabs_secondary, MaterialButton};
 use eframe::egui::{self, Window};

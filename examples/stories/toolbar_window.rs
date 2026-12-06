@@ -1,4 +1,5 @@
 #![doc(hidden)]
+#![allow(dead_code)]
 
 use crate::{icon_button_filled, icon_button_standard, toolbar, MaterialButton};
 use eframe::egui::{self, Ui, Window};

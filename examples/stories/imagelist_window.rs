@@ -1,6 +1,6 @@
 #![doc(hidden)]
 
-use crate::{image_list, masonry_image_list, woven_image_list, MaterialButton, MaterialCheckbox};
+use crate::{image_list, masonry_image_list, woven_image_list, MaterialButton};
 use eframe::egui::{self, Ui, Window};
 
 #[doc(hidden)]

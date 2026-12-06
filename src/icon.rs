@@ -16,17 +16,20 @@
 //! mirrored (`"drive_file_move_rtl"`): Material Icons had such glyphs and
 //! Material Symbols dropped them.
 
-use std::hash::{Hash, Hasher};
 use std::sync::Arc;
+
+#[cfg(feature = "svg")]
+use std::hash::{Hash, Hasher};
 
 use egui::epaint::text::VariationCoords;
 use egui::epaint::{Mesh, Vertex};
 use egui::load::SizedTexture;
 use egui::text::LayoutJob;
 use egui::{
-    self, Color32, ColorImage, FontId, Painter, Pos2, Rect, Response, Sense, TextFormat,
-    TextureHandle, TextureOptions, Ui, Vec2, Widget,
+    self, Color32, FontId, Painter, Pos2, Rect, Response, Sense, TextFormat, Ui, Vec2, Widget,
 };
+#[cfg(feature = "svg")]
+use egui::{ColorImage, TextureHandle, TextureOptions};
 
 use crate::fonts::{resolve_symbol_family, SymbolStyle, SYMBOL_WEIGHT};
 use crate::material_symbol::get_material_symbol;

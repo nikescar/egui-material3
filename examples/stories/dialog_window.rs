@@ -1,4 +1,5 @@
 #![doc(hidden)]
+#![allow(dead_code)]
 
 use crate::{dialog, FullScreenDialog, MaterialButton};
 use eframe::egui::{self, Window};
