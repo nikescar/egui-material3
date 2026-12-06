@@ -131,3 +131,23 @@ fn test_five_line_layout() {
         "Should have 4 text lines (overline + primary + 2 secondary)"
     );
 }
+
+/// Verify leading icon items are built correctly so the renderer applies the
+/// 2 dp optical correction.
+#[test]
+fn test_leading_icon_y_offset_config() {
+    let item_no_label = ListItem::new("Inbox").leading_icon("inbox".to_string());
+    let item_with_label = ListItem::new("Dept")
+        .leading_icon("folder".to_string())
+        .leading_icon_label("Eng");
+
+    // Both items must carry a leading_icon so rendering.rs reaches the offset branch.
+    assert!(item_no_label.leading_icon.is_some());
+    assert_eq!(item_no_label.leading_icon_label, None, "no label → +2 dp down");
+
+    assert!(item_with_label.leading_icon.is_some());
+    assert!(
+        item_with_label.leading_icon_label.is_some(),
+        "with label → -10 dp up (less than the former -12)"
+    );
+}

@@ -141,24 +141,34 @@ impl ActionSheetWindow {
             &mut self.modal_sheet_open,
         )
         .show(ctx, |ui, open| {
-            ui.add_space(8.0);
-            ui.heading("Modal bottom sheet");
-            ui.label("Drag it down past 56 dp, click the scrim or the handle, or press Escape.");
-            ui.add_space(16.0);
-            if ui.add(MaterialButton::text("Close from content")).clicked() {
-                *open = false;
-            }
-            ui.add_space(24.0);
+            egui::Frame::new()
+                .inner_margin(egui::Margin::symmetric(16, 0))
+                .show(ui, |ui| {
+                    ui.add_space(8.0);
+                    ui.heading("Modal bottom sheet");
+                    ui.label(
+                        "Drag it down past 56 dp, click the scrim or the handle, or press Escape.",
+                    );
+                    ui.add_space(16.0);
+                    if ui.add(MaterialButton::text("Close from content")).clicked() {
+                        *open = false;
+                    }
+                    ui.add_space(24.0);
+                });
         });
         let standard = BottomSheet::standard(
             egui::Id::new("story_standard_sheet"),
             &mut self.standard_sheet_open,
         )
         .show(ctx, |ui, _| {
-            ui.add_space(8.0);
-            ui.heading("Standard bottom sheet");
-            ui.label("Drag or click the handle to collapse to the 56 dp peek height.");
-            ui.add_space(120.0);
+            egui::Frame::new()
+                .inner_margin(egui::Margin::symmetric(16, 0))
+                .show(ui, |ui| {
+                    ui.add_space(8.0);
+                    ui.heading("Standard bottom sheet");
+                    ui.label("Drag or click the handle to collapse to the 56 dp peek height.");
+                    ui.add_space(120.0);
+                });
         });
         let modal_side =
             SideSheet::modal(egui::Id::new("story_modal_side"), &mut self.modal_side_open)
