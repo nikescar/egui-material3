@@ -54,4 +54,6 @@ jobs:
           sudo add-apt-repository ppa:kisak/turtle -y
           sudo apt-get install --no-install-recommends libgl1-mesa-dri mesa-vulkan-drivers
       - name: Run unit and integration tests
+        env:
+          WGPU_BACKEND: gl
         run: xvfb-run cargo test --lib --tests --features "wgpu,x11,wayland"
