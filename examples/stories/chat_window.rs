@@ -856,6 +856,15 @@ impl ChatWindow {
 
                 let _ = ui.small_button("⏰");
                 let _ = ui.small_button("📞");
+
+                ui.add_space(8.0);
+
+                if ui
+                    .add(MaterialButton::filled("Reference").small())
+                    .clicked()
+                {
+                    let _ = webbrowser::open("https://studio-admin.arhamkhnz.com/dashboard/chat");
+                }
             });
         });
     }
