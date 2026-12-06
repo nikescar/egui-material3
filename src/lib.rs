@@ -29,6 +29,13 @@
 //!
 //! ## Quick start
 //!
+//! Add this to your `Cargo.toml`:
+//! ```bash
+//! $ cargo add egui-material3
+//! ```
+//!
+//! ### Basic Usage
+//!
 //! ```rust,ignore
 //! use eframe::egui;
 //! use egui_material3::{fonts, MaterialButton, MaterialCheckbox, MaterialSwitch, MaterialTheme};

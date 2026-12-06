@@ -56,4 +56,6 @@ jobs:
       - name: Compile doc tests
         run: cargo test --doc --no-run
       - name: Run unit and integration tests
-        run: xvfb-run cargo test --lib --tests
+        env:
+          WGPU_BACKEND: gl
+        run: xvfb-run cargo test --lib --tests --features "wgpu,x11,wayland"
