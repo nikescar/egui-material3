@@ -52,6 +52,7 @@
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
+use crate::a11y::Role;
 use egui::epaint::RectShape;
 use egui::load::SizedTexture;
 use egui::text::LayoutJob;
@@ -59,7 +60,6 @@ use egui::{
     Color32, CornerRadius, InnerResponse, Key, Pos2, Rect, Response, Sense, Shape, Stroke,
     StrokeKind, TextureHandle, Ui, Vec2, Widget,
 };
-use crate::a11y::Role;
 
 use crate::icon::{paint_icon, Icon, SymbolOptions};
 use crate::image_utils;

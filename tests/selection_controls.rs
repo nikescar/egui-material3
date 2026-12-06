@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 //! Selection controls (checkbox, radio, switch) against Compose's
 //! `CheckboxTokens`, `RadioButtonTokens`, `SwitchTokens` and `ListTokens`:
 //! geometry from the AccessKit tree, colours from the painted shapes, the

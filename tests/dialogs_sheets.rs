@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       dialogs_sheets (integration test)
 // Description:  Dialogs, full-screen dialogs, bottom and side sheets, the
@@ -576,8 +577,7 @@ fn the_dialog_is_a_labelled_dialog_node() -> TestResult {
     for (name, theme) in support::themes() {
         let harness = support::harness_for(theme, SIZE, |ui| {
             let mut open = true;
-            MaterialDialog::new(egui::Id::new("a11y"), "Discard draft?", &mut open)
-                .show(ui.ctx());
+            MaterialDialog::new(egui::Id::new("a11y"), "Discard draft?", &mut open).show(ui.ctx());
         });
         let dialogs: Vec<String> = harness
             .get_all_by_role(Role::Dialog)
@@ -746,11 +746,10 @@ impl SheetFixture {
 
     fn show(&self, ui: &mut egui::Ui, kind: BottomSheetKind) {
         let mut o = self.open.get();
-        let r =
-            BottomSheet::new(egui::Id::new("sheet"), &mut o, kind).show(ui.ctx(), |ui, _| {
-                ui.label("Sheet body");
-                ui.add_space(240.0);
-            });
+        let r = BottomSheet::new(egui::Id::new("sheet"), &mut o, kind).show(ui.ctx(), |ui, _| {
+            ui.label("Sheet body");
+            ui.add_space(240.0);
+        });
         self.open.set(o);
         self.expanded.set(r.expanded);
         if r.close_reason.is_some() {
@@ -1021,12 +1020,9 @@ fn a_standard_side_sheet_has_no_scrim() -> TestResult {
     let mut driver = Driver::new(SIZE);
     let mut app = |ui: &mut egui::Ui| {
         let mut open = true;
-        SideSheet::standard(egui::Id::new("side_standard"), &mut open).show(
-            ui.ctx(),
-            |ui, _| {
-                ui.label("Body");
-            },
-        );
+        SideSheet::standard(egui::Id::new("side_standard"), &mut open).show(ui.ctx(), |ui, _| {
+            ui.label("Body");
+        });
     };
     let shapes = driver.settle(1.5, &mut app);
     assert!(

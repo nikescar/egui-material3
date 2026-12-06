@@ -678,8 +678,7 @@ struct EditOptions {
 impl EditOptions {
     fn build<'t>(self, buffer: &'t mut dyn TextBuffer) -> TextEdit<'t> {
         let mut edit = if self.multiline {
-            TextEdit::multiline(buffer)
-                .desired_rows(self.min_lines)
+            TextEdit::multiline(buffer).desired_rows(self.min_lines)
         } else {
             TextEdit::singleline(buffer)
         };
@@ -1212,7 +1211,7 @@ mod tests {
     #[test]
     fn notched_outline_is_open_and_plain_outline_is_closed() -> Result<(), String> {
         let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(200.0, 56.0));
-        let stroke = Stroke::new(1.0, Color32::BLACK);
+        let stroke = Stroke::new(1.0_f32, Color32::BLACK);
         let open = outline_shape(rect, 4.0, stroke, Some((12.0, 60.0)));
         let closed = outline_shape(rect, 4.0, stroke, None);
         let (egui::Shape::Path(open), egui::Shape::Path(closed)) = (open, closed) else {

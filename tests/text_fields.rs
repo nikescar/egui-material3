@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 //! Text fields: geometry, colours and widths from the M3 tokens, the label
 //! floating on focus, character-safe `max_length`, the clickable trailing
 //! icon, AccessKit, and snapshots of every state in light and dark.

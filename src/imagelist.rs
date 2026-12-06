@@ -663,7 +663,7 @@ impl Widget for MaterialImageList<'_> {
             ui.painter().rect_stroke(
                 image_rect,
                 corner_radius,
-                Stroke::new(1.0, m3.color(ColorRole::OutlineVariant)),
+                Stroke::new(1.0_f32, m3.color(ColorRole::OutlineVariant)),
                 egui::epaint::StrokeKind::Inside,
             );
 
@@ -695,7 +695,7 @@ impl Widget for MaterialImageList<'_> {
                 }
                 ImageState::Loading => {}
                 ImageState::Failed => {
-                    let stroke = Stroke::new(2.0, m3.color(ColorRole::Error));
+                    let stroke = Stroke::new(2.0_f32, m3.color(ColorRole::Error));
                     ui.painter()
                         .line_segment([image_rect.min, image_rect.max], stroke);
                     ui.painter().line_segment(

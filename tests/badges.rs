@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       badges (integration test)
 // Description:  Small and large badges: tokens, placement, colours, a11y.

@@ -333,23 +333,23 @@ impl ButtonWindow {
         ui.horizontal(|ui| {
             let _ = ui.add(
                 MaterialButton::filled(self.label_or("Stroke 2px"))
-                    .stroke(Stroke::new(2.0, egui::Color32::RED)),
+                    .stroke(Stroke::new(2.0_f32, egui::Color32::RED)),
             );
             let _ = ui.add(
                 MaterialButton::outlined(self.label_or("Stroke 2px"))
-                    .stroke(Stroke::new(2.0, egui::Color32::BLUE)),
+                    .stroke(Stroke::new(2.0_f32, egui::Color32::BLUE)),
             );
             let _ = ui.add(
                 MaterialButton::text(self.label_or("Stroke 1px"))
-                    .stroke(Stroke::new(1.0, egui::Color32::GREEN)),
+                    .stroke(Stroke::new(1.0_f32, egui::Color32::GREEN)),
             );
             let _ = ui.add(
                 MaterialButton::elevated(self.label_or("Stroke 3px"))
-                    .stroke(Stroke::new(3.0, egui::Color32::GOLD)),
+                    .stroke(Stroke::new(3.0_f32, egui::Color32::GOLD)),
             );
             let _ = ui.add(
                 MaterialButton::filled_tonal(self.label_or("Stroke 2px"))
-                    .stroke(Stroke::new(2.0, egui::Color32::from_rgb(200, 100, 255))),
+                    .stroke(Stroke::new(2.0_f32, egui::Color32::from_rgb(200, 100, 255))),
             );
         });
     }

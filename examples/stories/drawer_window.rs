@@ -788,7 +788,7 @@ impl DrawerWindow {
                     ui.scope_builder(egui::UiBuilder::new().max_rect(drawer_rect), |ui| {
                         egui::Frame::new()
                             .fill(get_global_color("surface"))
-                            .stroke(egui::Stroke::new(1.0, get_global_color("outline")))
+                            .stroke(egui::Stroke::new(1.0_f32, get_global_color("outline")))
                             .show(ui, |ui| {
                                 ui.vertical(|ui| {
                                     // Fixed header section
@@ -844,10 +844,7 @@ impl DrawerWindow {
                                                     .1;
                                                 let response = ui.interact(
                                                     item_rect,
-                                                    egui::Id::new(format!(
-                                                        "modal_{}",
-                                                        item_name
-                                                    )),
+                                                    egui::Id::new(format!("modal_{}", item_name)),
                                                     egui::Sense::click(),
                                                 );
 

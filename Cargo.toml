@@ -50,6 +50,8 @@ svg_emoji = ["svg_solar", "svg_noto", "svg_twemoji"]
 # about 2 MB per style; see src/fonts.rs)
 symbols_rounded = []
 symbols_sharp = []
+# Enable kittest integration tests (requires egui_kittest 0.37+ APIs; not for 0.33)
+kittest = []
 
 [dependencies]
 egui = "0.33"

@@ -12,11 +12,11 @@
 
 use std::sync::Arc;
 
-use egui::{
-    Align, Color32, CornerRadius, Frame, Galley, Id, Margin, Painter, Pos2, Rect, Response,
-    Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2,
-};
 use crate::a11y::Role;
+use egui::{
+    Align, Color32, CornerRadius, Frame, Galley, Id, Margin, Painter, Pos2, Rect, Response, Sense,
+    Stroke, StrokeKind, TextEdit, Ui, Vec2,
+};
 
 use super::tokens as t;
 use crate::tokens::{ColorRole, Elevation, InteractionState, Shape, TypeRole};
@@ -68,7 +68,7 @@ pub(crate) enum Glyph {
 
 /// Paints `glyph` in a 24-point box centred on `center`.
 pub(crate) fn paint_glyph(painter: &Painter, glyph: Glyph, center: Pos2, color: Color32) {
-    let stroke = Stroke::new(2.0, color);
+    let stroke = Stroke::new(2.0_f32, color);
     let p = |x: f32, y: f32| center + Vec2::new(x, y);
     match glyph {
         Glyph::ChevronLeft => {

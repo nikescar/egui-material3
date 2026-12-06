@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 //! Exposed dropdown menu: keyboard selection, typeahead, click-outside
 //! close, filtering, the combo-box AccessKit node, and an open-menu
 //! snapshot in light and dark.

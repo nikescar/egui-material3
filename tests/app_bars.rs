@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       app_bars (integration test)
 // Description:  Top app bars, bottom app bar, docked and floating toolbars.

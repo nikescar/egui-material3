@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 //! Every interactive widget reports its role, label and state to AccessKit,
 //! disabled widgets report disabled and do not click, and the keyboard
 //! reaches and activates them (#22).

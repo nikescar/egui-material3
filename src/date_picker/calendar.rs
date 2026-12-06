@@ -79,7 +79,13 @@ pub(super) fn header(
         headline_galley.size(),
     );
     let headline_response = ui.interact(headline_rect, id.with("headline"), Sense::hover());
-    crate::a11y::describe(&headline_response, crate::a11y::Role::Label, true, &headline, None);
+    crate::a11y::describe(
+        &headline_response,
+        crate::a11y::Role::Label,
+        true,
+        &headline,
+        None,
+    );
     common::paint_left(
         ui.painter(),
         headline_galley,

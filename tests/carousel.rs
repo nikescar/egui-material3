@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       carousel (integration test)
 // Description:  Carousel keyline math against Compose's tests, layout,

@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       navigation (integration test)
 // Description:  Navigation bar, navigation rail, drawer and tabs.

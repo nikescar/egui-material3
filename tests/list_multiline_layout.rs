@@ -66,16 +66,14 @@ fn test_wrapped_text_with_trailing_widget() {
     // Test that very long text that wraps doesn't break with trailing widgets
     let long_text = "This is a very long description that will definitely wrap to multiple lines when rendered in a normal width list item, and it should handle the wrapping gracefully without breaking the layout.";
 
-    let _list = MaterialList::new()
-        .id(egui::Id::new("test_wrapped"))
-        .item(
-            ListItem::new("Title")
-                .secondary_text(long_text)
-                .trailing_widget(|ui| {
-                    ui.horizontal(|ui| {
-                        let _ = ui.button("Edit");
-                        let _ = ui.button("Delete");
-                    });
-                }),
-        );
+    let _list = MaterialList::new().id(egui::Id::new("test_wrapped")).item(
+        ListItem::new("Title")
+            .secondary_text(long_text)
+            .trailing_widget(|ui| {
+                ui.horizontal(|ui| {
+                    let _ = ui.button("Edit");
+                    let _ = ui.button("Delete");
+                });
+            }),
+    );
 }

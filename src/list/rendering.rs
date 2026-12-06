@@ -383,7 +383,7 @@ fn paint_checkbox(
         painter.rect_stroke(
             box_rect,
             2.0,
-            egui::Stroke::new(2.0, fade(theme.color(ColorRole::OnSurfaceVariant))),
+            egui::Stroke::new(2.0_f32, fade(theme.color(ColorRole::OnSurfaceVariant))),
             egui::StrokeKind::Inside,
         );
     }
@@ -407,7 +407,7 @@ fn paint_radio(
     } else {
         color.gamma_multiply(DISABLED_CONTENT_OPACITY)
     };
-    painter.circle_stroke(rect.center(), 9.0, egui::Stroke::new(2.0, color));
+    painter.circle_stroke(rect.center(), 9.0, egui::Stroke::new(2.0_f32, color));
     if selected {
         painter.circle_filled(rect.center(), 5.0, color);
     }
@@ -421,9 +421,7 @@ impl<'a> Widget for MaterialList<'a> {
         let dividers = self.dividers && !segmented;
 
         // Load persistent drawer state BEFORE calculating total height
-        let list_id = self
-            .id
-            .unwrap_or_else(|| ui.id().with("material_list"));
+        let list_id = self.id.unwrap_or_else(|| ui.id().with("material_list"));
         let state_id = list_id;
         let mut state = ui
             .data_mut(|d| d.get_persisted::<MaterialListState>(state_id))

@@ -28,7 +28,6 @@
 //! Most apps call [`install`] once at start-up. Apps that build their own
 //! [`FontDefinitions`] call [`add_material_fonts`] on them instead.
 
-use egui::epaint::text::FontTweak;
 use egui::{FontData, FontDefinitions, FontFamily};
 use std::sync::Arc;
 

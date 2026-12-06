@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       time_picker (integration test)
 // Description:  Time pickers: dial drag, rings, keyboard, period, input

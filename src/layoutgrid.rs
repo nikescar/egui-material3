@@ -244,7 +244,7 @@ impl Widget for MaterialLayoutGrid<'_> {
             ui.painter().rect_stroke(
                 grid_rect,
                 Shape::EXTRA_SMALL.corner_radius(grid_rect, m3.layout_direction),
-                egui::epaint::Stroke::new(1.0, outline_color),
+                egui::epaint::Stroke::new(1.0_f32, outline_color),
                 egui::epaint::StrokeKind::Inside,
             );
 
@@ -254,7 +254,7 @@ impl Widget for MaterialLayoutGrid<'_> {
                 if i > 0 && i < columns {
                     ui.painter().line_segment(
                         [egui::pos2(x, start_pos.y + margin), egui::pos2(x, max_y)],
-                        egui::epaint::Stroke::new(0.5, m3.color(ColorRole::OutlineVariant)),
+                        egui::epaint::Stroke::new(0.5_f32, m3.color(ColorRole::OutlineVariant)),
                     );
                 }
             }

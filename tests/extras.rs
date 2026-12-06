@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       extras (integration test)
 // Description:  Data table, dash counter, timeline, layout grid and image

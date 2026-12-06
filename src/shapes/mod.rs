@@ -204,7 +204,7 @@ pub fn fill(
         points: screen,
         closed: true,
         fill: Color32::TRANSPARENT,
-        stroke: PathStroke::new(1.0, color),
+        stroke: PathStroke::new(1.0_f32, color),
     });
 }
 

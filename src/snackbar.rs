@@ -38,13 +38,13 @@
 //! The snackbar is a `Status` node with a polite live region in the
 //! AccessKit tree, so screen readers announce it without moving focus.
 
+use crate::a11y::Role;
 use crate::paint::{paint_elevation, paint_focus_ring_if_focused, paint_state_layer};
 use crate::tokens::{
     animate_value_with_spring, ColorRole, Elevation, InteractionState, LayoutDirection, Shape,
     SpringSpeed, TypeRole,
 };
 use crate::MaterialTheme;
-use crate::a11y::Role;
 use egui::{
     ecolor::Color32,
     emath::TSTransform,
@@ -430,9 +430,7 @@ impl<'a> MaterialSnackbar<'a> {
     fn state_id(&self, ui: &Ui) -> Id {
         match self.id_salt {
             Some(salt) => ui.id().with(("material_snackbar", salt)),
-            None => ui
-                .id()
-                .with(("material_snackbar", self.message.as_str())),
+            None => ui.id().with(("material_snackbar", self.message.as_str())),
         }
     }
 
@@ -803,7 +801,7 @@ impl<'a> MaterialSnackbar<'a> {
             // The "close" glyph: a 14 dp cross centred in the 24 dp icon box.
             let half = 7.0;
             let c = close_rect.center();
-            let stroke = Stroke::new(2.0, icon_color);
+            let stroke = Stroke::new(2.0_f32, icon_color);
             painter.line_segment(
                 [
                     egui::pos2(c.x - half, c.y - half),

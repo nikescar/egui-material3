@@ -49,11 +49,11 @@
 //! # });
 //! ```
 
+use crate::a11y::Role;
 use egui::{
     epaint::PathStroke, Color32, CornerRadius, EventFilter, Key, Pos2, Rect, Response, Sense,
     Stroke, StrokeKind, Ui, Vec2, Widget,
 };
-use crate::a11y::Role;
 
 use crate::material_symbol::material_symbol_text;
 use crate::material_theme::MaterialTheme;

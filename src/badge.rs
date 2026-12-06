@@ -30,10 +30,8 @@
 
 use std::sync::Arc;
 
-use egui::{
-    Color32, Galley, Pos2, Rect, Response, Sense, Ui, Vec2, Widget,
-};
 use crate::a11y::IdSalt;
+use egui::{Color32, Galley, Pos2, Rect, Response, Sense, Ui, Vec2, Widget};
 
 use crate::tokens::{ColorRole, TypeRole};
 use crate::MaterialTheme;
@@ -56,9 +54,6 @@ const DOT_OFFSET: f32 = 6.0;
 /// The largest number [`MaterialBadge::count`] shows; above it the badge
 /// reads "999+".
 pub const MAX_COUNT: u32 = 999;
-/// What a dot adds to its anchor's accessibility label when it has no
-/// [`description`](MaterialBadge::description).
-const DOT_DESCRIPTION: &str = "New";
 
 /// Badge colours.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -235,15 +230,6 @@ impl MaterialBadge {
         self
     }
 
-    /// The text a screen reader hears for this badge.
-    fn spoken(&self) -> String {
-        match &self.description {
-            Some(description) => description.clone(),
-            None if self.dot => DOT_DESCRIPTION.to_owned(),
-            None => self.content.clone(),
-        }
-    }
-
     /// The laid-out label, for a large badge.
     fn galley(&self, ui: &Ui) -> Option<Arc<Galley>> {
         (!self.dot).then(|| {
@@ -323,8 +309,7 @@ impl MaterialBadge {
     /// (or [`description`](Self::description)) to the anchor's
     /// accessibility label. Call it right after adding the anchor.
     pub fn show_on(self, ui: &mut Ui, anchor: &Response, position: BadgePosition) -> Response {
-        let response = self.draw_on(ui, anchor.rect, position);
-        response
+        self.draw_on(ui, anchor.rect, position)
     }
 }
 

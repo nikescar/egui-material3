@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       chips (integration test)
 // Description:  Assist, filter, input and suggestion chips, and chip sets.

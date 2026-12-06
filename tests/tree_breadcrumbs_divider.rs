@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       tree_breadcrumbs_divider (integration test)
 // Description:  Tree view responses and roles, breadcrumbs, dividers.

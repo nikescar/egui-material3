@@ -27,7 +27,7 @@ impl<'a> MaterialDataTable<'a> {
         let border_stroke = self
             .theme
             .border_stroke
-            .unwrap_or_else(|| Stroke::new(1.0, md_outline));
+            .unwrap_or_else(|| Stroke::new(1.0_f32, md_outline));
         (md_surface, border_stroke)
     }
 
@@ -278,8 +278,7 @@ impl<'a> MaterialDataTable<'a> {
                     text: column.title.clone(),
                     sections: vec![egui::text::LayoutSection {
                         leading_space: 0.0,
-                        byte_range: 0
-                            ..column.title.len(),
+                        byte_range: 0..column.title.len(),
                         format: egui::TextFormat {
                             font_id: header_font,
                             color: m3.color(ColorRole::OnSurface),
@@ -345,8 +344,7 @@ impl<'a> MaterialDataTable<'a> {
                                         text: cell_text.text().to_string(),
                                         sections: vec![egui::text::LayoutSection {
                                             leading_space: 0.0,
-                                            byte_range: 0
-                                                ..cell_text.text().len(),
+                                            byte_range: 0..cell_text.text().len(),
                                             format: egui::TextFormat {
                                                 font_id: cell_font,
                                                 color: m3.color(ColorRole::OnSurface),
@@ -499,7 +497,7 @@ impl<'a> MaterialDataTable<'a> {
                 ui.painter().rect_stroke(
                     checkbox_inner_rect,
                     CornerRadius::from(2.0),
-                    Stroke::new(2.0, m3.color(ColorRole::OnSurfaceVariant)),
+                    Stroke::new(2.0_f32, m3.color(ColorRole::OnSurfaceVariant)),
                     egui::epaint::StrokeKind::Inside,
                 );
 
@@ -512,11 +510,11 @@ impl<'a> MaterialDataTable<'a> {
                     ];
                     ui.painter().line_segment(
                         [check_points[0], check_points[1]],
-                        Stroke::new(2.0, Color32::WHITE),
+                        Stroke::new(2.0_f32, Color32::WHITE),
                     );
                     ui.painter().line_segment(
                         [check_points[1], check_points[2]],
-                        Stroke::new(2.0, Color32::WHITE),
+                        Stroke::new(2.0_f32, Color32::WHITE),
                     );
                 }
 
@@ -569,8 +567,7 @@ impl<'a> MaterialDataTable<'a> {
                     text: column.title.clone(),
                     sections: vec![egui::text::LayoutSection {
                         leading_space: 0.0,
-                        byte_range: 0
-                            ..column.title.len(),
+                        byte_range: 0..column.title.len(),
                         format: egui::TextFormat {
                             font_id: header_font,
                             color: m3.color(ColorRole::OnSurface),
@@ -664,15 +661,15 @@ impl<'a> MaterialDataTable<'a> {
                             ];
                             ui.painter().line_segment(
                                 [points[0], points[1]],
-                                Stroke::new(2.0, arrow_color),
+                                Stroke::new(2.0_f32, arrow_color),
                             );
                             ui.painter().line_segment(
                                 [points[1], points[2]],
-                                Stroke::new(2.0, arrow_color),
+                                Stroke::new(2.0_f32, arrow_color),
                             );
                             ui.painter().line_segment(
                                 [points[2], points[0]],
-                                Stroke::new(2.0, arrow_color),
+                                Stroke::new(2.0_f32, arrow_color),
                             );
                         }
                         Some(SortDirection::Descending) => {
@@ -684,15 +681,15 @@ impl<'a> MaterialDataTable<'a> {
                             ];
                             ui.painter().line_segment(
                                 [points[0], points[1]],
-                                Stroke::new(2.0, arrow_color),
+                                Stroke::new(2.0_f32, arrow_color),
                             );
                             ui.painter().line_segment(
                                 [points[1], points[2]],
-                                Stroke::new(2.0, arrow_color),
+                                Stroke::new(2.0_f32, arrow_color),
                             );
                             ui.painter().line_segment(
                                 [points[2], points[0]],
-                                Stroke::new(2.0, arrow_color),
+                                Stroke::new(2.0_f32, arrow_color),
                             );
                         }
                         None => {
@@ -706,15 +703,15 @@ impl<'a> MaterialDataTable<'a> {
                             ];
                             ui.painter().line_segment(
                                 [up_points[0], up_points[1]],
-                                Stroke::new(1.0, light_color),
+                                Stroke::new(1.0_f32, light_color),
                             );
                             ui.painter().line_segment(
                                 [up_points[1], up_points[2]],
-                                Stroke::new(1.0, light_color),
+                                Stroke::new(1.0_f32, light_color),
                             );
                             ui.painter().line_segment(
                                 [up_points[2], up_points[0]],
-                                Stroke::new(1.0, light_color),
+                                Stroke::new(1.0_f32, light_color),
                             );
 
                             // Down triangle
@@ -725,15 +722,15 @@ impl<'a> MaterialDataTable<'a> {
                             ];
                             ui.painter().line_segment(
                                 [down_points[0], down_points[1]],
-                                Stroke::new(1.0, light_color),
+                                Stroke::new(1.0_f32, light_color),
                             );
                             ui.painter().line_segment(
                                 [down_points[1], down_points[2]],
-                                Stroke::new(1.0, light_color),
+                                Stroke::new(1.0_f32, light_color),
                             );
                             ui.painter().line_segment(
                                 [down_points[2], down_points[0]],
-                                Stroke::new(1.0, light_color),
+                                Stroke::new(1.0_f32, light_color),
                             );
                         }
                     }
@@ -830,7 +827,7 @@ impl<'a> MaterialDataTable<'a> {
                     ui.painter().rect_stroke(
                         checkbox_inner_rect,
                         CornerRadius::from(2.0),
-                        Stroke::new(2.0, border_color),
+                        Stroke::new(2.0_f32, border_color),
                         egui::epaint::StrokeKind::Inside,
                     );
 
@@ -843,11 +840,11 @@ impl<'a> MaterialDataTable<'a> {
                         ];
                         ui.painter().line_segment(
                             [check_points[0], check_points[1]],
-                            Stroke::new(2.0, Color32::WHITE),
+                            Stroke::new(2.0_f32, Color32::WHITE),
                         );
                         ui.painter().line_segment(
                             [check_points[1], check_points[2]],
-                            Stroke::new(2.0, Color32::WHITE),
+                            Stroke::new(2.0_f32, Color32::WHITE),
                         );
                     }
 
@@ -905,9 +902,9 @@ impl<'a> MaterialDataTable<'a> {
                                 center + Vec2::new(5.0, -3.0),
                             ];
                             ui.painter()
-                                .line_segment([pts[0], pts[1]], Stroke::new(2.0, arrow_color));
+                                .line_segment([pts[0], pts[1]], Stroke::new(2.0_f32, arrow_color));
                             ui.painter()
-                                .line_segment([pts[1], pts[2]], Stroke::new(2.0, arrow_color));
+                                .line_segment([pts[1], pts[2]], Stroke::new(2.0_f32, arrow_color));
                         } else {
                             // Right chevron: >
                             let pts = [
@@ -916,9 +913,9 @@ impl<'a> MaterialDataTable<'a> {
                                 center + Vec2::new(-3.0, 5.0),
                             ];
                             ui.painter()
-                                .line_segment([pts[0], pts[1]], Stroke::new(2.0, arrow_color));
+                                .line_segment([pts[0], pts[1]], Stroke::new(2.0_f32, arrow_color));
                             ui.painter()
-                                .line_segment([pts[1], pts[2]], Stroke::new(2.0, arrow_color));
+                                .line_segment([pts[1], pts[2]], Stroke::new(2.0_f32, arrow_color));
                         }
 
                         let arrow_id = table_id.with(format!("drawer_arrow_{}", row_idx));
@@ -1071,8 +1068,7 @@ impl<'a> MaterialDataTable<'a> {
                                         text: cell_text.text().to_string(),
                                         sections: vec![egui::text::LayoutSection {
                                             leading_space: 0.0,
-                                            byte_range: 0
-                                                ..cell_text.text().len(),
+                                            byte_range: 0..cell_text.text().len(),
                                             format: egui::TextFormat {
                                                 font_id: cell_font,
                                                 color: text_color,
@@ -1166,14 +1162,14 @@ impl<'a> MaterialDataTable<'a> {
                                                 icon_rect.left_top() + Vec2::new(4.0, 10.0),
                                                 icon_rect.left_top() + Vec2::new(10.0, 4.0),
                                             ],
-                                            Stroke::new(1.5, icon_color),
+                                            Stroke::new(1.5_f32, icon_color),
                                         );
                                         ui.painter().line_segment(
                                             [
                                                 icon_rect.left_top() + Vec2::new(2.0, 12.0),
                                                 icon_rect.left_top() + Vec2::new(4.0, 10.0),
                                             ],
-                                            Stroke::new(1.5, icon_color),
+                                            Stroke::new(1.5_f32, icon_color),
                                         );
                                     }
 

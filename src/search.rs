@@ -57,8 +57,8 @@ use std::hash::Hash;
 use crate::a11y::Role;
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{
-    Align, Align2, Area, Color32, CornerRadius, Id, Key, Layout, Modifiers,
-    Order, Rect, Response, RichText, ScrollArea, Sense, Stroke, TextEdit, Ui, UiBuilder, Vec2,
+    Align, Area, Color32, CornerRadius, Id, Key, Layout, Modifiers, Order, Rect, Response,
+    RichText, ScrollArea, Sense, Stroke, TextEdit, Ui, UiBuilder, Vec2,
 };
 
 use crate::icon::{paint_icon, Icon, SymbolOptions};
@@ -590,15 +590,13 @@ impl Field<'_> {
             .frame(false)
             .margin(egui::Margin::ZERO)
             .desired_width(rect.width());
-        let response = ui
-            .scope_builder(
-                UiBuilder::new()
-                    .max_rect(rect)
-                    .layout(Layout::left_to_right(Align::Center)),
-                |ui| ui.add(edit),
-            )
-            .inner;
-        response
+        ui.scope_builder(
+            UiBuilder::new()
+                .max_rect(rect)
+                .layout(Layout::left_to_right(Align::Center)),
+            |ui| ui.add(edit),
+        )
+        .inner
     }
 
     /// The collapsed bar: container, leading icon, field, trailing actions.

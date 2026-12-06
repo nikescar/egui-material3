@@ -160,17 +160,15 @@ impl ActionSheetWindow {
             ui.label("Drag or click the handle to collapse to the 56 dp peek height.");
             ui.add_space(120.0);
         });
-        let modal_side = SideSheet::modal(
-            egui::Id::new("story_modal_side"),
-            &mut self.modal_side_open,
-        )
-        .title("Filters")
-        .show(ctx, |ui, open| {
-            ui.label("A modal side sheet on the end edge.");
-            if ui.add(MaterialButton::filled("Apply")).clicked() {
-                *open = false;
-            }
-        });
+        let modal_side =
+            SideSheet::modal(egui::Id::new("story_modal_side"), &mut self.modal_side_open)
+                .title("Filters")
+                .show(ctx, |ui, open| {
+                    ui.label("A modal side sheet on the end edge.");
+                    if ui.add(MaterialButton::filled("Apply")).clicked() {
+                        *open = false;
+                    }
+                });
         let standard_side = SideSheet::standard(
             egui::Id::new("story_standard_side"),
             &mut self.standard_side_open,
@@ -248,11 +246,9 @@ impl ActionSheetWindow {
 
         // Many Actions Action Sheet
         if self.many_actions_open {
-            let mut sheet = action_sheet(
-                egui::Id::new("many_actions"),
-                &mut self.many_actions_open,
-            )
-            .label("Choose an option");
+            let mut sheet =
+                action_sheet(egui::Id::new("many_actions"), &mut self.many_actions_open)
+                    .label("Choose an option");
 
             // Add many buttons
             for i in 1..=10 {

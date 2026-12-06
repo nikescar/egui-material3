@@ -15,12 +15,12 @@
 //! (`androidx.compose.material3.tokens`, `androidx-main`): `BadgeTokens`,
 //! `ScrimTokens`, and the badge offsets in `Badge.kt`.
 
+use crate::a11y::Role;
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
     Align2, Area, Color32, Context, CornerRadius, EventFilter, FontId, Id, Key, Modifiers, Order,
     Painter, Pos2, Rect, Response, Sense, Ui, Vec2,
 };
-use crate::a11y::Role;
 
 use crate::tokens::{ColorRole, TypeRole};
 use crate::MaterialTheme;
@@ -128,9 +128,9 @@ pub(crate) fn paint_icon(
     icon: &str,
     size: f32,
     color: Color32,
-    filled: bool,
+    _filled: bool,
 ) -> Rect {
-    let mut format = TextFormat {
+    let format = TextFormat {
         font_id: FontId::proportional(size),
         color,
         ..Default::default()

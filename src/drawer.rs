@@ -202,7 +202,7 @@ impl DrawerHeader {
                 egui::pos2(header_rect.min.x, border_y),
                 egui::pos2(header_rect.max.x, border_y),
             ],
-            Stroke::new(1.0, theme.color(ColorRole::OutlineVariant)),
+            Stroke::new(1.0_f32, theme.color(ColorRole::OutlineVariant)),
         );
 
         // Draw content with padding
@@ -775,7 +775,7 @@ impl<'a> MaterialDrawer<'a> {
                 let (min_x, max_x) = span(HEADLINE_INSET, self.width - HEADLINE_INSET * 2.0);
                 painter.line_segment(
                     [pos2(min_x, current_y), pos2(max_x, current_y)],
-                    Stroke::new(1.0, theme.color(ColorRole::OutlineVariant)),
+                    Stroke::new(1.0_f32, theme.color(ColorRole::OutlineVariant)),
                 );
                 current_y += 8.0;
             }

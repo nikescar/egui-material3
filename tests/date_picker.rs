@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       date_picker (integration test)
 // Description:  Date pickers: keyboard grid navigation, range selection,

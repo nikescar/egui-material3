@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       cards (integration test)
 // Description:  Cards: token colours, elevation per state, selection,

@@ -349,7 +349,13 @@ impl<'a> Widget for MaterialTreeView<'a> {
             let selected = self.state.is_selected(&item.id);
             let expanded = self.state.is_expanded(&item.id);
             let row_response = ui.interact(row_rect, row_id(item), Sense::click());
-            crate::a11y::describe(&row_response, crate::a11y::Role::TreeItem, true, &item.label, None);
+            crate::a11y::describe(
+                &row_response,
+                crate::a11y::Role::TreeItem,
+                true,
+                &item.label,
+                None,
+            );
             let indent = row.depth as f32 * self.indent_width;
             let chevron_rect = mirror(
                 Rect::from_min_size(

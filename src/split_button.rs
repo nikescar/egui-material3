@@ -12,8 +12,8 @@
 //! The split button only tracks whether the menu is open; show the menu
 //! yourself under [`SplitButtonResponse::trailing`].
 
-use egui::{Pos2, Response, Shape, Stroke, Ui, Vec2, Widget, WidgetText};
 use crate::a11y::Role;
+use egui::{Pos2, Response, Shape, Stroke, Ui, Vec2, Widget, WidgetText};
 
 use crate::button::{
     ButtonSize, MaterialButton, MaterialButtonVariant, SegmentCorners, SideCorners,

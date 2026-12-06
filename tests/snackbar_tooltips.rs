@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       snackbar_tooltips (integration test)
 // Description:  Snackbar, snackbar host, plain and rich tooltips, notification.

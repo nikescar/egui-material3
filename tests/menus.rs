@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       menus (integration test)
 // Description:  Menus: width, item height, keyboard, submenus, AccessKit.

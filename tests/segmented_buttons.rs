@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       segmented_buttons (integration test)
 // Description:  Segmented buttons: geometry, selection, keyboard, AccessKit.

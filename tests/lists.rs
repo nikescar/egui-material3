@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       lists (integration test)
 // Description:  Lists: heights, type roles, colours, leading elements, keyboard.

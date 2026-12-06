@@ -258,7 +258,13 @@ impl Widget for MaterialBreadcrumbs {
                     );
                     let at = rect.center() - galley.size() / 2.0;
                     ui.painter().galley(at, galley, on_surface);
-                    crate::a11y::describe(&response, crate::a11y::Role::Label, true, &item.text, None);
+                    crate::a11y::describe(
+                        &response,
+                        crate::a11y::Role::Label,
+                        true,
+                        &item.text,
+                        None,
+                    );
                 }
 
                 // Add separator if not the last item and separator is enabled

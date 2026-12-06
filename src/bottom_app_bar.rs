@@ -20,9 +20,7 @@
 //! OnSecondaryContainer) and `bottomAppBarFabElevation` (Level0), in the
 //! 56 dp `FabPrimaryContainerTokens` container.
 
-use egui::{
-    Color32, Id, Pos2, Rect, Response, Sense, Ui, UiBuilder, Vec2, Widget,
-};
+use egui::{Color32, Id, Pos2, Rect, Response, Sense, Ui, UiBuilder, Vec2, Widget};
 
 use crate::icon::Icon;
 use crate::tokens::{ColorRole, Elevation, LayoutDirection};

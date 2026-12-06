@@ -605,9 +605,13 @@ impl Widget for MaterialIconButton<'_> {
             }
         }
         match is_selected {
-            Some(on) => {
-                crate::a11y::toggle(&response, crate::a11y::Role::Button, self.enabled, &label, on)
-            }
+            Some(on) => crate::a11y::toggle(
+                &response,
+                crate::a11y::Role::Button,
+                self.enabled,
+                &label,
+                on,
+            ),
             None => crate::a11y::button(&response, self.enabled, &label),
         }
 

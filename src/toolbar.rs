@@ -21,11 +21,11 @@
 //! ContainerColor SurfaceContainer, ContainerLeadingSpace and
 //! ContainerTrailingSpace 16).
 
-use egui::{
-    Align, Color32, CornerRadius, Frame, Id, Layout, Margin, Rect, Response, Sense, Stroke,
-    Ui, Vec2, Widget,
-};
 use crate::a11y::Role;
+use egui::{
+    Align, Color32, CornerRadius, Frame, Id, Layout, Margin, Rect, Response, Sense, Stroke, Ui,
+    Vec2, Widget,
+};
 
 use crate::icon::{paint_icon, Icon, SymbolOptions, AUTO_MIRRORED};
 use crate::paint::{paint_elevation, paint_focus_ring, paint_state_layer};
@@ -575,7 +575,7 @@ impl Widget for MaterialToolbar<'_> {
             ui.painter().hline(
                 rect.x_range(),
                 y,
-                Stroke::new(1.0, theme.color(ColorRole::OutlineVariant)),
+                Stroke::new(1.0_f32, theme.color(ColorRole::OutlineVariant)),
             );
         }
 

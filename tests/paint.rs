@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 //! Painting primitives: state-layer compositing, and elevation levels
 //! rendering soft shadows (snapshot).
 

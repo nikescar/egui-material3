@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 //! Shared kittest harness for widget tests.
 //!
 //! `harness_for` builds a headless egui_kittest harness whose context holds

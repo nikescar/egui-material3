@@ -34,8 +34,8 @@ mod dial;
 mod parts;
 pub mod tokens;
 
-use egui::{Id, Response, Sense, Ui, Vec2, Widget};
 use crate::a11y::IdSalt;
+use egui::{Id, Response, Sense, Ui, Vec2, Widget};
 
 use crate::date_picker::common::{self, Glyph};
 pub use crate::date_picker::DialogAction;

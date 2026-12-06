@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 //! Typography and icon fonts: the bundled Roboto weights and the type
 //! scale's text styles, and Material Symbols icons (glyph lookup, filled,
 //! weight, RTL mirroring, SVG tint), with snapshots of a type specimen and

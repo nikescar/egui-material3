@@ -664,32 +664,30 @@ impl MenuWindow {
             let olive_item = self.create_menu_item("Olive", "olive");
             let orange_item = self.create_menu_item("Orange", "orange");
 
-            let mut menu_builder = menu(
-                egui::Id::new("standard_menu"),
-                &mut self.standard_menu_open,
-            )
-            .item(apple_item)
-            .item(apricot_item)
-            .item(avocado_item)
-            .item(green_apple_item)
-            .item(green_grapes_item)
-            .item(olive_item)
-            .item(orange_item)
-            .anchor_corner(self.anchor_corner)
-            .menu_corner(self.menu_corner)
-            .default_focus(self.default_focus)
-            .positioning(self.positioning)
-            .quick(self.quick)
-            .has_overflow(self.has_overflow)
-            .stay_open_on_outside_click(self.stay_open_on_outside_click)
-            .stay_open_on_focusout(self.stay_open_on_focusout)
-            .skip_restore_focus(self.skip_restore_focus)
-            .x_offset(self.x_offset)
-            .y_offset(self.y_offset)
-            .no_horizontal_flip(self.no_horizontal_flip)
-            .no_vertical_flip(self.no_vertical_flip)
-            .typeahead_delay(self.typeahead_delay)
-            .list_tab_index(self.list_tab_index);
+            let mut menu_builder =
+                menu(egui::Id::new("standard_menu"), &mut self.standard_menu_open)
+                    .item(apple_item)
+                    .item(apricot_item)
+                    .item(avocado_item)
+                    .item(green_apple_item)
+                    .item(green_grapes_item)
+                    .item(olive_item)
+                    .item(orange_item)
+                    .anchor_corner(self.anchor_corner)
+                    .menu_corner(self.menu_corner)
+                    .default_focus(self.default_focus)
+                    .positioning(self.positioning)
+                    .quick(self.quick)
+                    .has_overflow(self.has_overflow)
+                    .stay_open_on_outside_click(self.stay_open_on_outside_click)
+                    .stay_open_on_focusout(self.stay_open_on_focusout)
+                    .skip_restore_focus(self.skip_restore_focus)
+                    .x_offset(self.x_offset)
+                    .y_offset(self.y_offset)
+                    .no_horizontal_flip(self.no_horizontal_flip)
+                    .no_vertical_flip(self.no_vertical_flip)
+                    .typeahead_delay(self.typeahead_delay)
+                    .list_tab_index(self.list_tab_index);
 
             if let Some(rect) = self.items_button_rect {
                 menu_builder = menu_builder.anchor_rect(rect);
@@ -820,46 +818,43 @@ impl MenuWindow {
 
         // Context Menu
         if self.context_menu_open {
-            let mut builder = menu(
-                egui::Id::new("context_menu"),
-                &mut self.context_menu_open,
-            )
-            .item(
-                menu_item("Cut")
-                    .leading_icon("cut")
-                    .on_click(|| println!("Cut clicked!")),
-            )
-            .item(
-                menu_item("Copy")
-                    .leading_icon("copy")
-                    .on_click(|| println!("Copy clicked!")),
-            )
-            .item(
-                menu_item("Paste")
-                    .leading_icon("paste")
-                    .divider_after(true)
-                    .on_click(|| println!("Paste clicked!")),
-            )
-            .item(
-                menu_item("Settings")
-                    .leading_icon("settings")
-                    .on_click(|| println!("Settings clicked!")),
-            )
-            .anchor_corner(self.anchor_corner)
-            .menu_corner(self.menu_corner)
-            .default_focus(self.default_focus)
-            .positioning(self.positioning)
-            .quick(self.quick)
-            .has_overflow(self.has_overflow)
-            .stay_open_on_outside_click(self.stay_open_on_outside_click)
-            .stay_open_on_focusout(self.stay_open_on_focusout)
-            .skip_restore_focus(self.skip_restore_focus)
-            .x_offset(self.x_offset)
-            .y_offset(self.y_offset)
-            .no_horizontal_flip(self.no_horizontal_flip)
-            .no_vertical_flip(self.no_vertical_flip)
-            .typeahead_delay(self.typeahead_delay)
-            .list_tab_index(self.list_tab_index);
+            let mut builder = menu(egui::Id::new("context_menu"), &mut self.context_menu_open)
+                .item(
+                    menu_item("Cut")
+                        .leading_icon("cut")
+                        .on_click(|| println!("Cut clicked!")),
+                )
+                .item(
+                    menu_item("Copy")
+                        .leading_icon("copy")
+                        .on_click(|| println!("Copy clicked!")),
+                )
+                .item(
+                    menu_item("Paste")
+                        .leading_icon("paste")
+                        .divider_after(true)
+                        .on_click(|| println!("Paste clicked!")),
+                )
+                .item(
+                    menu_item("Settings")
+                        .leading_icon("settings")
+                        .on_click(|| println!("Settings clicked!")),
+                )
+                .anchor_corner(self.anchor_corner)
+                .menu_corner(self.menu_corner)
+                .default_focus(self.default_focus)
+                .positioning(self.positioning)
+                .quick(self.quick)
+                .has_overflow(self.has_overflow)
+                .stay_open_on_outside_click(self.stay_open_on_outside_click)
+                .stay_open_on_focusout(self.stay_open_on_focusout)
+                .skip_restore_focus(self.skip_restore_focus)
+                .x_offset(self.x_offset)
+                .y_offset(self.y_offset)
+                .no_horizontal_flip(self.no_horizontal_flip)
+                .no_vertical_flip(self.no_vertical_flip)
+                .typeahead_delay(self.typeahead_delay)
+                .list_tab_index(self.list_tab_index);
 
             if let Some(rect) = self.context_button_rect {
                 builder = builder.anchor_rect(rect);

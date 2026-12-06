@@ -302,7 +302,7 @@ fn render_groups<'a>(
             let y = ui.cursor().top();
             ui.painter().line_segment(
                 [pos2(left, y), pos2(left + width, y)],
-                Stroke::new(1.0, theme.color(ColorRole::OutlineVariant)),
+                Stroke::new(1.0_f32, theme.color(ColorRole::OutlineVariant)),
             );
         }
     }

@@ -860,7 +860,7 @@ impl Widget for MaterialSelect<'_> {
                 d.remove::<Id>(open_select_id());
             }
         });
-        let open = state.open;
+        let _open = state.open;
         ctx.data_mut(|d| d.insert_temp(id, state));
 
         match edit_response {

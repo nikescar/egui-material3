@@ -1,11 +1,11 @@
 //! Type definitions for Material Design 3 Button Components
 
+use crate::a11y::Role;
 use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Shadow, Stroke},
     Image, Sense, TextWrapMode, Vec2, WidgetText,
 };
-use crate::a11y::Role;
 
 /// Material Design button variants following Material Design 3 specifications
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

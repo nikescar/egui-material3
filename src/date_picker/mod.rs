@@ -52,8 +52,8 @@ pub mod tokens;
 
 use std::ops::RangeInclusive;
 
-use egui::{Id, Rect, Response, Sense, Ui, Vec2, Widget};
 use crate::a11y::IdSalt;
+use egui::{Id, Rect, Response, Sense, Ui, Vec2, Widget};
 
 pub use common::DialogAction;
 pub use date::{

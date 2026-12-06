@@ -36,6 +36,7 @@
 //! (`*CardTokens.IconSize`), 8 dp from the top-end corner
 //! (`mtrl_card_checked_icon_margin`).
 
+use crate::a11y::{IdSalt, Role};
 use crate::tokens::{
     state::DISABLED_CONTENT_OPACITY, ColorRole, CornerSize, Elevation, InteractionState,
     LayoutDirection, TypeRole,
@@ -45,7 +46,6 @@ use egui::{
     epaint::{CornerRadius, Shape, Stroke, StrokeKind},
     Color32, ImageSource, Margin, Rect, Response, Sense, Ui, UiBuilder, Vec2, Widget,
 };
-use crate::a11y::{IdSalt, Role};
 
 /// `*CardTokens.IconSize`: the check icon of a selected card.
 const CHECK_ICON_SIZE: f32 = 24.0;

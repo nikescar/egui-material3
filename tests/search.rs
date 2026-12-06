@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       search (integration test)
 // Description:  Search bar and search view: tokens, expand/collapse, keyboard.

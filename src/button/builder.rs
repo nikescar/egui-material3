@@ -1,12 +1,12 @@
 //! Builder methods for MaterialButton
 
 use super::{types::*, MaterialButton};
+use crate::a11y::Role;
 use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Shadow, Stroke},
     Image, Sense, TextWrapMode, Vec2, WidgetText,
 };
-use crate::a11y::Role;
 
 impl<'a> MaterialButton<'a> {
     /// Create a filled Material Design button with high emphasis

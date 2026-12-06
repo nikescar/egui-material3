@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       sliders_progress (integration test)
 // Description:  Sliders, progress indicators and the loading indicator.

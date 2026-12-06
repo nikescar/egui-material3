@@ -48,11 +48,11 @@
 
 use std::sync::Arc;
 
+use crate::a11y::Role;
 use egui::{
     self, Align2, Color32, Context, CornerRadius, Event, EventFilter, Galley, Id, Key, Modifiers,
     Pos2, Rect, Response, Sense, Stroke, Ui, Vec2,
 };
-use crate::a11y::Role;
 
 use crate::material_symbol::material_symbol_text;
 use crate::material_theme::MaterialTheme;

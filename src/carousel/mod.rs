@@ -41,10 +41,10 @@ mod strategy;
 
 pub use keylines::Keyline;
 
+use crate::a11y::Role;
 use crate::tokens::{ColorRole, CornerSize, InteractionState, LayoutDirection, SpringSpec};
 use crate::{a11y, paint, MaterialTheme};
 use egui::{self, Align2, FontId, ImageSource, Key, Rangef, Rect, Response, Sense, Ui, Vec2};
-use crate::a11y::Role;
 use keylines::KeylineList;
 use strategy::Strategy;
 

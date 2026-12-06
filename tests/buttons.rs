@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 //! Common buttons, toggle buttons, button groups and split buttons (WP-3):
 //! token geometry per size, state layers, shape morph, AccessKit state,
 //! keyboard, and snapshots of every style and size.

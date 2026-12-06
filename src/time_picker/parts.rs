@@ -9,11 +9,8 @@
 //! The clock display above (or beside) the dial, the period selector, and
 //! the text fields of the input mode.
 
-use egui::{
-    CornerRadius, Frame, Id, Margin, Pos2, Rect, Sense, Stroke, StrokeKind, TextEdit, Ui,
-    Vec2,
-};
 use crate::a11y::Role;
+use egui::{CornerRadius, Id, Margin, Pos2, Rect, Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2};
 
 use super::tokens as t;
 use super::{Selection, State, Time, TimeFormat, TimePickerStrings};

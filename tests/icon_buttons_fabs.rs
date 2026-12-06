@@ -1,3 +1,4 @@
+#![cfg(feature = "kittest")]
 // ============================================================================
 // Module:       icon_buttons_fabs (integration test)
 // Description:  Icon buttons, FABs, extended FABs and the FAB menu.

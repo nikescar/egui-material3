@@ -18,8 +18,8 @@
 //! buttons). With the keyboard, Tab enters the group and the arrow keys
 //! move between its buttons, wrapping at the ends.
 
-use egui::{Event, EventFilter, Key, Response, Ui, Widget};
 use crate::a11y::{AsIdSalt, IdSalt, Role};
+use egui::{Event, EventFilter, Key, Response, Ui, Widget};
 
 use crate::button::{ButtonSize, MaterialButton, SegmentCorners, SideCorners};
 use crate::tokens::{animate_value_with_spring, LayoutDirection, SpringSpeed};

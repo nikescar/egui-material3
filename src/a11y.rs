@@ -48,11 +48,22 @@ pub enum Role {
 
 /// Returns `sense` when enabled; hover-only when disabled.
 pub fn sense(enabled: bool, sense: Sense) -> Sense {
-    if enabled { sense } else { Sense::hover() }
+    if enabled {
+        sense
+    } else {
+        Sense::hover()
+    }
 }
 
 /// No-op: egui 0.33 has no AccessKit role reporting.
-pub fn describe(_response: &Response, _role: Role, _enabled: bool, _label: &str, _selected: Option<bool>) {}
+pub fn describe(
+    _response: &Response,
+    _role: Role,
+    _enabled: bool,
+    _label: &str,
+    _selected: Option<bool>,
+) {
+}
 
 /// No-op: egui 0.33 has no AccessKit role reporting.
 pub fn button(_response: &Response, _enabled: bool, _label: &str) {}

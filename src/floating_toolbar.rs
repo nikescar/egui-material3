@@ -21,9 +21,7 @@
 //! FAB TertiaryContainer. The FAB is the 56 dp
 //! `FabPrimaryContainerTokens` container at Level3.
 
-use egui::{
-    Area, CornerRadius, Id, Order, Pos2, Rect, Response, Sense, Ui, Vec2, Widget,
-};
+use egui::{Area, CornerRadius, Id, Order, Pos2, Rect, Response, Sense, Ui, Vec2, Widget};
 
 use crate::icon::Icon;
 use crate::paint::paint_elevation;

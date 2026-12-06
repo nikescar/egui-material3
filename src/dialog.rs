@@ -635,7 +635,13 @@ impl<'a, R> MaterialDialog<'a, R> {
                 }
             }
 
-            crate::a11y::describe(&surface.response, crate::a11y::Role::Dialog, true, &title, None);
+            crate::a11y::describe(
+                &surface.response,
+                crate::a11y::Role::Dialog,
+                true,
+                &title,
+                None,
+            );
             (surface.inner, surface.response)
         });
 
@@ -858,7 +864,13 @@ impl<'a> FullScreenDialog<'a> {
                         .inner
                 },
             );
-            crate::a11y::describe(&surface.response, crate::a11y::Role::Dialog, true, &title, None);
+            crate::a11y::describe(
+                &surface.response,
+                crate::a11y::Role::Dialog,
+                true,
+                &title,
+                None,
+            );
             (surface.inner, surface.response)
         });
 

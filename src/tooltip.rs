@@ -205,9 +205,7 @@ impl MaterialTooltip {
             inner_margin: Margin::symmetric(margin_i8(self.padding.x), margin_i8(self.padding.y)),
             ..Frame::NONE
         };
-        let mut tooltip = place(tooltip, self.position)
-            .gap(GAP)
-            .width(self.max_width);
+        let mut tooltip = place(tooltip, self.position).gap(GAP).width(self.max_width);
         tooltip.popup = tooltip.popup.frame(frame);
         let content_max = (self.max_width - 2.0 * self.padding.x).max(1.0);
         tooltip
@@ -331,9 +329,7 @@ impl RichTooltip {
     }
 
     fn show_tooltip(&self, tooltip: Tooltip<'_>, id: Id) -> RichTooltipResponse {
-        let mut tooltip = place(tooltip, self.position)
-            .gap(GAP)
-            .width(self.max_width);
+        let mut tooltip = place(tooltip, self.position).gap(GAP).width(self.max_width);
         tooltip.popup = tooltip.popup.frame(Frame::NONE);
         match tooltip.show(|ui| self.content(ui, id)) {
             Some(inner) => RichTooltipResponse {
