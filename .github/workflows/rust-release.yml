@@ -21,20 +21,25 @@ jobs:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             artifact: stories-linux-x86_64
+            features: "wgpu,x11,wayland"
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             artifact: stories-linux-aarch64
             use_cross: true
+            features: "wgpu,x11,wayland"
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             artifact: stories-windows-x86_64.exe
             ext: .exe
+            features: "wgpu"
           - target: x86_64-apple-darwin
             os: macos-13
             artifact: stories-macos-x86_64
+            features: "wgpu"
           - target: aarch64-apple-darwin
             os: macos-latest
             artifact: stories-macos-aarch64
+            features: "wgpu"
 
     steps:
       - uses: actions/checkout@v4
@@ -65,9 +70,9 @@ jobs:
         shell: bash
         run: |
           if [ "${{ matrix.use_cross }}" = "true" ]; then
-            cross build --release --example stories --target ${{ matrix.target }}
+            cross build --release --example stories --features "${{ matrix.features }}" --target ${{ matrix.target }}
           else
-            cargo build --release --example stories --target ${{ matrix.target }}
+            cargo build --release --example stories --features "${{ matrix.features }}" --target ${{ matrix.target }}
           fi
 
       - name: Package binary
