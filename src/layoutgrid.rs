@@ -19,7 +19,8 @@ use egui::{epaint::CornerRadius, Color32, Rect, Response, Sense, Ui, Vec2, Widge
 /// Layout grids provide structure and organize content across multiple screen sizes.
 /// They help create consistent layouts following Material Design principles.
 ///
-/// ```
+/// ```rust,no_run
+/// # use egui_material3::MaterialLayoutGrid;
 /// # egui::__run_test_ui(|ui| {
 /// let grid = MaterialLayoutGrid::new()
 ///     .columns(12)
@@ -287,7 +288,8 @@ pub fn debug_layout_grid() -> MaterialLayoutGrid<'static> {
 /// A header or footer bar typically used with [GridTile].
 /// Contains optional leading/trailing icons and title/subtitle text.
 ///
-/// ```
+/// ```rust,no_run
+/// # use egui_material3::GridTileBar;
 /// # egui::__run_test_ui(|ui| {
 /// let tile_bar = GridTileBar::new()
 ///     .title("Image Title")
@@ -449,7 +451,8 @@ impl Widget for GridTileBar<'_> {
 /// A tile in a grid list with optional header and footer overlays.
 /// Based on Flutter's GridTile component.
 ///
-/// ```
+/// ```rust,no_run
+/// # use egui_material3::{GridTile, GridTileBar};
 /// # egui::__run_test_ui(|ui| {
 /// let tile = GridTile::new(|ui| {
 ///     ui.label("Tile content");

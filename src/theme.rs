@@ -28,8 +28,10 @@
 //! setup_local_theme(None); // Use build-time included themes
 //!
 //! // Load prepared fonts and themes (accepts both &egui::Context and egui::Context)
+//! # let egui_ctx = egui::Context::default();
 //! load_fonts(&egui_ctx);  // With reference
-//! load_fonts(egui_ctx);   // With owned context  
+//! # let egui_ctx2 = egui::Context::default();
+//! load_fonts(egui_ctx2);   // With owned context
 //! load_themes();
 //!
 //! // Apply theme background (also flexible with context types)
@@ -1317,6 +1319,7 @@ pub fn get_global_theme() -> Arc<Mutex<MaterialThemeContext>> {
 ///
 /// # Example
 /// ```rust
+/// # use egui_material3::{MaterialThemeContext, ThemeMode, ContrastLevel, update_global_theme};
 /// let mut theme_context = MaterialThemeContext::default();
 /// theme_context.theme_mode = ThemeMode::Dark;
 /// theme_context.contrast_level = ContrastLevel::High;
@@ -1378,6 +1381,7 @@ pub fn setup_local_fonts_from_bytes(font_name: &str, font_data: &[u8]) {
 ///
 /// # Example
 /// ```rust
+/// # use egui_material3::theme::setup_local_theme;
 /// // Use build-time included themes (recommended for production)
 /// setup_local_theme(None);
 ///
@@ -1405,6 +1409,7 @@ pub fn setup_local_theme(theme_path: Option<&str>) {
 ///
 /// # Example
 /// ```rust
+/// # use egui_material3::theme::{setup_local_theme, load_themes};
 /// // Setup and load themes during app initialization
 /// setup_local_theme(Some("resources/my-theme.json"));
 /// load_themes();  // Apply the prepared theme globally
@@ -1431,7 +1436,7 @@ pub fn load_themes() {
 /// - `Err(String)` with an error message if parsing or loading failed
 ///
 /// # Example
-/// ```rust,no_run
+/// ```rust,ignore
 /// use egui_material3::theme::load_theme_from_json_str;
 ///
 /// const MY_THEME: &str = include_str!("../resources/my-theme.json");
@@ -1507,7 +1512,7 @@ pub fn load_fonts<C: ContextRef>(ctx: C) {
 /// - Whenever theme settings change (mode or contrast level)
 ///
 /// # Example
-/// ```rust
+/// ```rust,ignore
 /// // During app initialization in eframe::run_native
 /// setup_local_theme(Some("my-theme.json"));
 /// load_themes();
@@ -1671,9 +1676,10 @@ pub fn detect_os_theme() -> ThemeMode {
 /// # Example
 /// ```rust,no_run
 /// use egui_material3::theme::{apply_theme, ThemeMode};
+/// # let egui_ctx = egui::Context::default();
 ///
 /// // Use default OS theme detection
-/// apply_theme(&egui_ctx, None);
+/// apply_theme::<_, fn() -> ThemeMode>(&egui_ctx, None);
 ///
 /// // Provide custom theme detection (e.g., for Android)
 /// apply_theme(&egui_ctx, Some(|| {

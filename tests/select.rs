@@ -264,7 +264,9 @@ fn open_select_snapshot() -> TestResult {
         let options = egui_kittest::SnapshotOptions::new()
             .threshold(2.0)
             .max_failed_pixels(400);
-        match harness.try_snapshot_options(format!("select_open_{name}"), &options) {
+        match support::no_adapter_is_an_error(|| {
+            harness.try_snapshot_options(format!("select_open_{name}"), &options)
+        }) {
             Ok(()) => {}
             Err(egui_kittest::SnapshotError::RenderError { err }) => {
                 eprintln!("skipping snapshot, no renderer: {err}");

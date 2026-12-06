@@ -80,6 +80,7 @@ fn main() -> BuildResult {
     // Set rerun triggers
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-env-changed={DOWNLOAD_ENV}");
+    println!("cargo:rerun-if-env-changed=DOCS_RS");
 
     for collection in &COLLECTIONS {
         let feature = format!("CARGO_FEATURE_SVG_{}", collection.name.to_uppercase());
@@ -140,6 +141,11 @@ fn ensure_resources(resources_dir: &Path, cache_dir: &Path, name: &str) -> Build
 
     // If cached, nothing to do
     if cache_subdir.exists() && has_svg_files(&cache_subdir) {
+        return Ok(());
+    }
+
+    // docs.rs sandbox: no network, no local assets — emit empty maps and move on.
+    if env::var("DOCS_RS").is_ok() {
         return Ok(());
     }
 

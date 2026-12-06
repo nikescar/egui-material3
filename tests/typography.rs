@@ -49,7 +49,7 @@ fn one_renderer_at_a_time() -> std::sync::MutexGuard<'static, ()> {
 /// The rendered image, or `None` when there is no renderer (headless CI
 /// without a software adapter).
 fn render(harness: &mut Harness<'_>) -> Result<Option<image::RgbaImage>, String> {
-    match harness.render() {
+    match support::no_adapter_render_error(|| harness.render()) {
         Ok(image) => Ok(Some(image)),
         Err(err) if err.contains("adapter") || err.contains("Adapter") => {
             eprintln!("skipping pixel check, no renderer: {err}");
@@ -79,7 +79,7 @@ fn fill_window(ui: &egui::Ui, color: Color32) {
 
 fn snapshot(harness: &mut Harness<'_>, name: &str) -> TestResult {
     let options = SnapshotOptions::new().threshold(2.0).max_failed_pixels(200);
-    match harness.try_snapshot_options(name, &options) {
+    match support::no_adapter_is_an_error(|| harness.try_snapshot_options(name, &options)) {
         Ok(()) => Ok(()),
         Err(SnapshotError::RenderError { err }) => {
             eprintln!("skipping snapshot, no renderer: {err}");
