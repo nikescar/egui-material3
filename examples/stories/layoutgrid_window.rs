@@ -1,5 +1,6 @@
 #![doc(hidden)]
 
+use super::bing_wallpaper::BingGridState;
 use crate::{layout_grid, GridTile, GridTileBar, MaterialButton, MaterialCard2};
 use eframe::egui::{self, Color32, Ui, Window};
 
@@ -15,6 +16,7 @@ pub struct LayoutGridWindow {
     show_grid_tiles: bool,
     show_elevation_demo: bool,
     interactive_card_count: usize,
+    bing: BingGridState,
 }
 
 impl Default for LayoutGridWindow {
@@ -30,6 +32,7 @@ impl Default for LayoutGridWindow {
             show_grid_tiles: true,
             show_elevation_demo: true,
             interactive_card_count: 6,
+            bing: BingGridState::new(),
         }
     }
 }
@@ -37,6 +40,8 @@ impl Default for LayoutGridWindow {
 impl LayoutGridWindow {
     pub fn show(&mut self, ctx: &egui::Context) {
         let mut open = self.open;
+        self.bing.poll();
+        self.bing.ensure_loading();
         Window::new("Layout Grid Stories")
             .open(&mut open)
             .default_size([1200.0, 800.0])
@@ -59,6 +64,11 @@ impl LayoutGridWindow {
                         ui.add_space(20.0);
                         self.render_elevation_demo(ui);
                     }
+
+                    ui.add_space(40.0);
+                    ui.separator();
+                    ui.add_space(4.0);
+                    self.render_bing_grid(ui);
                 });
             });
         self.open = open;
@@ -718,5 +728,60 @@ impl LayoutGridWindow {
             });
 
         ui.add(comparison_grid);
+    }
+
+    fn render_bing_grid(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.heading("Interactive Grid Demo — Bing Wallpapers");
+            if self.bing.loading {
+                ui.spinner();
+            }
+        });
+
+        if let Some(err) = &self.bing.error {
+            ui.colored_label(egui::Color32::RED, format!("Error: {err}"));
+            return;
+        }
+
+        if self.bing.images.is_empty() {
+            if !self.bing.loading {
+                ui.label("Loading manifest…");
+            }
+            return;
+        }
+
+        let images = self.bing.visible_images().to_vec();
+        let available = ui.available_width();
+        // 4 cards per row, minimal 2dp gutter
+        let gutter = 2.0;
+        let col_width = (available - gutter * 3.0) / 4.0;
+        let img_height = (col_width * 240.0 / 320.0).round(); // 4:3
+
+        let old_item_spacing = ui.spacing().item_spacing;
+        ui.spacing_mut().item_spacing = egui::vec2(gutter, gutter);
+
+        for chunk in images.chunks(4) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(gutter, gutter);
+                for img in chunk {
+                    ui.add(
+                        MaterialCard2::elevated()
+                            .media_image(img.thumbnail_url.as_str())
+                            .media_height(img_height)
+                            .header(&img.title, Some(img.date.as_str()))
+                            .width(col_width),
+                    );
+                }
+            });
+        }
+
+        ui.spacing_mut().item_spacing = old_item_spacing;
+
+        if self.bing.has_more() {
+            ui.add_space(4.0);
+            if ui.add(MaterialButton::filled("Load More")).clicked() {
+                self.bing.load_more(4);
+            }
+        }
     }
 }
