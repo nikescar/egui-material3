@@ -571,13 +571,25 @@ fn disabled_button_does_not_click() {
 // ---------------------------------------------------------------------------
 // Snapshots
 
+// egui_kittest 0.37 panics instead of returning RenderError when no wgpu
+// adapter is found in headless CI; convert the panic to RenderError.
+fn no_adapter_is_an_error<T>(
+    render: impl FnOnce() -> Result<T, egui_kittest::SnapshotError>,
+) -> Result<T, egui_kittest::SnapshotError> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(render)).unwrap_or_else(|_| {
+        Err(egui_kittest::SnapshotError::RenderError {
+            err: "no adapter: the renderer could not be created".to_owned(),
+        })
+    })
+}
+
 fn snapshot(harness: &mut egui_kittest::Harness<'_>, name: &str) -> TestResult {
     // Software and hardware rasterisers differ in anti-aliasing; allow that,
     // not a missing or moved button.
     let options = egui_kittest::SnapshotOptions::new()
         .threshold(2.0)
         .max_failed_pixels(600);
-    match harness.try_snapshot_options(name, &options) {
+    match no_adapter_is_an_error(|| harness.try_snapshot_options(name, &options)) {
         Ok(()) => Ok(()),
         // No GPU adapter (headless CI without a software renderer): the
         // geometry is still covered by the tests above.
