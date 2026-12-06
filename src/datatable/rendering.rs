@@ -446,7 +446,8 @@ impl<'a> MaterialDataTable<'a> {
         style.visuals.widgets.inactive.fg_stroke.color = on_surface;
         style.visuals.widgets.hovered.fg_stroke.color = on_surface;
         style.visuals.widgets.active.fg_stroke.color = on_surface;
-        style.visuals.striped = true;
+        style.visuals.grid.striped = true;
+        style.visuals.table.striped = true;
         style.visuals.faint_bg_color = stripe_color;
         ui.set_style(style);
 

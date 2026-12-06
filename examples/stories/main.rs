@@ -1,7 +1,6 @@
 #![doc(hidden)]
 
 use eframe::egui::{self};
-use egui_file_dialog::FileDialog;
 use egui_material3::theme::{
     load_fonts, load_themes, setup_google_fonts, setup_local_fonts_from_bytes, setup_local_theme,
 };
@@ -123,7 +122,6 @@ fn main() -> Result<(), eframe::Error> {
 
 struct MaterialApp {
     // Theme changer controls
-    file_dialog: FileDialog,
     selected_file_path: Option<PathBuf>,
     color_pickers_open: HashMap<String, bool>,
     // Demo windows
@@ -170,7 +168,6 @@ struct MaterialApp {
 impl Default for MaterialApp {
     fn default() -> Self {
         Self {
-            file_dialog: FileDialog::new(),
             selected_file_path: None,
             color_pickers_open: HashMap::new(),
             actionsheet_window: ActionSheetWindow::default(),
@@ -243,8 +240,7 @@ impl MaterialApp {
     }
 
     fn load_theme_file(&mut self) {
-        // Open the file dialog to pick a file.
-        self.file_dialog.pick_file();
+        // egui-file-dialog removed pending egui 0.38 support
     }
 
     /// Apply Material Design 3 theme colors to egui context
@@ -428,23 +424,6 @@ impl eframe::App for MaterialApp {
         }
 
         // Update the file dialog
-        self.file_dialog.update(ctx);
-
-        // Check if the user picked a file.
-        if let Some(path) = self.file_dialog.take_picked() {
-            match self.load_theme_from_file(&path) {
-                Ok(theme) => {
-                    self.selected_file_path = Some(path.clone());
-                    self.update_theme(|global_theme| {
-                        global_theme.material_theme = Some(theme);
-                        global_theme.selected_colors.clear();
-                    });
-                }
-                Err(e) => {
-                    eprintln!("Failed to load theme file: {}", e);
-                }
-            }
-        }
 
         egui::CentralPanel::default().show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {

@@ -98,7 +98,6 @@ egui_extras = { git = "https://github.com/emilk/egui", default-features = false,
 # egui_extras = { git = "https://github.com/emilk/egui", default-features = false, features = ["image", "svg", "svg_text"] }
 
 ureq = { version = "2.12", features = ["json"] }
-egui-file-dialog = "0.16"
 webbrowser = { version = "1.2.0", default-features = false }
 glob = "0.3"
 smol = { version = "2.0" }
@@ -182,3 +181,9 @@ panic = "abort"
 # $ cargo doc --lib --no-deps
 # $ cargo publish
 # $ cargo publish --dry-run
+
+[patch.crates-io]
+egui = { git = "https://github.com/emilk/egui" }
+eframe = { git = "https://github.com/emilk/egui" }
+egui_extras = { git = "https://github.com/emilk/egui" }
+egui_kittest = { git = "https://github.com/emilk/egui" }
