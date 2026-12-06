@@ -141,11 +141,6 @@ path = "examples/mvvm_counter_example.rs"
 name = "mvvm_todo_example"
 path = "examples/mvvm_todo_example.rs"
 
-[[example]]
-name = "svg_icon_demo"
-path = "examples/svg_icon_demo.rs"
-required-features = ["svg_emoji"]
-
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
