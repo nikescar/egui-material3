@@ -1,13 +1,16 @@
 name: Backport
 
 on:
-  pull_request:
+  pull_request_target:
     types: [closed]
 
 jobs:
   backport:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
