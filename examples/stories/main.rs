@@ -124,6 +124,7 @@ fn main() -> Result<(), eframe::Error> {
     )
 }
 
+#[derive(Default)]
 struct MaterialApp {
     // Theme changer controls
     selected_file_path: Option<PathBuf>,
@@ -233,15 +234,6 @@ impl MaterialApp {
         let mut theme = theme::theme_context_of(ctx);
         update_fn(&mut theme);
         apply_story_theme(ctx, &theme);
-    }
-
-    fn load_theme_from_file(
-        &self,
-        file_path: &PathBuf,
-    ) -> Result<MaterialThemeFile, Box<dyn std::error::Error>> {
-        let content = std::fs::read_to_string(file_path)?;
-        let theme: MaterialThemeFile = serde_json::from_str(&content)?;
-        Ok(theme)
     }
 
     fn load_theme_file(&mut self) {

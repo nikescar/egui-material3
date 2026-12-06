@@ -965,7 +965,7 @@ mod tests {
         );
         let decoded = decode_limited(&png(1024, 8));
         assert_eq!(
-            decoded.map(|image| image.size),
+            decoded.map(|image| image.resolution()),
             Some([512, 4]),
             "a large image should be scaled to fit 512 x 512"
         );
