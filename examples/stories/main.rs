@@ -710,7 +710,10 @@ impl eframe::App for MaterialApp {
                         self.dialog_window.open = true;
                     }
 
-                    if ui.add(MaterialButton::filled("Navigation Drawer Stories")).clicked() {
+                    if ui
+                        .add(MaterialButton::filled("Navigation Drawer Stories"))
+                        .clicked()
+                    {
                         self.drawer_window.open = true;
                     }
 
