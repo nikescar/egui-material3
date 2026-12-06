@@ -82,7 +82,7 @@ futures = { version = "0.3", optional = true } # for spreadsheet feature (async 
 
 [dev-dependencies]
 # Headless widget tests: AccessKit queries, simulated input, wgpu snapshots.
-egui_kittest = { version = "0.37", features = ["snapshot", "wgpu"] }
+egui_kittest = { version = "0.37", features = ["snapshot"] } # wgpu added per-OS below
 egui_extras = { version = "0.37", default-features = false, features = ["image", "svg", "svg_text"] }
 # egui_extras = { git = "https://github.com/emilk/egui", default-features = false, features = ["image", "svg", "svg_text"] }
 
@@ -93,18 +93,23 @@ glob = "0.3"
 smol = { version = "2.0" }
 async-channel = { version = "2.3" }
 
-# Windows/macOS: the examples need eframe (Linux/BSD and Android get it from the
-# target-specific sections below)
+# Windows/macOS: wgpu → DirectX 12 / Metal
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dev-dependencies]
-eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links"] }
+eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "wgpu", "links"] }
+egui_kittest = { version = "0.37", features = ["wgpu"] }
 
-# Android specific dependencies
-[target.'cfg(target_os = "android")'.dependencies]
+# Linux: wgpu → Vulkan, with both windowing backends
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"] }
+egui_kittest = { version = "0.37", features = ["wgpu"] }
+
+# BSD: glow + X11 only (wgpu has no BSD backend)
+[target.'cfg(any(target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))'.dev-dependencies]
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "x11"] }
+
+# Android: glow (examples / local device testing)
+[target.'cfg(target_os = "android")'.dev-dependencies]
 eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "android-native-activity"] }
-
-# Linux/BSD-specific dependencies for proper windowing support
-[target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))'.dependencies]
-eframe = { version = "0.37", features = ["default_fonts", "glow", "x11", "wayland"] }
 
 # Wasm specific dependencies
 [target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]

@@ -94,8 +94,6 @@ fn main() -> Result<(), eframe::Error> {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([800.0, 1200.0]),
-        #[cfg(target_os = "openbsd")]
-        renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
 
