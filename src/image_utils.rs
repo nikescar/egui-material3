@@ -167,7 +167,7 @@ fn decode_png_limited(png_bytes: &[u8]) -> Result<image::DynamicImage, String> {
         .map_err(|e| format!("Failed to decode PNG: {}", e))
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "svg"))]
 mod tests {
     use super::*;
 

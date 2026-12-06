@@ -1,4 +1,5 @@
 #![doc(hidden)]
+#![allow(dead_code)]
 
 use crate::menu::{Corner, FocusState, MenuButtonThemeData, MenuStyle, Positioning};
 use crate::{menu, menu_item, MaterialButton, MaterialCheckbox};

@@ -8,7 +8,6 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Woojae Park <nikescar@gmail.com>"]
 description = "Material Design 3 components for egui with comprehensive theming support"
-homepage = "https://github.com/nikescar/egui-material3"
 repository = "https://github.com/nikescar/egui-material3"
 documentation = "https://docs.rs/egui-material3"
 readme = "README.md"

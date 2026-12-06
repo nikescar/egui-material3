@@ -1,4 +1,5 @@
 #![doc(hidden)]
+#![allow(dead_code)]
 
 use crate::{checkbox, MaterialButton, MaterialCheckbox};
 use eframe::egui::{self, Window};

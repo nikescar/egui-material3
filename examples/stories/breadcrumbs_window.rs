@@ -1,4 +1,5 @@
 #![doc(hidden)]
+#![allow(dead_code)]
 
 use crate::{breadcrumbs, MaterialButton};
 use eframe::egui::{self, Ui, Window};
