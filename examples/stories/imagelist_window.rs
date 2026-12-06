@@ -366,10 +366,7 @@ impl ImageListWindow {
 
         for (rect, url, loaded, failed) in render_items {
             if loaded {
-                ui.put(
-                    rect,
-                    egui::Image::from_uri(url.as_str()).fit_to_exact_size(rect.size()),
-                );
+                egui::Image::from_uri(url.as_str()).paint_at(ui, rect);
             } else {
                 painter.rect_filled(
                     rect,
