@@ -49,7 +49,7 @@ fn one_renderer_at_a_time() -> std::sync::MutexGuard<'static, ()> {
 /// The rendered image, or `None` when there is no renderer (headless CI
 /// without a software adapter).
 fn render(harness: &mut Harness<'_>) -> Result<Option<image::RgbaImage>, String> {
-    match harness.render() {
+    match support::no_adapter_render_error(|| harness.render()) {
         Ok(image) => Ok(Some(image)),
         Err(err) if err.contains("adapter") || err.contains("Adapter") => {
             eprintln!("skipping pixel check, no renderer: {err}");

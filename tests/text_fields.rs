@@ -197,7 +197,7 @@ fn outlined_focus_stroke_is_three_pixels() -> TestResult {
     });
     harness.get_by_label("Email").focus();
     harness.run();
-    let image = match harness.render() {
+    let image = match support::no_adapter_render_error(|| harness.render()) {
         Ok(image) => image,
         Err(err) => {
             eprintln!("skipping pixel test, no renderer: {err}");

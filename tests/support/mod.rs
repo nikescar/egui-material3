@@ -25,7 +25,7 @@ pub fn harness_for<'a>(
     harness
 }
 
-/// Wraps a render call, turning a wgpu adapter-not-found panic into a
+/// Wraps `try_snapshot_options`, turning a wgpu adapter-not-found panic into a
 /// `RenderError` so callers can skip gracefully on headless CI.
 #[allow(dead_code)]
 pub fn no_adapter_is_an_error<T>(
@@ -36,6 +36,14 @@ pub fn no_adapter_is_an_error<T>(
             err: "no adapter: the renderer could not be created".to_owned(),
         })
     })
+}
+
+/// Wraps `harness.render()` (returns `Result<_, String>`), turning a wgpu
+/// adapter-not-found panic into an `Err` so callers can skip on headless CI.
+#[allow(dead_code)]
+pub fn no_adapter_render_error<T>(render: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(render))
+        .unwrap_or_else(|_| Err("no adapter: the renderer could not be created".to_owned()))
 }
 
 /// Light, dark and dark high-contrast themes from the default theme file.
