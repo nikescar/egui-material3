@@ -1,3 +1,4 @@
+#![allow(unused_imports, unexpected_cfgs, dead_code)]
 use eframe::egui;
 use egui_material3::{
     theme::{

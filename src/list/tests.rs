@@ -1,6 +1,7 @@
 //! Tests for MaterialList multiline text handling
 
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests {
     use crate::list::{ListItem, MaterialList};
 
@@ -9,7 +10,7 @@ mod tests {
     fn test_multiline_secondary_text_height_calculation() {
         // Arrange: Create item with 5-line secondary text
         let secondary_text = "Line 1\nLine 2\nLine 3\nLine 4\nLine 5";
-        let item = ListItem::new("Title").secondary_text(secondary_text);
+        let _item = ListItem::new("Title").secondary_text(secondary_text);
 
         // Act: Count lines in secondary text
         let line_count = secondary_text.split('\n').count();
@@ -51,19 +52,19 @@ mod tests {
     #[test]
     fn test_multiline_with_trailing_widgets() {
         // Arrange: Create list with multiline item + trailing widget
-        let list = MaterialList::new()
-            .id("test_multiline_trailing")
-            .item(
-                ListItem::new("Design mockups")
-                    .secondary_text("Create wireframes\nDesign high-fidelity mockups\nGet stakeholder approval")
-                    .leading_icon("article".to_string())
-                    .trailing_widget(|ui| {
-                        ui.horizontal(|ui| {
-                            ui.button("Edit");
-                            ui.button("Delete");
-                        });
-                    }),
-            );
+        let list = MaterialList::new().id("test_multiline_trailing").item(
+            ListItem::new("Design mockups")
+                .secondary_text(
+                    "Create wireframes\nDesign high-fidelity mockups\nGet stakeholder approval",
+                )
+                .leading_icon("article".to_string())
+                .trailing_widget(|ui| {
+                    ui.horizontal(|ui| {
+                        let _ = ui.button("Edit");
+                        let _ = ui.button("Delete");
+                    });
+                }),
+        );
 
         // Assert: List has 1 item
         assert_eq!(list.items.len(), 1);
@@ -91,7 +92,7 @@ mod tests {
                         ui.label("Team Size: 12");
                     })
                     .trailing_widget(|ui| {
-                        ui.button("Edit");
+                        let _ = ui.button("Edit");
                     }),
             );
 
@@ -126,6 +127,9 @@ mod tests {
         let secondary_lines = item.secondary_text.as_ref().unwrap().split('\n').count();
         let total_text_lines = 1 + 1 + secondary_lines; // overline + primary + secondary
 
-        assert_eq!(total_text_lines, 4, "Should have 4 text lines (overline + primary + 2 secondary)");
+        assert_eq!(
+            total_text_lines, 4,
+            "Should have 4 text lines (overline + primary + 2 secondary)"
+        );
     }
 }

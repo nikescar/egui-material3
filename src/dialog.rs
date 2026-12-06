@@ -68,6 +68,7 @@ pub enum DialogType {
 /// - Elevation: 6dp (24dp shadow)
 /// - Surface color background
 /// - Minimum touch target: 48x48dp for actions
+#[allow(clippy::type_complexity)]
 pub struct MaterialDialog<'a> {
     /// Unique identifier for the dialog
     id: Id,

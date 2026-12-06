@@ -1,6 +1,16 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 use egui_material3::theme::{apply_theme, set_theme_mode, ThemeMode};
 
-fn lum(c: egui::Color32) -> u32 { c.r() as u32 + c.g() as u32 + c.b() as u32 }
+fn lum(c: egui::Color32) -> u32 {
+    c.r() as u32 + c.g() as u32 + c.b() as u32
+}
 
 #[test]
 fn dark_mode_visuals_use_dark_scheme() {
@@ -28,5 +38,8 @@ fn auto_mode_follows_detector() {
     let dark = ctx.style().visuals.panel_fill;
     apply_theme(&ctx, Some(|| ThemeMode::Light));
     let light = ctx.style().visuals.panel_fill;
-    assert!(lum(dark) < lum(light), "Auto+Dark detector not dark: {dark:?} vs {light:?}");
+    assert!(
+        lum(dark) < lum(light),
+        "Auto+Dark detector not dark: {dark:?} vs {light:?}"
+    );
 }

@@ -1,4 +1,10 @@
 #![doc(hidden)]
+#![allow(
+    dead_code,
+    unused_variables,
+    clippy::field_reassign_with_default,
+    clippy::vec_init_then_push
+)]
 
 use crate::{
     timeline, MaterialButton, MaterialCard2, TimelineDot, TimelineDotColor, TimelineDotVariant,
@@ -903,7 +909,7 @@ impl TimelineWindow {
                         .opposite_content("09:00 AM")
                         .content("App Launched: YouTube")
                         .min_height(60.0)
-                        .dot(if let Some(tex) = self.sample_textures.get(0) {
+                        .dot(if let Some(tex) = self.sample_textures.first() {
                             TimelineDot::new()
                                 .color(TimelineDotColor::Primary)
                                 .texture_icon(tex.id())

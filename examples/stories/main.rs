@@ -1,6 +1,6 @@
 #![doc(hidden)]
 
-use eframe::egui::{self, Color32};
+use eframe::egui::{self};
 use egui_file_dialog::FileDialog;
 use egui_material3::theme::{
     load_fonts, load_themes, setup_google_fonts, setup_local_fonts_from_bytes, setup_local_theme,
@@ -105,13 +105,8 @@ fn main() -> Result<(), eframe::Error> {
                 "MaterialSymbolsOutlined",
                 include_bytes!("../../resources/MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf"),
             );
-            setup_local_fonts_from_bytes(
-                "Nanum Gothic",
-                include_bytes!("../../resources/nanum-gothic.ttf"),
-            );
             // Prepare Google Sans Code font for Material Design (default)
             setup_google_fonts(Some("Google Sans Code"));
-            setup_google_fonts(Some("Nanum Gothic"));
             // Prepare themes from build-time constants
             setup_local_theme(None);
             // Install image loaders
@@ -228,7 +223,7 @@ impl MaterialApp {
         F: FnOnce(&mut MaterialThemeContext),
     {
         if let Ok(mut theme) = get_global_theme().lock() {
-            update_fn(&mut *theme);
+            update_fn(&mut theme);
         }
     }
 

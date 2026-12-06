@@ -1,4 +1,10 @@
 #![doc(hidden)]
+#![allow(
+    dead_code,
+    unused_variables,
+    clippy::field_reassign_with_default,
+    clippy::vec_init_then_push
+)]
 
 use crate::{dialog, MaterialButton};
 use eframe::egui::{self, Window};
@@ -541,10 +547,9 @@ impl DialogWindow {
                         if ui
                             .add(MaterialButton::outlined("Previous").enabled(can_go_back))
                             .clicked()
+                            && self.wizard_current_step > 0
                         {
-                            if self.wizard_current_step > 0 {
-                                self.wizard_current_step -= 1;
-                            }
+                            self.wizard_current_step -= 1;
                         }
 
                         ui.add_space(10.0);

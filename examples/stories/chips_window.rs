@@ -2,10 +2,7 @@
 
 #[cfg(feature = "svg_emoji")]
 use crate::svg_emoji::SOLAR_ICONS;
-use crate::{
-    assist_chip, filter_chip, image_utils, input_chip, suggestion_chip, MaterialButton,
-    MaterialCheckbox,
-};
+use crate::{assist_chip, filter_chip, image_utils, input_chip, suggestion_chip, MaterialButton};
 use eframe::egui::{self, Window};
 
 #[doc(hidden)]
@@ -83,7 +80,10 @@ impl ChipsWindow {
                             let ext_lower = ext.to_lowercase();
                             if ext_lower == "ttf" || ext_lower == "otf" {
                                 if let Some(name) = path.file_stem().and_then(|n| n.to_str()) {
-                                    fonts.push((name.to_string(), path.to_string_lossy().to_string()));
+                                    fonts.push((
+                                        name.to_string(),
+                                        path.to_string_lossy().to_string(),
+                                    ));
                                     dir_font_count += 1;
                                 }
                             }
@@ -93,7 +93,8 @@ impl ChipsWindow {
                             if let Ok(sub_entries) = std::fs::read_dir(&path) {
                                 for sub_entry in sub_entries.flatten() {
                                     let sub_path = sub_entry.path();
-                                    if let Some(ext) = sub_path.extension().and_then(|e| e.to_str()) {
+                                    if let Some(ext) = sub_path.extension().and_then(|e| e.to_str())
+                                    {
                                         let ext_lower = ext.to_lowercase();
                                         if ext_lower == "ttf" || ext_lower == "otf" {
                                             if let Some(name) =
@@ -119,7 +120,7 @@ impl ChipsWindow {
             }
         }
 
-        fonts.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+        fonts.sort_by_key(|a| a.0.to_lowercase());
         println!("Total fonts found: {}", fonts.len());
         fonts
     }
@@ -360,7 +361,7 @@ impl ChipsWindow {
         ui.heading("Small Assist Chips");
 
         let label = self.label.clone();
-        let l = |default: &str| -> String {
+        let _l = |default: &str| -> String {
             if label.is_empty() {
                 default.to_string()
             } else {
@@ -461,7 +462,7 @@ impl ChipsWindow {
         ui.heading("Small Filter Chips");
 
         let label = self.label.clone();
-        let l = |default: &str| -> String {
+        let _l = |default: &str| -> String {
             if label.is_empty() {
                 default.to_string()
             } else {

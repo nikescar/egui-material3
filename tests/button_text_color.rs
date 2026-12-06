@@ -1,7 +1,15 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 // Tests for Filled button text color in light and dark modes
 // Verifies Material Design 3 spec compliance
 
-use egui_material3::theme::{get_global_color, get_global_theme, MaterialThemeContext, ThemeMode};
+use egui_material3::theme::{get_global_color, get_global_theme, MaterialThemeContext};
 
 #[test]
 fn test_filled_button_text_color_light_mode() {
@@ -51,7 +59,7 @@ fn test_theme_dark_mode_detection() {
     egui_material3::theme::update_global_theme(theme.clone());
 
     if let Ok(global) = get_global_theme().lock() {
-        assert_eq!(global.dark_mode, false, "Should be in light mode");
+        assert!(!global.dark_mode, "Should be in light mode");
     }
 
     // Act & Assert - Dark mode
@@ -59,6 +67,6 @@ fn test_theme_dark_mode_detection() {
     egui_material3::theme::update_global_theme(theme);
 
     if let Ok(global) = get_global_theme().lock() {
-        assert_eq!(global.dark_mode, true, "Should be in dark mode");
+        assert!(global.dark_mode, "Should be in dark mode");
     }
 }

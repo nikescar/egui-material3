@@ -1,9 +1,6 @@
 #![doc(hidden)]
 
-use crate::{
-    snackbar, snackbar_with_action, MaterialButton, MaterialCheckbox, SnackBarBehavior,
-    SnackbarPosition,
-};
+use crate::{snackbar, snackbar_with_action, MaterialButton, SnackBarBehavior, SnackbarPosition};
 use eframe::egui::{self, Ui, Window};
 use std::time::Instant;
 

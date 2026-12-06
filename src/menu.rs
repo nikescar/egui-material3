@@ -676,7 +676,7 @@ fn render_menu_content<'a>(
     ui.painter().rect_stroke(
         rect,
         style.corner_radius,
-        Stroke::new(1.0, outline_variant),
+        Stroke::new(1.0_f32, outline_variant),
         egui::epaint::StrokeKind::Outside,
     );
 
@@ -797,7 +797,7 @@ fn render_menu_content<'a>(
 
             ui.painter().line_segment(
                 [divider_start, divider_end],
-                Stroke::new(1.0, outline_variant),
+                Stroke::new(1.0_f32, outline_variant),
             );
             current_y += 1.0;
         }

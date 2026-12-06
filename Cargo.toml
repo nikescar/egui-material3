@@ -8,7 +8,6 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Woojae Park <nikescar@gmail.com>"]
 description = "Material Design 3 components for egui with comprehensive theming support"
-homepage = "https://github.com/nikescar/egui-material3"
 repository = "https://github.com/nikescar/egui-material3"
 documentation = "https://docs.rs/egui-material3"
 readme = "README.md"
@@ -83,7 +82,7 @@ async-channel = { version = "2.3" }
 eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "android-native-activity"] }
 
 # Linux/BSD-specific dependencies for proper windowing support
-[target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))'.dev-dependencies]
 eframe = { version = "0.33", features = ["default_fonts", "glow", "x11", "wayland"] }
 
 # Wasm specific dependencies
@@ -109,6 +108,11 @@ path = "examples/widget_gallery_example.rs"
 [[example]]
 name = "stories"
 path = "examples/stories/main.rs"
+
+[[example]]
+name = "svg_icon_demo"
+path = "examples/svg_icon_demo.rs"
+required-features = ["svg_emoji"]
 
 [[example]]
 name = "mvvm_counter_example"

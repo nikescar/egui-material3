@@ -968,14 +968,14 @@ impl Widget for MaterialSnackbarWithOffset<'_> {
                     egui::pos2(center.x - icon_size / 2.0, center.y - icon_size / 2.0),
                     egui::pos2(center.x + icon_size / 2.0, center.y + icon_size / 2.0),
                 ],
-                Stroke::new(2.0, close_icon_color),
+                Stroke::new(2.0_f32, close_icon_color),
             );
             ui.painter().line_segment(
                 [
                     egui::pos2(center.x + icon_size / 2.0, center.y - icon_size / 2.0),
                     egui::pos2(center.x - icon_size / 2.0, center.y + icon_size / 2.0),
                 ],
-                Stroke::new(2.0, close_icon_color),
+                Stroke::new(2.0_f32, close_icon_color),
             );
 
             if close_response.clicked() {

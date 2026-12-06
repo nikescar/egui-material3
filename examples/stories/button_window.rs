@@ -6,22 +6,12 @@ use crate::MaterialButton;
 use eframe::egui::{self, epaint::Stroke, Ui, Vec2, Window};
 
 #[doc(hidden)]
+#[derive(Default)]
 pub struct ButtonWindow {
     pub open: bool,
     label: String,
     disabled: bool,
     soft_disabled: bool,
-}
-
-impl Default for ButtonWindow {
-    fn default() -> Self {
-        Self {
-            open: false,
-            label: String::new(),
-            disabled: false,
-            soft_disabled: false,
-        }
-    }
 }
 
 impl ButtonWindow {
@@ -184,7 +174,7 @@ impl ButtonWindow {
     fn render_small_buttons_with_svg_icons(&mut self, ui: &mut Ui) {
         ui.heading("Small Buttons with SVG Icons");
 
-        let disabled = self.is_disabled();
+        let _disabled = self.is_disabled();
 
         #[cfg(feature = "svg_emoji")]
         {
@@ -330,23 +320,23 @@ impl ButtonWindow {
         ui.horizontal(|ui| {
             let _ = ui.add(
                 MaterialButton::filled(self.label_or("Stroke 2px"))
-                    .stroke(Stroke::new(2.0, egui::Color32::RED)),
+                    .stroke(Stroke::new(2.0_f32, egui::Color32::RED)),
             );
             let _ = ui.add(
                 MaterialButton::outlined(self.label_or("Stroke 2px"))
-                    .stroke(Stroke::new(2.0, egui::Color32::BLUE)),
+                    .stroke(Stroke::new(2.0_f32, egui::Color32::BLUE)),
             );
             let _ = ui.add(
                 MaterialButton::text(self.label_or("Stroke 1px"))
-                    .stroke(Stroke::new(1.0, egui::Color32::GREEN)),
+                    .stroke(Stroke::new(1.0_f32, egui::Color32::GREEN)),
             );
             let _ = ui.add(
                 MaterialButton::elevated(self.label_or("Stroke 3px"))
-                    .stroke(Stroke::new(3.0, egui::Color32::GOLD)),
+                    .stroke(Stroke::new(3.0_f32, egui::Color32::GOLD)),
             );
             let _ = ui.add(
                 MaterialButton::filled_tonal(self.label_or("Stroke 2px"))
-                    .stroke(Stroke::new(2.0, egui::Color32::from_rgb(200, 100, 255))),
+                    .stroke(Stroke::new(2.0_f32, egui::Color32::from_rgb(200, 100, 255))),
             );
         });
     }

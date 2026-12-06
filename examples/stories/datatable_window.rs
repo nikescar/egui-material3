@@ -1,12 +1,14 @@
 #![doc(hidden)]
+#![allow(
+    dead_code,
+    unused_variables,
+    clippy::field_reassign_with_default,
+    clippy::vec_init_then_push
+)]
 
 use crate::datatable::{CompactMode, RowAction, SortDirection as DataTableSortDirection};
-use crate::{
-    data_table, dialog, tabs_secondary, DataTableCell, DataTableTheme, MaterialButton,
-    MaterialCheckbox, MaterialInput,
-};
+use crate::{data_table, dialog, DataTableCell, DataTableTheme, MaterialButton, MaterialInput};
 use eframe::egui::{self, Color32, Id, Ui, Window};
-use egui_material3::{ListItem, MaterialList};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
@@ -271,7 +273,6 @@ impl DataTableWindow {
                     let _ = webbrowser::open("https://m2.material.io/components/data-tables");
                 }
             });
-
         });
     }
 
@@ -444,7 +445,7 @@ impl DataTableWindow {
                     let mut new_rows = Vec::new();
                     let mut new_selection = Vec::new();
 
-                    for (_idx, (row, &selected)) in self.interactive_rows.iter().zip(self.interactive_selection.iter()).enumerate() {
+                    for (row, &selected) in self.interactive_rows.iter().zip(self.interactive_selection.iter()) {
                         if !selected {
                             new_rows.push(row.clone());
                             new_selection.push(false);

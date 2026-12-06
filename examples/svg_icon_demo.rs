@@ -3,6 +3,8 @@
 /// This example shows how to use SVG icons from the svg_emoji module
 /// with various Material Design 3 components.
 use eframe::egui;
+#[cfg(feature = "svg_emoji")]
+use egui_material3::svg_emoji::{NOTO_EMOJIS, SOLAR_ICONS, TWEMOJI};
 use egui_material3::{
     // Chips
     assist_chip,
@@ -14,8 +16,6 @@ use egui_material3::{
     icon_button_standard,
     input_chip,
     suggestion_chip,
-    // SVG emoji collections
-    svg_emoji::{NOTO_EMOJIS, SOLAR_ICONS, TWEMOJI},
     // Theme functions
     theme::{
         load_fonts, load_themes, setup_google_fonts, setup_local_fonts, setup_local_theme,

@@ -1,6 +1,14 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 //! Tests for Material Design 3 color role compliance in DataTable
 
-use egui_material3::{data_table, theme::get_global_color, DataTableCell, DataTableTheme};
+use egui_material3::{theme::get_global_color, DataTableTheme};
 
 #[test]
 fn test_datatable_default_theme_uses_surface_container() {
