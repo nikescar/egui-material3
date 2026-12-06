@@ -1,3 +1,11 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 //! Integration test for wrapped text padding balance
 //!
 //! This test verifies that when secondary text wraps due to width constraints

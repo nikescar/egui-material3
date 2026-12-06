@@ -108,7 +108,6 @@ fn main() -> Result<(), eframe::Error> {
             );
             // Prepare Google Sans Code font for Material Design (default)
             setup_google_fonts(Some("Google Sans Code"));
-            setup_google_fonts(Some("Nanum Gothic"));
             // Prepare themes from build-time constants
             setup_local_theme(None);
             // Install image loaders

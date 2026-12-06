@@ -1,3 +1,11 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 // Tests for Filled button text color in light and dark modes
 // Verifies Material Design 3 spec compliance
 

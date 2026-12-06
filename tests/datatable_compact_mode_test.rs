@@ -1,7 +1,8 @@
-/// Test: DataTable CompactMode override functionality
-///
-/// Verifies that tables can be forced into specific display modes regardless
-/// of their actual width using the .compact_mode() builder method.
+#![allow(unused_must_use, unused_imports)]
+//! Test: DataTable CompactMode override functionality
+//!
+//! Verifies that tables can be forced into specific display modes regardless
+//! of their actual width using the .compact_mode() builder method.
 use egui::{Context, Id};
 use egui_material3::datatable::{data_table, CompactMode};
 

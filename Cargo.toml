@@ -93,7 +93,7 @@ futures = { version = "0.3", optional = true } # for spreadsheet feature (async 
 
 [dev-dependencies]
 # Headless widget tests: AccessKit queries, simulated input, wgpu snapshots.
-egui_kittest = { version = "0.37", features = ["snapshot", "wgpu"] }
+egui_kittest = { version = "0.37", features = ["snapshot"] } # wgpu added per-OS below
 egui_extras = { version = "0.37", default-features = false, features = ["image", "svg", "svg_text"] }
 # egui_extras = { git = "https://github.com/emilk/egui", default-features = false, features = ["image", "svg", "svg_text"] }
 

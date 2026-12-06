@@ -1,3 +1,11 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 /// Test: DataTable sorting state persists across redraws and scrolling
 ///
 /// Verifies that when a user clicks a column header to sort, the sort state

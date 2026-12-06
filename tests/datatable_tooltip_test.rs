@@ -1,3 +1,11 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 //! Tests for DataTable cell tooltip functionality
 
 use egui_material3::DataTableTheme;

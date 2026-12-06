@@ -1,3 +1,11 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 /// Test: DataTable responsive design for small screens
 ///
 /// Verifies that tables automatically scale fonts and padding based on width:
