@@ -113,6 +113,37 @@ pub fn create_texture_from_png_bytes(
     Ok(texture)
 }
 
+/// Decodes a PNG no larger than [`MAX_DIMENSION`] on either side.
+fn decode_png_limited(png_bytes: &[u8]) -> Result<image::DynamicImage, String> {
+    let mut reader =
+        image::ImageReader::with_format(std::io::Cursor::new(png_bytes), image::ImageFormat::Png);
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_DIMENSION);
+    limits.max_image_height = Some(MAX_DIMENSION);
+    reader.limits(limits);
+    reader
+        .decode()
+        .map_err(|e| format!("Failed to decode PNG: {}", e))
+}
+
+#[cfg(all(test, feature = "svg"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_oversized_svg_is_refused() {
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100000" height="100000"/>"#;
+        assert!(
+            svg_to_png_bytes(svg).is_err(),
+            "an SVG over the size limit should be refused, not rasterised"
+        );
+        let small = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>"#;
+        assert!(
+            svg_to_png_bytes(small).is_ok(),
+            "a small SVG should rasterise"
+        );
+    }
+}
 // Material Icons support - using Unicode characters
 pub mod material_icons {
     pub const LOCAL_LAUNDRY_SERVICE: &str = "\u{e950}";
