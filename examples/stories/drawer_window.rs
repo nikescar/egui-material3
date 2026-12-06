@@ -102,8 +102,11 @@ impl DrawerWindow {
 
             // Scrim overlay when expanded — clicking collapses to rail
             if self.drawer_expanded {
-                let scrim_resp =
-                    ui.interact(content_rect, ui.id().with("scrim"), egui::Sense::click());
+                let scrim_resp = ui.interact(
+                    content_rect,
+                    ui.scope_id().with("scrim"),
+                    egui::Sense::click(),
+                );
                 ui.painter().rect_filled(
                     content_rect,
                     egui::CornerRadius::ZERO,
@@ -115,30 +118,30 @@ impl DrawerWindow {
             }
 
             // Content
-            ui.allocate_ui_at_rect(content_rect, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    let name = ITEMS
-                        .get(self.selected_idx)
-                        .map(|(_, n)| *n)
-                        .unwrap_or("Inbox");
-                    ui.add_space(16.0);
-                    ui.heading(format!("{name} — Content Area"));
-                    ui.add_space(8.0);
-                    if self.drawer_expanded {
-                        ui.colored_label(
-                            egui::Color32::GRAY,
-                            "Click anywhere on the dimmed area to collapse the drawer.",
-                        );
-                    } else {
-                        ui.label("Tap ☰ in the rail to expand the drawer.");
-                    }
-                    ui.add_space(8.0);
-                    ui.group(|ui| {
-                        ui.label("📧 New message from John Doe");
-                        ui.label("💼 Meeting invitation from Sarah");
-                        ui.label("📰 Newsletter from Tech Blog");
-                        ui.label("⚙️ System notification");
-                    });
+            let name = ITEMS
+                .get(self.selected_idx)
+                .map(|(_, n)| *n)
+                .unwrap_or("Inbox");
+            let drawer_expanded = self.drawer_expanded;
+            let mut content_ui = ui.new_child(egui::UiBuilder::new().max_rect(content_rect));
+            egui::ScrollArea::vertical().show(&mut content_ui, |ui| {
+                ui.add_space(16.0);
+                ui.heading(format!("{name} — Content Area"));
+                ui.add_space(8.0);
+                if drawer_expanded {
+                    ui.colored_label(
+                        egui::Color32::GRAY,
+                        "Click anywhere on the dimmed area to collapse the drawer.",
+                    );
+                } else {
+                    ui.label("Tap ☰ in the rail to expand the drawer.");
+                }
+                ui.add_space(8.0);
+                ui.group(|ui| {
+                    ui.label("📧 New message from John Doe");
+                    ui.label("💼 Meeting invitation from Sarah");
+                    ui.label("📰 Newsletter from Tech Blog");
+                    ui.label("⚙️ System notification");
                 });
             });
         });
