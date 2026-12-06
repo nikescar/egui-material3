@@ -16,7 +16,7 @@
 <tr><td><b>M3 tokens throughout</b></td><td>Colours, typography, shape, elevation, state layers, and AccessKit a11y roles wired to the M3 token system — not hard-coded values.</td></tr>
 <tr><td><b>Optional SVG icons</b></td><td>Solar (~1,200 icons), Noto Emoji (~3,600), and Twemoji (~3,700) bundled as optional features; rasterised with <code>resvg</code> at runtime (<code>svg</code> feature). Zero cost when unused.</td></tr>
 <tr><td><b>No feature is on by default</b></td><td><code>svg</code>, <code>system-theme</code>, <code>ondemand</code>, and <code>spreadsheet</code> are all opt-in; a minimal app pulls in only egui and serde.</td></tr>
-<tr><td><b>Interactive component explorer</b></td><td><code>cargo run --example stories</code> opens a live gallery with every component, all variants, and theme switching.</td></tr>
+<tr><td><b>Interactive component explorer</b></td><td><code>cargo run --example stories --features "glow,x11,wayland"</code> opens a live gallery with every component, all variants, and theme switching.</td></tr>
 </table>
 
 <img src="./resources/screenshot.png" alt="Material Design 3 Components" width="700"/>
@@ -71,6 +71,10 @@ egui-material3 = { version = "0.38", features = ["svg", "system-theme"] }
 
 | Feature | Default | What it adds |
 |---------|---------|-------------|
+| `glow` | off | OpenGL ES renderer. Required to run examples on Windows, macOS, Linux. |
+| `wgpu` | off | Vulkan / Metal renderer. Alternative to `glow` on desktop. |
+| `x11` | off | X11 windowing backend (Linux, BSD). Combine with `glow` or `wgpu`. |
+| `wayland` | off | Wayland windowing backend (Linux). Combine with `glow` or `wgpu`. |
 | `svg` | off | SVG icon rasterisation via resvg: `MaterialIconButton::svg`, `MaterialFab::svg_data`, `image_utils::svg_to_png_bytes`. Without it, SVG widgets paint nothing. |
 | `system-theme` | off | `detect_os_theme()` / `ThemeMode::Auto` follows the OS light/dark setting via the `dark-light` crate. Without it, returns `ThemeMode::Light`. |
 | `ondemand` | off | Online images in `MaterialImageList`; Google Fonts downloads in `setup_google_fonts`. |
@@ -79,6 +83,33 @@ egui-material3 = { version = "0.38", features = ["svg", "system-theme"] }
 | `svg_noto` | off | ~3,600 Noto Emoji embedded at compile time (enables `svg`). |
 | `svg_twemoji` | off | ~3,700 Twemoji embedded at compile time (enables `svg`). |
 | `svg_emoji` | off | All three icon collections above. |
+
+---
+
+## Renderer backend
+
+`egui-material3` does not pull in a renderer by default. Choose one and, on Linux/BSD, a windowing backend:
+
+| Feature | What it adds |
+|---------|-------------|
+| `glow`    | OpenGL ES renderer (primary choice for eframe 0.33) |
+| `wgpu`    | Vulkan / Metal renderer (alternative) |
+| `x11`     | X11 windowing (Linux, BSD) |
+| `wayland` | Wayland windowing (Linux) |
+
+```bash
+# Windows / macOS
+cargo run --example stories --features glow
+
+# Linux (glow + both windowing backends)
+cargo run --example stories --features "glow,x11,wayland"
+
+# BSD (X11 only)
+cargo run --example stories --features "glow,x11"
+
+# Android
+cargo run --example stories --features glow
+```
 
 ---
 
@@ -167,20 +198,23 @@ impl eframe::App for MyApp {
 ## Examples
 
 ```bash
-# Interactive component explorer — start here
-cargo run --example stories
+# Interactive component explorer — start here (Linux)
+cargo run --example stories --features "glow,x11,wayland"
+
+# Windows / macOS
+cargo run --example stories --features glow
 
 # Widget gallery
-cargo run --example widget_gallery_example
+cargo run --example widget_gallery_example --features "glow,x11,wayland"
 
 # Nobel Prize data table demo
-cargo run --example nobel_prizes_example
+cargo run --example nobel_prizes_example --features "glow,x11,wayland"
 
 # SVG icon demo (requires feature)
-cargo run --example svg_icon_demo --features svg_solar
+cargo run --example svg_icon_demo --features "glow,x11,wayland,svg_solar"
 
 # Run stories with optional features
-cargo run --example stories --features "svg,system-theme,ondemand"
+cargo run --example stories --features "glow,x11,wayland,svg,system-theme,ondemand"
 ```
 
 ---
@@ -200,7 +234,7 @@ Issues and pull requests are welcome. Please check the [open issues](https://git
 
 ```bash
 cargo build                          # check it compiles
-cargo run --example stories          # smoke-test the UI
+cargo run --example stories --features "glow,x11,wayland"   # smoke-test the UI (Linux)
 ```
 
 ## Contributors
