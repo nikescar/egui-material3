@@ -133,12 +133,9 @@ impl DrawerWindow {
                         egui::Color32::GRAY,
                         "Click anywhere on the dimmed area to collapse the drawer.",
                     );
-                } else {
-                    ui.label("Tap ☰ in the rail to expand the drawer.");
                 }
                 ui.add_space(8.0);
                 ui.group(|ui| {
-                    ui.label("📧 New message from John Doe");
                     ui.label("💼 Meeting invitation from Sarah");
                     ui.label("📰 Newsletter from Tech Blog");
                     ui.label("⚙️ System notification");
