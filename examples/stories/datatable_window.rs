@@ -1,9 +1,7 @@
 #![doc(hidden)]
 
 use crate::datatable::{CompactMode, RowAction, SortDirection as DataTableSortDirection};
-use crate::{
-    data_table, dialog, DataTableCell, DataTableTheme, MaterialButton, MaterialInput,
-};
+use crate::{data_table, dialog, DataTableCell, DataTableTheme, MaterialButton, MaterialInput};
 use eframe::egui::{self, Color32, Id, Ui, Window};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
