@@ -27,6 +27,7 @@ pub fn harness_for<'a>(
 
 /// Wraps a render call, turning a wgpu adapter-not-found panic into a
 /// `RenderError` so callers can skip gracefully on headless CI.
+#[allow(dead_code)]
 pub fn no_adapter_is_an_error<T>(
     render: impl FnOnce() -> Result<T, egui_kittest::SnapshotError>,
 ) -> Result<T, egui_kittest::SnapshotError> {
