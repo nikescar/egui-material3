@@ -181,13 +181,16 @@ impl Card2Window {
                             .media_area(move |ui| {
                                 if loaded {
                                     ui.add(
-                                        egui::Image::from_uri(url.as_str())
-                                            .fit_to_exact_size(size),
+                                        egui::Image::from_uri(url.as_str()).fit_to_exact_size(size),
                                     );
                                 } else if failed {
-                                    ui.centered_and_justified(|ui| { ui.label("⚠"); });
+                                    ui.centered_and_justified(|ui| {
+                                        ui.label("⚠");
+                                    });
                                 } else {
-                                    ui.centered_and_justified(|ui| { ui.spinner(); });
+                                    ui.centered_and_justified(|ui| {
+                                        ui.spinner();
+                                    });
                                 }
                             })
                             .media_height(img_height)

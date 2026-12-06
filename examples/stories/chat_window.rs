@@ -299,9 +299,21 @@ impl ChatWindow {
 
     fn render_tabs(&mut self, ui: &mut egui::Ui) {
         let all_count = self.conversations.len();
-        let open_count = self.conversations.iter().filter(|c| c.status == ChatStatus::Open).count();
-        let snoozed_count = self.conversations.iter().filter(|c| c.status == ChatStatus::Snoozed).count();
-        let closed_count = self.conversations.iter().filter(|c| c.status == ChatStatus::Closed).count();
+        let open_count = self
+            .conversations
+            .iter()
+            .filter(|c| c.status == ChatStatus::Open)
+            .count();
+        let snoozed_count = self
+            .conversations
+            .iter()
+            .filter(|c| c.status == ChatStatus::Snoozed)
+            .count();
+        let closed_count = self
+            .conversations
+            .iter()
+            .filter(|c| c.status == ChatStatus::Closed)
+            .count();
 
         ui.horizontal(|ui| {
             let tabs: &[(ChatTab, &str, usize)] = &[
@@ -361,7 +373,10 @@ impl ChatWindow {
 
             // Online dot
             if conv.is_online {
-                let dot_center = egui::pos2(avatar_center.x + avatar_r * 0.7, avatar_center.y + avatar_r * 0.7);
+                let dot_center = egui::pos2(
+                    avatar_center.x + avatar_r * 0.7,
+                    avatar_center.y + avatar_r * 0.7,
+                );
                 painter.circle_filled(dot_center, 5.0, Color32::from_rgb(34, 197, 94));
                 painter.circle_stroke(dot_center, 5.0, Stroke::new(1.5, ui.visuals().panel_fill));
             }
@@ -449,7 +464,11 @@ impl ChatWindow {
     // ── Right panel ───────────────────────────────────────────────────────────
 
     fn render_right_panel(&mut self, ui: &mut egui::Ui) {
-        let Some(conv_idx) = self.conversations.iter().position(|c| c.id == self.selected_id) else {
+        let Some(conv_idx) = self
+            .conversations
+            .iter()
+            .position(|c| c.id == self.selected_id)
+        else {
             ui.centered_and_justified(|ui| {
                 ui.label("Select a conversation");
             });
@@ -487,11 +506,20 @@ impl ChatWindow {
                 egui::Sense::hover(),
             );
             let avatar_center = avatar_rect.center();
-            ui.painter().circle_filled(avatar_center, avatar_r, avatar_color_for_name(&conv.contact.name));
+            ui.painter().circle_filled(
+                avatar_center,
+                avatar_r,
+                avatar_color_for_name(&conv.contact.name),
+            );
             if conv.is_online {
-                let dot = egui::pos2(avatar_center.x + avatar_r * 0.7, avatar_center.y + avatar_r * 0.7);
-                ui.painter().circle_filled(dot, 4.0, Color32::from_rgb(34, 197, 94));
-                ui.painter().circle_stroke(dot, 4.0, Stroke::new(1.5, ui.visuals().panel_fill));
+                let dot = egui::pos2(
+                    avatar_center.x + avatar_r * 0.7,
+                    avatar_center.y + avatar_r * 0.7,
+                );
+                ui.painter()
+                    .circle_filled(dot, 4.0, Color32::from_rgb(34, 197, 94));
+                ui.painter()
+                    .circle_stroke(dot, 4.0, Stroke::new(1.5, ui.visuals().panel_fill));
             }
             ui.painter().text(
                 avatar_center,
@@ -521,7 +549,10 @@ impl ChatWindow {
                 ui.add_space(8.0);
 
                 // Reference link
-                if ui.add(MaterialButton::filled("Reference").small()).clicked() {
+                if ui
+                    .add(MaterialButton::filled("Reference").small())
+                    .clicked()
+                {
                     let _ = webbrowser::open("https://studio-admin.arhamkhnz.com/dashboard/chat");
                 }
             });
@@ -565,7 +596,14 @@ impl ChatWindow {
         }
     }
 
-    fn render_bubble(&self, ui: &mut egui::Ui, text: &str, max_width: f32, bg: Color32, text_color: Color32) {
+    fn render_bubble(
+        &self,
+        ui: &mut egui::Ui,
+        text: &str,
+        max_width: f32,
+        bg: Color32,
+        text_color: Color32,
+    ) {
         let padding = egui::vec2(10.0, 7.0);
         let galley = ui.painter().layout(
             text.to_owned(),
@@ -646,7 +684,9 @@ fn truncate(s: &str, max_chars: usize) -> String {
 
 /// Deterministic color from name hash.
 fn avatar_color_for_name(name: &str) -> Color32 {
-    let hash = name.bytes().fold(0u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32));
+    let hash = name
+        .bytes()
+        .fold(0u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32));
     let palette = [
         Color32::from_rgb(99, 102, 241),
         Color32::from_rgb(14, 165, 233),
@@ -683,7 +723,11 @@ mod tests {
         win.active_tab = ChatTab::Open;
         let filtered = win.filtered_conversations();
         assert!(filtered.iter().all(|c| c.status == ChatStatus::Open));
-        let expected = win.conversations.iter().filter(|c| c.status == ChatStatus::Open).count();
+        let expected = win
+            .conversations
+            .iter()
+            .filter(|c| c.status == ChatStatus::Open)
+            .count();
         assert_eq!(filtered.len(), expected);
     }
 
@@ -706,7 +750,11 @@ mod tests {
     #[test]
     fn selected_conversation_has_messages() {
         let win = ChatWindow::default();
-        let conv = win.conversations.iter().find(|c| c.id == win.selected_id).unwrap();
+        let conv = win
+            .conversations
+            .iter()
+            .find(|c| c.id == win.selected_id)
+            .unwrap();
         assert!(!conv.messages.is_empty());
     }
 

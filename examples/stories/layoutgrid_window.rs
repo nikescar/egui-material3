@@ -59,7 +59,6 @@ impl LayoutGridWindow {
                         ui.add_space(20.0);
                         self.render_elevation_demo(ui);
                     }
-
                 });
             });
         self.open = open;
