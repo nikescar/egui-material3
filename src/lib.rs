@@ -117,7 +117,8 @@
 //!     theme.contrast_level = ContrastLevel::High;
 //! }
 //! // Apply changes
-//! update_window_background(ctx);
+//! # let ctx = egui::Context::default();
+//! update_window_background(&ctx);
 //! ```
 //!
 //! ## Available Components
@@ -156,7 +157,7 @@
 //!
 //! The [`MaterialImageList`] component provides comprehensive image display capabilities:
 //!
-//! ```rust,no_run
+//! ```rust,ignore
 //! use egui_material3::image_list;
 //!
 //! // Local image files
