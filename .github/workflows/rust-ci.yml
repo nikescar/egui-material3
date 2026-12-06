@@ -36,7 +36,7 @@ jobs:
         with:
           path: ~/.cargo/registry
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
-      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo clippy --all-targets --features "wgpu,x11,wayland" -- -D warnings
 
   test:
     name: Test
@@ -54,4 +54,4 @@ jobs:
           sudo add-apt-repository ppa:kisak/turtle -y
           sudo apt-get install --no-install-recommends libgl1-mesa-dri mesa-vulkan-drivers
       - name: Run unit and integration tests
-        run: xvfb-run cargo test --lib --tests
+        run: xvfb-run cargo test --lib --tests --features "wgpu,x11,wayland"
