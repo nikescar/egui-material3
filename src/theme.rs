@@ -1895,7 +1895,6 @@ fn install_visuals(ctx: &egui::Context, theme: &MaterialThemeContext) {
     visuals.panel_fill = surface;
     visuals.faint_bg_color = surface_container_low;
     visuals.extreme_bg_color = surface_container_lowest;
-    visuals.code_bg_color = surface_container_highest;
 
     // === Text colors ===
     visuals.override_text_color = Some(on_surface);

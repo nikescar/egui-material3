@@ -244,7 +244,7 @@ pub fn paint_symbol(
 
 /// Paints `galley` at `pos` flipped horizontally about `axis_x`.
 fn paint_mirrored(painter: &Painter, pos: Pos2, galley: &egui::Galley, axis_x: f32) {
-    let [tex_w, tex_h] = painter.ctx().fonts(|f| f.font_image_size());
+    let [tex_w, tex_h] = painter.ctx().fonts(|f| f.font_image_resolution());
     let uv_scale = Vec2::new(1.0 / tex_w.max(1) as f32, 1.0 / tex_h.max(1) as f32);
     let mut mesh = Mesh::default();
     for row in &galley.rows {
