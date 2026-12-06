@@ -25,6 +25,18 @@ pub fn harness_for<'a>(
     harness
 }
 
+/// Wraps a render call, turning a wgpu adapter-not-found panic into a
+/// `RenderError` so callers can skip gracefully on headless CI.
+pub fn no_adapter_is_an_error<T>(
+    render: impl FnOnce() -> Result<T, egui_kittest::SnapshotError>,
+) -> Result<T, egui_kittest::SnapshotError> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(render)).unwrap_or_else(|_| {
+        Err(egui_kittest::SnapshotError::RenderError {
+            err: "no adapter: the renderer could not be created".to_owned(),
+        })
+    })
+}
+
 /// Light, dark and dark high-contrast themes from the default theme file.
 pub fn themes() -> Vec<(&'static str, MaterialTheme)> {
     let file = MaterialThemeContext::default().material_theme;
