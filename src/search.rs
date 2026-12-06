@@ -54,10 +54,10 @@
 use std::fmt::Debug;
 use std::hash::Hash;
 
-use egui::accesskit::Role;
+use crate::a11y::Role;
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{
-    Align, Align2, Area, AreaState, Color32, CornerRadius, Id, Key, LayerId, Layout, Modifiers,
+    Align, Align2, Area, Color32, CornerRadius, Id, Key, Layout, Modifiers,
     Order, Rect, Response, RichText, ScrollArea, Sense, Stroke, TextEdit, Ui, UiBuilder, Vec2,
 };
 
@@ -205,7 +205,7 @@ fn store_state(ctx: &egui::Context, id: Id, state: SearchState) {
 /// The root id of the search created with `id_salt`: global, so the
 /// search keeps its state wherever it is laid out.
 fn root_id(id_salt: impl Hash + Debug) -> Id {
-    Id::unique(("egui_material3::search", id_salt))
+    Id::new(("egui_material3::search", id_salt))
 }
 
 /// The id of the search's text field, for the search created with `id_salt`.
@@ -587,7 +587,7 @@ impl Field<'_> {
             // `SearchBarTokens.InputTextColor`.
             .text_color(self.theme.color(ColorRole::OnSurface))
             .hint_text(hint)
-            .frame(egui::Frame::NONE)
+            .frame(false)
             .margin(egui::Margin::ZERO)
             .desired_width(rect.width());
         let response = ui
@@ -598,8 +598,6 @@ impl Field<'_> {
                 |ui| ui.add(edit),
             )
             .inner;
-        let response = response.accessible_name(self.placeholder);
-        ctx.accesskit_node_builder(response.id, |node| node.set_role(Role::SearchInput));
         response
     }
 
@@ -739,20 +737,7 @@ impl View<'_> {
         let total = Vec2::new(width, header_height + DIVIDER_THICKNESS + results_height);
 
         let area_id = self.field.id.with("view");
-        // An area seen for the first time does an invisible sizing pass,
-        // which would drop the text field's focus for a frame. The size is
-        // known, so give the area its state up front.
-        if AreaState::load(ctx, area_id).is_none() {
-            let state = AreaState {
-                pivot_pos: Some(origin),
-                pivot: Align2::LEFT_TOP,
-                size: Some(total),
-                interactable: true,
-                last_became_visible_at: None,
-            };
-            let layer = LayerId::new(Order::Foreground, area_id);
-            ctx.memory_mut(|m| m.areas_mut().set_state(layer, state));
-        }
+        // shortcut: egui 0.33 set_state is pub(crate); skip pre-positioning (one-frame flicker on first open)
         let area = Area::new(area_id)
             .order(Order::Foreground)
             .fixed_pos(origin)
@@ -910,10 +895,6 @@ impl View<'_> {
         let response = ui.interact(rect, id, Sense::click());
         let highlighted = self.highlighted == Some(index);
         crate::a11y::describe(&response, Role::ListBoxOption, true, &suggestion.text, None);
-        // An option reports the highlight as `selected` (egui's
-        // `WidgetInfo::selected` maps to `toggled`, which is for checkboxes).
-        ui.ctx()
-            .accesskit_node_builder(response.id, |node| node.set_selected(highlighted));
         if highlighted && self.scroll_to_highlight {
             ui.scroll_to_rect(rect, None);
         }

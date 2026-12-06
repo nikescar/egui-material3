@@ -105,7 +105,7 @@ pub struct MaterialRadioGroup<'a, T: PartialEq + Clone> {
     options: Vec<RadioOption<T>>,
     enabled: bool,
     toggleable: bool,
-    id_salt: Option<egui::IdSalt>,
+    id_salt: Option<crate::a11y::IdSalt>,
 }
 
 /// One option of a [`MaterialRadioGroup`].
@@ -247,7 +247,7 @@ impl<T: PartialEq + Clone> Widget for MaterialRadio<'_, T> {
         let selected = self.selected.as_ref() == Some(&self.value);
         crate::a11y::toggle(
             &response,
-            egui::Role::RadioButton,
+            crate::a11y::Role::RadioButton,
             self.enabled,
             &self.text,
             selected,
@@ -345,8 +345,8 @@ impl<'a, T: PartialEq + Clone> MaterialRadioGroup<'a, T> {
 
     /// A stable id for the group, so keyboard focus survives other widgets
     /// appearing before it. Defaults to the next automatic id.
-    pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
-        self.id_salt = Some(egui::IdSalt::new(salt));
+    pub fn id_salt(mut self, salt: impl crate::a11y::AsIdSalt) -> Self {
+        self.id_salt = Some(crate::a11y::IdSalt::new(salt));
         self
     }
 }
@@ -570,7 +570,7 @@ impl<T: PartialEq + Clone> Widget for RadioListTile<'_, T> {
         let selected = self.selected.as_ref() == Some(&self.value);
         crate::a11y::toggle(
             &response,
-            egui::Role::RadioButton,
+            crate::a11y::Role::RadioButton,
             self.enabled,
             self.title.as_deref().unwrap_or_default(),
             selected,

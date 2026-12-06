@@ -21,7 +21,6 @@ use std::sync::Arc;
 #[cfg(feature = "svg")]
 use std::hash::{Hash, Hasher};
 
-use egui::epaint::text::VariationCoords;
 use egui::epaint::{Mesh, Vertex};
 use egui::load::SizedTexture;
 use egui::text::LayoutJob;
@@ -181,17 +180,10 @@ fn symbol_galley(
             options.weight,
         )
     });
-    // The axes only take effect on a variable font; static faces ignore them.
-    let coords = VariationCoords::new([
-        ("FILL", f32::from(u8::from(options.filled))),
-        ("wght", f32::from(options.weight)),
-        ("GRAD", options.grade),
-        ("opsz", size.clamp(20.0, 48.0)),
-    ]);
+    // shortcut: egui 0.33 has no font variation axes
     let format = TextFormat {
         font_id: FontId::new(size, family),
         color: tint,
-        coords,
         ..Default::default()
     };
     painter.layout_job(LayoutJob::single_section(glyph.to_string(), format))
@@ -293,7 +285,7 @@ fn svg_texture(ctx: &egui::Context, bytes: &[u8], rect: Rect) -> Option<SvgTextu
     let height = (rect.height() * ppp).round().clamp(1.0, 1024.0) as u32;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     bytes.hash(&mut hasher);
-    let id = egui::Id::unique(("egui_material3::svg_icon", hasher.finish(), width, height));
+    let id = egui::Id::new(("egui_material3::svg_icon", hasher.finish(), width, height));
     if let Some(cached) = ctx.data(|d| d.get_temp::<Option<SvgTexture>>(id)) {
         return cached;
     }

@@ -3,8 +3,9 @@
 use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Shadow, Stroke},
-    Image, Role, Sense, TextWrapMode, Vec2, WidgetText,
+    Image, Sense, TextWrapMode, Vec2, WidgetText,
 };
+use crate::a11y::Role;
 
 /// Material Design button variants following Material Design 3 specifications
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

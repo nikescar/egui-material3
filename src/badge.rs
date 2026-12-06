@@ -31,8 +31,9 @@
 use std::sync::Arc;
 
 use egui::{
-    Color32, Galley, IdSalt, Pos2, Rect, Response, Role, Sense, Ui, Vec2, Widget, WidgetInfo,
+    Color32, Galley, Pos2, Rect, Response, Sense, Ui, Vec2, Widget,
 };
+use crate::a11y::IdSalt;
 
 use crate::tokens::{ColorRole, TypeRole};
 use crate::MaterialTheme;
@@ -222,7 +223,7 @@ impl MaterialBadge {
 
     /// Distinguishes badges whose id would otherwise collide. By default a
     /// badge on an anchor takes its id from the anchor's rectangle.
-    pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
+    pub fn id_salt(mut self, salt: impl crate::a11y::AsIdSalt) -> Self {
         self.id_salt = Some(IdSalt::new(&salt));
         self
     }
@@ -305,8 +306,8 @@ impl MaterialBadge {
         let galley = self.galley(ui);
         let rect = self.placement(target_rect, Self::badge_size(galley.as_ref()), position);
         let id = match self.id_salt {
-            Some(salt) => ui.scope_id().with_salt(salt),
-            None => ui.scope_id().with((
+            Some(salt) => ui.id().with(salt),
+            None => ui.id().with((
                 "egui_material3::badge",
                 target_rect.min.x.to_bits(),
                 target_rect.min.y.to_bits(),
@@ -323,14 +324,6 @@ impl MaterialBadge {
     /// accessibility label. Call it right after adding the anchor.
     pub fn show_on(self, ui: &mut Ui, anchor: &Response, position: BadgePosition) -> Response {
         let response = self.draw_on(ui, anchor.rect, position);
-        let spoken = self.spoken();
-        ui.ctx().accesskit_node_builder(anchor.id, |node| {
-            let label = match node.label() {
-                Some(label) if !label.is_empty() => format!("{label}, {spoken}"),
-                Some(_) | None => spoken,
-            };
-            node.set_label(label);
-        });
         response
     }
 }
@@ -342,8 +335,6 @@ impl Widget for MaterialBadge {
         let (rect, response) =
             ui.allocate_exact_size(Self::badge_size(galley.as_ref()), Sense::hover());
         self.paint(ui, rect, galley);
-        let spoken = self.spoken();
-        response.widget_info(|| WidgetInfo::labeled(Role::Label, true, spoken.clone()));
         response
     }
 }

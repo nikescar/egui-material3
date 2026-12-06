@@ -43,8 +43,9 @@ use crate::tokens::{
 use crate::{a11y, paint, MaterialTheme};
 use egui::{
     epaint::{CornerRadius, Shape, Stroke, StrokeKind},
-    Color32, IdSalt, ImageSource, Margin, Rect, Response, Role, Sense, Ui, UiBuilder, Vec2, Widget,
+    Color32, ImageSource, Margin, Rect, Response, Sense, Ui, UiBuilder, Vec2, Widget,
 };
+use crate::a11y::{IdSalt, Role};
 
 /// `*CardTokens.IconSize`: the check icon of a selected card.
 const CHECK_ICON_SIZE: f32 = 24.0;
@@ -343,7 +344,7 @@ impl<'a> MaterialCard2<'a> {
     }
 
     /// Sets an ID salt, for keeping a card's identity when cards move.
-    pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
+    pub fn id_salt(mut self, salt: impl crate::a11y::AsIdSalt) -> Self {
         self.id_salt = Some(IdSalt::new(salt));
         self
     }

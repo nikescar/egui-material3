@@ -1195,7 +1195,7 @@ impl Widget for MaterialRangeSlider<'_> {
         let (rect, mut response) = ui.allocate_exact_size(outer, sense);
         crate::a11y::describe(
             &response,
-            egui::Role::Slider,
+            crate::a11y::Role::Slider,
             self.enabled,
             self.text.as_deref().unwrap_or_default(),
             None,

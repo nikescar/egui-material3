@@ -188,7 +188,7 @@ pub struct MaterialTreeView<'a> {
     state: &'a mut TreeViewState,
     indent_width: f32,
     item_height: f32,
-    id_salt: Option<egui::IdSalt>,
+    id_salt: Option<crate::a11y::IdSalt>,
 }
 
 /// A row on screen: an item and its depth, with its parent's row.
@@ -251,8 +251,8 @@ impl<'a> MaterialTreeView<'a> {
 
     /// Salt for the row ids, for two trees whose automatic ids would
     /// otherwise collide.
-    pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
-        self.id_salt = Some(egui::IdSalt::new(salt));
+    pub fn id_salt(mut self, salt: impl crate::a11y::AsIdSalt) -> Self {
+        self.id_salt = Some(crate::a11y::IdSalt::new(salt));
         self
     }
 }
@@ -335,7 +335,7 @@ impl<'a> Widget for MaterialTreeView<'a> {
             Vec2::new(width, rows.len() as f32 * self.item_height),
             Sense::hover(),
         );
-        crate::a11y::describe(&response, egui::Role::Tree, true, "", None);
+        crate::a11y::describe(&response, crate::a11y::Role::Tree, true, "", None);
 
         let label_style = TypeRole::BodyLarge.style();
         let mut to_toggle: Vec<String> = Vec::new();
@@ -349,16 +349,7 @@ impl<'a> Widget for MaterialTreeView<'a> {
             let selected = self.state.is_selected(&item.id);
             let expanded = self.state.is_expanded(&item.id);
             let row_response = ui.interact(row_rect, row_id(item), Sense::click());
-            crate::a11y::describe(&row_response, egui::Role::TreeItem, true, &item.label, None);
-            // A tree item's selection is AccessKit's `selected`, not the
-            // `toggled` state egui reports for `WidgetInfo::selected`.
-            ui.ctx().accesskit_node_builder(row_response.id, |node| {
-                node.set_selected(selected);
-                if item.has_children() {
-                    node.set_expanded(expanded);
-                }
-            });
-
+            crate::a11y::describe(&row_response, crate::a11y::Role::TreeItem, true, &item.label, None);
             let indent = row.depth as f32 * self.indent_width;
             let chevron_rect = mirror(
                 Rect::from_min_size(

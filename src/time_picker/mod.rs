@@ -34,7 +34,8 @@ mod dial;
 mod parts;
 pub mod tokens;
 
-use egui::{Id, IdSalt, Response, Sense, Ui, Vec2, Widget};
+use egui::{Id, Response, Sense, Ui, Vec2, Widget};
+use crate::a11y::IdSalt;
 
 use crate::date_picker::common::{self, Glyph};
 pub use crate::date_picker::DialogAction;
@@ -535,7 +536,7 @@ impl<'a> TimePickerDialog<'a> {
 
     /// Shows the dialog for this frame.
     pub fn show(self, ctx: &egui::Context) -> DialogAction {
-        let id = Id::unique(("material_time_picker_dialog", self.config.id_salt));
+        let id = Id::new(("material_time_picker_dialog", self.config.id_salt));
         let pending_id = id.with("pending");
         let mode_id = id.with("mode");
         let picker_id = id.with("picker");

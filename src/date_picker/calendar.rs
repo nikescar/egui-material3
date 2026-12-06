@@ -79,7 +79,7 @@ pub(super) fn header(
         headline_galley.size(),
     );
     let headline_response = ui.interact(headline_rect, id.with("headline"), Sense::hover());
-    crate::a11y::describe(&headline_response, egui::Role::Label, true, &headline, None);
+    crate::a11y::describe(&headline_response, crate::a11y::Role::Label, true, &headline, None);
     common::paint_left(
         ui.painter(),
         headline_galley,
@@ -171,7 +171,7 @@ fn month_year_row(ui: &mut Ui, id: Id, config: &Config<'_>, state: &mut State, w
     };
     crate::a11y::describe(
         &response,
-        egui::Role::Button,
+        crate::a11y::Role::Button,
         true,
         &format!("{text}, {announce}"),
         Some(state.years_open),

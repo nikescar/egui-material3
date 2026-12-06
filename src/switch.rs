@@ -201,7 +201,7 @@ impl Widget for MaterialSwitch<'_> {
         let selected = *self.selected;
         crate::a11y::toggle(
             &response,
-            egui::Role::Switch,
+            crate::a11y::Role::Switch,
             self.enabled,
             self.text.as_deref().unwrap_or_default(),
             selected,

@@ -15,12 +15,12 @@
 //! (`androidx.compose.material3.tokens`, `androidx-main`): `BadgeTokens`,
 //! `ScrimTokens`, and the badge offsets in `Badge.kt`.
 
-use egui::epaint::text::VariationCoords;
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
     Align2, Area, Color32, Context, CornerRadius, EventFilter, FontId, Id, Key, Modifiers, Order,
-    Painter, Pos2, Rect, Response, Role, Sense, Ui, Vec2,
+    Painter, Pos2, Rect, Response, Sense, Ui, Vec2,
 };
+use crate::a11y::Role;
 
 use crate::tokens::{ColorRole, TypeRole};
 use crate::MaterialTheme;
@@ -135,9 +135,7 @@ pub(crate) fn paint_icon(
         color,
         ..Default::default()
     };
-    if filled {
-        format.coords = VariationCoords::new([(b"FILL", 1.0)]);
-    }
+    // shortcut: egui 0.33 has no font variation axes, fill state ignored
     let job = LayoutJob::single_section(icon_text(icon), format);
     let galley = painter.layout_job(job);
     let rect = Align2::CENTER_CENTER.anchor_size(center, galley.size());
@@ -217,9 +215,6 @@ pub(crate) fn paint_badge(
 /// state, and `selected`.
 pub(crate) fn describe_item(response: &Response, enabled: bool, label: &str, selected: bool) {
     crate::a11y::describe(response, Role::Tab, enabled, label, Some(selected));
-    response.ctx.accesskit_node_builder(response.id, |node| {
-        node.set_selected(selected);
-    });
 }
 
 /// Which arrow keys move between a group's items.

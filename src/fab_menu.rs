@@ -244,7 +244,7 @@ impl<'a> FabMenu<'a> {
             toggle.mark_changed();
             toggle.request_focus();
         }
-        crate::a11y::toggle(&toggle, egui::Role::Button, true, &self.label, expanded);
+        crate::a11y::toggle(&toggle, crate::a11y::Role::Button, true, &self.label, expanded);
 
         // The button morphs with the fast spatial spring; the items run on a
         // linear clock, each easing in over ITEM_DURATION after a stagger.
@@ -462,7 +462,7 @@ impl<'a> FabMenu<'a> {
                     );
                     crate::a11y::describe(
                         &response,
-                        egui::Role::MenuItem,
+                        crate::a11y::Role::MenuItem,
                         interactive,
                         label,
                         None,

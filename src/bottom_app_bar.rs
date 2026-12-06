@@ -21,7 +21,7 @@
 //! 56 dp `FabPrimaryContainerTokens` container.
 
 use egui::{
-    Color32, Id, Pos2, Rect, Response, Role, Sense, Ui, UiBuilder, Vec2, Widget, WidgetInfo,
+    Color32, Id, Pos2, Rect, Response, Sense, Ui, UiBuilder, Vec2, Widget,
 };
 
 use crate::icon::Icon;
@@ -188,7 +188,6 @@ impl Widget for MaterialBottomAppBar<'_> {
         let desired = Vec2::new(ui.available_width(), BOTTOM_APP_BAR_HEIGHT - hidden);
         let mut response = ui.allocate_response(desired, Sense::hover());
         let rect = response.rect;
-        response.widget_info(|| WidgetInfo::labeled(Role::Toolbar, true, ""));
         if !ui.is_rect_visible(rect) || rect.height() <= 0.0 {
             return response;
         }

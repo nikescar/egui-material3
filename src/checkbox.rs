@@ -294,7 +294,7 @@ impl Widget for MaterialCheckbox<'_> {
         let state = self.state();
         crate::a11y::describe(
             &response,
-            egui::Role::CheckBox,
+            crate::a11y::Role::CheckBox,
             self.enabled,
             &self.text,
             match state {

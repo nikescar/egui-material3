@@ -36,7 +36,7 @@
 use std::f32::consts::PI;
 
 use egui::epaint::{PathShape, PathStroke};
-use egui::{Color32, CornerRadius, Pos2, Rect, Response, Sense, Ui, Vec2, Widget, WidgetInfo};
+use egui::{Color32, CornerRadius, Pos2, Rect, Response, Sense, Ui, Vec2, Widget};
 
 use crate::tokens::{ColorRole, CubicBezier, LayoutDirection};
 use crate::MaterialTheme;
@@ -351,13 +351,6 @@ impl MaterialProgress {
 impl Widget for MaterialProgress {
     fn ui(self, ui: &mut Ui) -> Response {
         let (rect, response) = ui.allocate_exact_size(self.resolved_size(), Sense::hover());
-        let label = self.label.clone().unwrap_or_else(|| "Progress".to_owned());
-        let value = (!self.indeterminate).then(|| f64::from(self.fraction()));
-        response.widget_info(move || {
-            let mut info = WidgetInfo::labeled(egui::Role::ProgressIndicator, true, label.clone());
-            info.value = value;
-            info
-        });
         if !ui.is_rect_visible(rect) {
             return response;
         }

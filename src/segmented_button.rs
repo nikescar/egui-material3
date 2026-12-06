@@ -50,9 +50,10 @@
 //! ```
 
 use egui::{
-    epaint::PathStroke, Color32, CornerRadius, EventFilter, Key, Pos2, Rect, Response, Role, Sense,
+    epaint::PathStroke, Color32, CornerRadius, EventFilter, Key, Pos2, Rect, Response, Sense,
     Stroke, StrokeKind, Ui, Vec2, Widget,
 };
+use crate::a11y::Role;
 
 use crate::material_symbol::material_symbol_text;
 use crate::material_theme::MaterialTheme;
@@ -213,7 +214,7 @@ pub struct SegmentedButton<'a> {
     show_check: bool,
     full_width: bool,
     label: Option<String>,
-    id_salt: Option<egui::IdSalt>,
+    id_salt: Option<crate::a11y::IdSalt>,
 }
 
 impl<'a> SegmentedButton<'a> {
@@ -290,8 +291,8 @@ impl<'a> SegmentedButton<'a> {
 
     /// Salt for the widget ids, for two groups whose automatic ids would
     /// otherwise collide.
-    pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
-        self.id_salt = Some(egui::IdSalt::new(salt));
+    pub fn id_salt(mut self, salt: impl crate::a11y::AsIdSalt) -> Self {
+        self.id_salt = Some(crate::a11y::IdSalt::new(salt));
         self
     }
 }

@@ -56,9 +56,10 @@ use egui::epaint::RectShape;
 use egui::load::SizedTexture;
 use egui::text::LayoutJob;
 use egui::{
-    Color32, CornerRadius, InnerResponse, Key, Pos2, Rect, Response, Role, Sense, Shape, Stroke,
+    Color32, CornerRadius, InnerResponse, Key, Pos2, Rect, Response, Sense, Shape, Stroke,
     StrokeKind, TextureHandle, Ui, Vec2, Widget,
 };
+use crate::a11y::Role;
 
 use crate::icon::{paint_icon, Icon, SymbolOptions};
 use crate::image_utils;
@@ -966,10 +967,12 @@ mod tests {
                 events,
                 ..Default::default()
             };
-            ctx.run_ui(input, |ui| {
-                let chip = MaterialChip::filter("Filter", selected)
-                    .on_click(|| clicks.set(clicks.get() + 1));
-                rect = ui.add(chip).rect;
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let chip = MaterialChip::filter("Filter", selected)
+                        .on_click(|| clicks.set(clicks.get() + 1));
+                    rect = ui.add(chip).rect;
+                });
             })
             .textures_delta
             .clear();

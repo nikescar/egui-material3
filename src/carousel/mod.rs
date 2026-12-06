@@ -43,7 +43,8 @@ pub use keylines::Keyline;
 
 use crate::tokens::{ColorRole, CornerSize, InteractionState, LayoutDirection, SpringSpec};
 use crate::{a11y, paint, MaterialTheme};
-use egui::{self, Align2, FontId, ImageSource, Key, Rangef, Rect, Response, Role, Sense, Ui, Vec2};
+use egui::{self, Align2, FontId, ImageSource, Key, Rangef, Rect, Response, Sense, Ui, Vec2};
+use crate::a11y::Role;
 use keylines::KeylineList;
 use strategy::Strategy;
 

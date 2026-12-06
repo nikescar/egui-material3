@@ -44,12 +44,12 @@ use crate::tokens::{
     SpringSpeed, TypeRole,
 };
 use crate::MaterialTheme;
+use crate::a11y::Role;
 use egui::{
-    accesskit,
     ecolor::Color32,
     emath::TSTransform,
     epaint::{CornerRadius, Galley, Shadow, Stroke},
-    Align2, Area, Context, Id, Order, Rect, Response, Role, Sense, Ui, Vec2, Widget,
+    Align2, Area, Context, Id, Order, Rect, Response, Sense, Ui, Vec2, Widget,
 };
 use std::collections::VecDeque;
 use std::hash::Hash;
@@ -377,7 +377,7 @@ impl<'a> MaterialSnackbar<'a> {
     /// Key the snackbar's timer and animation by `salt` instead of by its
     /// message, so a snackbar whose text changes keeps its state.
     pub fn id_salt(mut self, salt: impl Hash + std::fmt::Debug) -> Self {
-        self.id_salt = Some(Id::unique(salt));
+        self.id_salt = Some(Id::new(salt));
         self
     }
 
@@ -429,9 +429,9 @@ impl<'a> MaterialSnackbar<'a> {
     /// The memory key holding when this snackbar was first shown.
     fn state_id(&self, ui: &Ui) -> Id {
         match self.id_salt {
-            Some(salt) => ui.scope_id().with(("material_snackbar", salt)),
+            Some(salt) => ui.id().with(("material_snackbar", salt)),
             None => ui
-                .scope_id()
+                .id()
                 .with(("material_snackbar", self.message.as_str())),
         }
     }
@@ -728,7 +728,7 @@ impl<'a> MaterialSnackbar<'a> {
             });
         if (scale - 1.0).abs() > f32::EPSILON {
             let center = inner.response.rect.center().to_vec2();
-            ctx.transform_layer_shapes_after_rounding(
+            ctx.transform_layer_shapes(
                 inner.response.layer_id,
                 TSTransform::new(center * (1.0 - scale), scale),
             );
@@ -739,10 +739,6 @@ impl<'a> MaterialSnackbar<'a> {
     fn paint(&self, ui: &mut Ui, id: Id, theme: &MaterialTheme, layout: SnackbarLayout) -> Outcome {
         let (rect, response) = ui.allocate_exact_size(layout.size, Sense::hover());
         crate::a11y::describe(&response, Role::Status, true, &self.message, None);
-        ui.ctx().accesskit_node_builder(response.id, |node| {
-            node.set_live(accesskit::Live::Polite);
-        });
-
         let corner_radius = self.resolve_corner_radius(rect, theme.layout_direction);
         let painter = ui.painter().clone();
         match self.elevation {
@@ -1073,7 +1069,7 @@ impl SnackbarHost {
     /// A host with its own queue, keyed by `id`.
     pub fn with_id(id: impl Hash + std::fmt::Debug) -> Self {
         Self {
-            id: Id::unique(id),
+            id: Id::new(id),
             position: SnackbarPosition::Bottom,
         }
     }
@@ -1230,15 +1226,17 @@ mod tests {
                 time: Some(time),
                 ..Default::default()
             };
-            ctx.run_ui(input, |ui| {
-                let shown = Arc::clone(&shown);
-                let snackbar = MaterialSnackbar::new("Saved")
-                    .auto_dismiss(Some(Duration::from_secs(4)))
-                    .on_visible(move || {
-                        shown.fetch_add(1, Ordering::Relaxed);
-                    })
-                    .show();
-                size = ui.add(snackbar).rect.size();
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let shown = Arc::clone(&shown);
+                    let snackbar = MaterialSnackbar::new("Saved")
+                        .auto_dismiss(Some(Duration::from_secs(4)))
+                        .on_visible(move || {
+                            shown.fetch_add(1, Ordering::Relaxed);
+                        })
+                        .show();
+                    size = ui.add(snackbar).rect.size();
+                });
             })
             .textures_delta
             .clear();

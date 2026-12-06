@@ -52,7 +52,8 @@ pub mod tokens;
 
 use std::ops::RangeInclusive;
 
-use egui::{Id, IdSalt, Rect, Response, Sense, Ui, Vec2, Widget};
+use egui::{Id, Rect, Response, Sense, Ui, Vec2, Widget};
+use crate::a11y::IdSalt;
 
 pub use common::DialogAction;
 pub use date::{
@@ -598,7 +599,7 @@ impl<'a> DatePickerDialog<'a> {
             mut target,
             mut config,
         } = self.picker;
-        let id = Id::unique(("material_date_picker_dialog", config.id_salt));
+        let id = Id::new(("material_date_picker_dialog", config.id_salt));
         let pending_id = id.with("pending");
         let mut pending = ctx
             .data(|d| d.get_temp::<Value>(pending_id))

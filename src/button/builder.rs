@@ -4,8 +4,9 @@ use super::{types::*, MaterialButton};
 use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Shadow, Stroke},
-    Image, Role, Sense, TextWrapMode, Vec2, WidgetText,
+    Image, Sense, TextWrapMode, Vec2, WidgetText,
 };
+use crate::a11y::Role;
 
 impl<'a> MaterialButton<'a> {
     /// Create a filled Material Design button with high emphasis

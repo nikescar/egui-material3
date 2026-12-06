@@ -524,7 +524,7 @@ impl<'a> Widget for MaterialTabs<'a> {
             }
             TabLayout::Scrollable => {
                 let salt = match &self.id_salt {
-                    Some(salt) => Id::unique((salt, "tabs_scroll")),
+                    Some(salt) => Id::new((salt, "tabs_scroll")),
                     None => ui.next_auto_id().with("tabs_scroll"),
                 };
                 egui::ScrollArea::horizontal()
@@ -595,7 +595,7 @@ impl MaterialTabs<'_> {
 
             // Create unique ID for each tab using optional salt
             let tab_id = if let Some(ref salt) = self.id_salt {
-                egui::Id::unique((salt, "tab", index))
+                egui::Id::new((salt, "tab", index))
             } else {
                 id_base.with(("tab", index))
             };
@@ -818,11 +818,13 @@ mod id_tests {
                 events,
                 ..Default::default()
             };
-            ctx.run_ui(input, |ui| {
-                rect = ui
-                    .add(MaterialTabs::primary(first).tab("One").tab("Two"))
-                    .rect;
-                ui.add(MaterialTabs::primary(second).tab("One").tab("Two"));
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    rect = ui
+                        .add(MaterialTabs::primary(first).tab("One").tab("Two"))
+                        .rect;
+                    ui.add(MaterialTabs::primary(second).tab("One").tab("Two"));
+                });
             })
             .textures_delta
             .clear();

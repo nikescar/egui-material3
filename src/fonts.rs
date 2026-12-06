@@ -28,7 +28,7 @@
 //! Most apps call [`install`] once at start-up. Apps that build their own
 //! [`FontDefinitions`] call [`add_material_fonts`] on them instead.
 
-use egui::epaint::text::{FontTweak, VariationCoords};
+use egui::epaint::text::FontTweak;
 use egui::{FontData, FontDefinitions, FontFamily};
 use std::sync::Arc;
 
@@ -215,18 +215,9 @@ pub fn add_symbol_font(
 /// [`MaterialIcon`](crate::icon::MaterialIcon) passes those axes with
 /// every glyph.
 pub fn add_variable_symbols(defs: &mut FontDefinitions, style: SymbolStyle, data: FontData) {
+    // shortcut: egui 0.33 has no font variation axes, both faces use the same data
     for filled in [false, true] {
-        let tweak = FontTweak {
-            coords: VariationCoords::new([("FILL", f32::from(u8::from(filled)))]),
-            ..data.tweak.clone()
-        };
-        add_symbol_font(
-            defs,
-            style,
-            filled,
-            SYMBOL_WEIGHT,
-            data.clone().tweak(tweak),
-        );
+        add_symbol_font(defs, style, filled, SYMBOL_WEIGHT, data.clone());
     }
 }
 

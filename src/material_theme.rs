@@ -33,7 +33,7 @@ impl Default for MaterialTheme {
 }
 
 fn theme_id() -> Id {
-    Id::unique("egui_material3::MaterialTheme")
+    Id::new("egui_material3::MaterialTheme")
 }
 
 impl MaterialTheme {

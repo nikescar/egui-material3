@@ -62,7 +62,7 @@ impl<'a> MaterialDataTable<'a> {
                 }
             }
             self.rows.len().hash(&mut hasher);
-            Id::unique(format!("datatable_{}", hasher.finish()))
+            Id::new(format!("datatable_{}", hasher.finish()))
         });
 
         // Get or create persistent state
@@ -278,8 +278,8 @@ impl<'a> MaterialDataTable<'a> {
                     text: column.title.clone(),
                     sections: vec![egui::text::LayoutSection {
                         leading_space: 0.0,
-                        byte_range: egui::text::ByteIndex(0)
-                            ..egui::text::ByteIndex(column.title.len()),
+                        byte_range: 0
+                            ..column.title.len(),
                         format: egui::TextFormat {
                             font_id: header_font,
                             color: m3.color(ColorRole::OnSurface),
@@ -295,7 +295,6 @@ impl<'a> MaterialDataTable<'a> {
                     justify: false,
                     first_row_min_height: 0.0,
                     round_output_to_gui: true,
-                    keep_trailing_whitespace: false,
                 });
 
                 let content_height: f32 = galley.size().y + 16.0; // Add padding
@@ -346,8 +345,8 @@ impl<'a> MaterialDataTable<'a> {
                                         text: cell_text.text().to_string(),
                                         sections: vec![egui::text::LayoutSection {
                                             leading_space: 0.0,
-                                            byte_range: egui::text::ByteIndex(0)
-                                                ..egui::text::ByteIndex(cell_text.text().len()),
+                                            byte_range: 0
+                                                ..cell_text.text().len(),
                                             format: egui::TextFormat {
                                                 font_id: cell_font,
                                                 color: m3.color(ColorRole::OnSurface),
@@ -363,7 +362,6 @@ impl<'a> MaterialDataTable<'a> {
                                         justify: false,
                                         first_row_min_height: 0.0,
                                         round_output_to_gui: true,
-                                        keep_trailing_whitespace: false,
                                     });
 
                                     let content_height: f32 = galley.size().y + 16.0; // Add padding
@@ -571,8 +569,8 @@ impl<'a> MaterialDataTable<'a> {
                     text: column.title.clone(),
                     sections: vec![egui::text::LayoutSection {
                         leading_space: 0.0,
-                        byte_range: egui::text::ByteIndex(0)
-                            ..egui::text::ByteIndex(column.title.len()),
+                        byte_range: 0
+                            ..column.title.len(),
                         format: egui::TextFormat {
                             font_id: header_font,
                             color: m3.color(ColorRole::OnSurface),
@@ -588,7 +586,6 @@ impl<'a> MaterialDataTable<'a> {
                     justify: false,
                     first_row_min_height: 0.0,
                     round_output_to_gui: true,
-                    keep_trailing_whitespace: false,
                 });
 
                 let text_pos = egui::pos2(
@@ -1074,8 +1071,8 @@ impl<'a> MaterialDataTable<'a> {
                                         text: cell_text.text().to_string(),
                                         sections: vec![egui::text::LayoutSection {
                                             leading_space: 0.0,
-                                            byte_range: egui::text::ByteIndex(0)
-                                                ..egui::text::ByteIndex(cell_text.text().len()),
+                                            byte_range: 0
+                                                ..cell_text.text().len(),
                                             format: egui::TextFormat {
                                                 font_id: cell_font,
                                                 color: text_color,
@@ -1091,7 +1088,6 @@ impl<'a> MaterialDataTable<'a> {
                                         justify: false,
                                         first_row_min_height: 0.0,
                                         round_output_to_gui: true,
-                                        keep_trailing_whitespace: false,
                                     });
 
                                     // Calculate horizontal position based on alignment
@@ -1449,21 +1445,23 @@ mod style_tests {
     fn test_table_does_not_leak_style() {
         let ctx = egui::Context::default();
         let marker = egui::Color32::from_rgb(1, 2, 3);
-        ctx.global_style_mut(|style| {
+        ctx.style_mut(|style| {
             style.visuals.widgets.inactive.bg_fill = marker;
             style.visuals.striped = false;
         });
         let mut after = None;
-        ctx.run_ui(Default::default(), |ui| {
-            data_table()
-                .column("Col", 100.0, false)
-                .row(|row| row.cell("A"))
-                .show(ui);
-            after = Some(ui.style().visuals.clone());
+        ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                data_table()
+                    .column("Col", 100.0, false)
+                    .row(|row| row.cell("A"))
+                    .show(ui);
+                after = Some(ui.style().visuals.clone());
+            });
         })
         .textures_delta
         .clear();
-        let global = ctx.global_style().visuals.clone();
+        let global = ctx.style().visuals.clone();
         assert_eq!(
             global.widgets.inactive.bg_fill, marker,
             "the global style must keep the app's colours"

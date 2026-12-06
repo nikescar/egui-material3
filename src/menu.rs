@@ -50,8 +50,9 @@ use std::sync::Arc;
 
 use egui::{
     self, Align2, Color32, Context, CornerRadius, Event, EventFilter, Galley, Id, Key, Modifiers,
-    Pos2, Rect, Response, Role, Sense, Stroke, Ui, Vec2,
+    Pos2, Rect, Response, Sense, Stroke, Ui, Vec2,
 };
+use crate::a11y::Role;
 
 use crate::material_symbol::material_symbol_text;
 use crate::material_theme::MaterialTheme;
@@ -420,7 +421,7 @@ impl<'a> From<MenuItem<'a>> for MenuEntry<'a> {
 /// if button.clicked() {
 ///     menu_open = true;
 /// }
-/// MaterialMenu::new(egui::Id::unique("edit_menu"), &mut menu_open)
+/// MaterialMenu::new(egui::Id::new("edit_menu"), &mut menu_open)
 ///     .anchor_rect(button.rect)
 ///     .item(menu_item("Cut").leading_icon("content_cut").trailing_text("Ctrl+X"))
 ///     .item(menu_item("Copy").leading_icon("content_copy").trailing_text("Ctrl+C"))
@@ -1956,7 +1957,7 @@ impl<'a> MenuItem<'a> {
 /// ```rust
 /// # egui::__run_test_ui(|ui| {
 /// let mut menu_open = false;
-/// egui_material3::menu(egui::Id::unique("context_menu"), &mut menu_open).show(ui.ctx());
+/// egui_material3::menu(egui::Id::new("context_menu"), &mut menu_open).show(ui.ctx());
 /// # });
 /// ```
 pub fn menu(id: impl Into<egui::Id>, open: &mut bool) -> MaterialMenu<'_> {
@@ -1985,7 +1986,7 @@ pub fn menu_item<'a>(text: impl Into<String>) -> MenuItem<'a> {
 /// let response = ui.label("Right-click me");
 /// context_menu(
 ///     &response,
-///     MaterialMenu::context(egui::Id::unique("label_menu")).item(menu_item("Copy")),
+///     MaterialMenu::context(egui::Id::new("label_menu")).item(menu_item("Copy")),
 /// );
 /// # });
 /// ```
@@ -2016,17 +2017,17 @@ mod id_tests {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 1200.0))),
                 ..Default::default()
             };
-            ctx.run_ui(input, |ui| {
-                menu(egui::Id::unique("menu_a"), &mut open_a)
+            ctx.run(input, |ctx| {
+                menu(egui::Id::new("menu_a"), &mut open_a)
                     .anchor_rect(anchor_a)
                     .stay_open_on_outside_click(true)
                     .item(menu_item("A").on_click(|| a_clicks.set(a_clicks.get() + 1)))
-                    .show(ui.ctx());
-                menu(egui::Id::unique("menu_b"), &mut open_b)
+                    .show(ctx);
+                menu(egui::Id::new("menu_b"), &mut open_b)
                     .anchor_rect(anchor_b)
                     .stay_open_on_outside_click(true)
                     .item(menu_item("B").on_click(|| b_clicks.set(b_clicks.get() + 1)))
-                    .show(ui.ctx());
+                    .show(ctx);
             })
             .textures_delta
             .clear();

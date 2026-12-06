@@ -752,7 +752,7 @@ impl MaterialSpreadsheet {
         set_theme_mode(ThemeMode::Light);
 
         Ok(Self {
-            id: Id::unique(id),
+            id: Id::new(id),
             data_model: Arc::new(Mutex::new(data_model)),
             cached_rows: Vec::new(),
             editing_cell: None,

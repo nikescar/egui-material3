@@ -50,7 +50,7 @@ fn test_wrapped_text_respects_available_width() {
 fn test_multiline_with_trailing_widgets() {
     // Arrange: Create list with multiline item + trailing widget
     let list = MaterialList::new()
-        .id(egui::Id::unique("test_multiline_trailing"))
+        .id(egui::Id::new("test_multiline_trailing"))
         .item(
             ListItem::new("Design mockups")
                 .secondary_text(
@@ -80,7 +80,7 @@ fn test_multiline_with_trailing_widgets() {
 fn test_drawer_with_trailing_widgets() {
     // Arrange: Create list with drawer + trailing widgets
     let list = MaterialList::new()
-        .id(egui::Id::unique("test_drawer_trailing"))
+        .id(egui::Id::new("test_drawer_trailing"))
         .allow_drawer(true)
         .item(
             ListItem::new("Engineering")

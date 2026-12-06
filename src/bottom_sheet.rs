@@ -191,7 +191,7 @@ struct SheetState {
 /// use egui_material3::BottomSheet;
 ///
 /// let mut open = true;
-/// let response = BottomSheet::modal(egui::Id::unique("share_sheet"), &mut open).show(ui.ctx(), |ui, _open| {
+/// let response = BottomSheet::modal(egui::Id::new("share_sheet"), &mut open).show(ui.ctx(), |ui, _open| {
 ///     ui.label("Share with");
 /// });
 /// if let Some(reason) = response.close_reason {
@@ -450,9 +450,9 @@ impl<'a> BottomSheet<'a> {
             }
             handle_clicked = handle.as_ref().is_some_and(Response::clicked);
             let role = if modal {
-                egui::Role::Dialog
+                crate::a11y::Role::Dialog
             } else {
-                egui::Role::Pane
+                crate::a11y::Role::Pane
             };
             crate::a11y::describe(&surface.response, role, true, &label, None);
             (inner, surface.response)

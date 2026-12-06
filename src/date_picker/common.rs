@@ -13,9 +13,10 @@
 use std::sync::Arc;
 
 use egui::{
-    Align, Color32, CornerRadius, Frame, Galley, Id, Margin, Painter, Pos2, Rect, Response, Role,
+    Align, Color32, CornerRadius, Frame, Galley, Id, Margin, Painter, Pos2, Rect, Response,
     Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2,
 };
+use crate::a11y::Role;
 
 use super::tokens as t;
 use crate::tokens::{ColorRole, Elevation, InteractionState, Shape, TypeRole};
@@ -208,20 +209,13 @@ impl OutlinedField<'_> {
             edit_rect,
             TextEdit::singleline(self.text)
                 .id(self.id)
-                .frame(Frame::NONE)
+                .frame(false)
                 .margin(Margin::ZERO)
                 .font(font_id)
                 .text_color(theme.color(t::FIELD_INPUT_COLOR))
                 .hint_text(placeholder)
-                .align(egui::Align2::LEFT_CENTER)
                 .desired_width(edit_rect.width()),
         );
-        response.ctx.accesskit_node_builder(response.id, |node| {
-            node.set_label(self.label.to_owned());
-            if has_error {
-                node.set_invalid(egui::accesskit::Invalid::True);
-            }
-        });
         let focused = response.has_focus();
 
         let mut trailing_clicked = false;

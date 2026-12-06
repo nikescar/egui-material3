@@ -423,7 +423,7 @@ impl<'a> Widget for MaterialList<'a> {
         // Load persistent drawer state BEFORE calculating total height
         let list_id = self
             .id
-            .unwrap_or_else(|| ui.scope_id().with("material_list"));
+            .unwrap_or_else(|| ui.id().with("material_list"));
         let state_id = list_id;
         let mut state = ui
             .data_mut(|d| d.get_persisted::<MaterialListState>(state_id))
@@ -534,14 +534,14 @@ impl<'a> Widget for MaterialList<'a> {
             match &item.leading {
                 Some(ListLeading::Checkbox(checked)) => crate::a11y::toggle(
                     &item_response,
-                    egui::Role::CheckBox,
+                    crate::a11y::Role::CheckBox,
                     item.enabled,
                     &item.primary_text,
                     *checked,
                 ),
                 Some(ListLeading::Radio(selected)) => crate::a11y::toggle(
                     &item_response,
-                    egui::Role::RadioButton,
+                    crate::a11y::Role::RadioButton,
                     item.enabled,
                     &item.primary_text,
                     *selected,
@@ -551,7 +551,7 @@ impl<'a> Widget for MaterialList<'a> {
                 )
                 | None => crate::a11y::toggle(
                     &item_response,
-                    egui::Role::ListItem,
+                    crate::a11y::Role::ListItem,
                     item.enabled,
                     &item.primary_text,
                     item.selected,
@@ -763,7 +763,7 @@ impl<'a> Widget for MaterialList<'a> {
                     ui.interact(slot, item_id(index).with("drawer_chevron"), Sense::click());
                 crate::a11y::toggle(
                     &chevron_response,
-                    egui::Role::Button,
+                    crate::a11y::Role::Button,
                     true,
                     "Expand",
                     is_open,

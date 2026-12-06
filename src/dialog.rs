@@ -134,7 +134,7 @@ type DialogContentFn<'a, R> = Box<dyn FnOnce(&mut Ui, &mut bool) -> R + 'a>;
 ///
 /// let mut open = true;
 /// let mut name = String::new();
-/// let response = MaterialDialog::new(egui::Id::unique("rename"), "Rename", &mut open)
+/// let response = MaterialDialog::new(egui::Id::new("rename"), "Rename", &mut open)
 ///     .close_button(true)
 ///     .content(|ui, _open| ui.text_edit_singleline(&mut name).changed())
 ///     .text_action("Cancel", || {})
@@ -635,7 +635,7 @@ impl<'a, R> MaterialDialog<'a, R> {
                 }
             }
 
-            crate::a11y::describe(&surface.response, egui::Role::Dialog, true, &title, None);
+            crate::a11y::describe(&surface.response, crate::a11y::Role::Dialog, true, &title, None);
             (surface.inner, surface.response)
         });
 
@@ -729,7 +729,7 @@ pub const FULL_SCREEN_HEADER_HEIGHT: f32 = 56.0;
 /// use egui_material3::dialog::FullScreenDialog;
 ///
 /// let mut open = true;
-/// let response = FullScreenDialog::new(egui::Id::unique("new_event"), "New event", &mut open)
+/// let response = FullScreenDialog::new(egui::Id::new("new_event"), "New event", &mut open)
 ///     .action("Save")
 ///     .show(ui.ctx(), |ui, _open| {
 ///         ui.label("Event details");
@@ -858,7 +858,7 @@ impl<'a> FullScreenDialog<'a> {
                         .inner
                 },
             );
-            crate::a11y::describe(&surface.response, egui::Role::Dialog, true, &title, None);
+            crate::a11y::describe(&surface.response, crate::a11y::Role::Dialog, true, &title, None);
             (surface.inner, surface.response)
         });
 

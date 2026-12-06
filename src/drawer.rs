@@ -230,7 +230,7 @@ impl DrawerHeader {
             );
         }
 
-        ui.interact(rect, ui.scope_id().with("drawer_header"), Sense::hover())
+        ui.interact(rect, ui.id().with("drawer_header"), Sense::hover())
     }
 }
 
@@ -332,7 +332,7 @@ impl DrawerItem {
 impl<'a> MaterialDrawer<'a> {
     /// Create a new navigation drawer with Material 3 defaults.
     pub fn new(variant: DrawerVariant, open: &'a mut bool) -> Self {
-        let id = Id::unique(format!("material_drawer_{:?}", variant));
+        let id = Id::new(format!("material_drawer_{:?}", variant));
         let theme = DrawerThemeData::material3_defaults();
         let width = theme.width.unwrap_or(DRAWER_WIDTH);
         let corner_radius = theme.shape;
@@ -573,15 +573,15 @@ impl<'a> MaterialDrawer<'a> {
         }
     }
 
-    fn panel(&self, theme: &MaterialTheme, salt: &str, width: f32) -> egui::Panel {
+    fn panel(&self, theme: &MaterialTheme, salt: &str, width: f32) -> egui::SidePanel {
         let id = self.id.with(salt);
         let panel = if self.on_left(theme.layout_direction) {
-            egui::Panel::left(id)
+            egui::SidePanel::left(id)
         } else {
-            egui::Panel::right(id)
+            egui::SidePanel::right(id)
         };
         panel
-            .exact_size(width)
+            .exact_width(width)
             .resizable(false)
             .show_separator_line(false)
             .frame(egui::Frame::NONE)
@@ -590,7 +590,7 @@ impl<'a> MaterialDrawer<'a> {
     fn show_permanent(self, ui: &mut Ui) -> Response {
         let theme = MaterialTheme::of(ui.ctx());
         self.panel(&theme, "permanent", self.width)
-            .show(ui, |ui| self.render_drawer_content(ui, 0.0))
+            .show(ui.ctx(), |ui| self.render_drawer_content(ui, 0.0))
             .inner
     }
 
@@ -609,7 +609,7 @@ impl<'a> MaterialDrawer<'a> {
             0.0
         };
         self.panel(&theme, "dismissible", self.width * open_fraction)
-            .show(ui, |ui| {
+            .show(ui.ctx(), |ui| {
                 ui.set_clip_rect(ui.max_rect());
                 self.render_drawer_content(ui, shift)
             })
@@ -948,8 +948,8 @@ mod modal_tests {
                 events,
                 ..Default::default()
             };
-            ctx.run_ui(input, |ui| {
-                egui::CentralPanel::default().show(ui, |ui| {
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
                     let size = ui.available_size();
                     if ui.add_sized(size, egui::Button::new("page")).clicked() {
                         *page_clicked = true;
@@ -957,7 +957,7 @@ mod modal_tests {
                 });
                 egui::Window::new("window")
                     .fixed_pos(pos2(400.0, 200.0))
-                    .show(ui.ctx(), |ui| {
+                    .show(ctx, |ui| {
                         let button = egui::Button::new("window button");
                         if ui.add_sized(Vec2::new(200.0, 200.0), button).clicked() {
                             *page_clicked = true;
@@ -965,7 +965,7 @@ mod modal_tests {
                     });
                 MaterialDrawer::new(DrawerVariant::Modal, open)
                     .width(200.0)
-                    .show(ui);
+                    .show_modal(ctx);
             })
             .textures_delta
             .clear();

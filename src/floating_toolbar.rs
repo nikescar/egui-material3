@@ -22,7 +22,7 @@
 //! `FabPrimaryContainerTokens` container at Level3.
 
 use egui::{
-    Area, CornerRadius, Id, Order, Pos2, Rect, Response, Role, Sense, Ui, Vec2, Widget, WidgetInfo,
+    Area, CornerRadius, Id, Order, Pos2, Rect, Response, Sense, Ui, Vec2, Widget,
 };
 
 use crate::icon::Icon;
@@ -339,7 +339,6 @@ impl<'a> MaterialFloatingToolbar<'a> {
         };
 
         let mut response = ui.interact(container, id.with("container"), Sense::hover());
-        response.widget_info(|| WidgetInfo::labeled(Role::Toolbar, true, ""));
         // CornerFull: half the cross-axis size.
         let radius = (FLOATING_TOOLBAR_SIZE / 2.0).round().clamp(0.0, 255.0) as u8;
         let corners = CornerRadius::same(radius);

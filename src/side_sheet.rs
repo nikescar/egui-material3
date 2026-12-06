@@ -73,7 +73,7 @@ impl<R> SideSheetResponse<R> {
 /// use egui_material3::SideSheet;
 ///
 /// let mut open = true;
-/// SideSheet::modal(egui::Id::unique("filters"), &mut open)
+/// SideSheet::modal(egui::Id::new("filters"), &mut open)
 ///     .title("Filters")
 ///     .show(ui.ctx(), |ui, _open| {
 ///         ui.label("Price range");
@@ -250,9 +250,9 @@ impl<'a> SideSheet<'a> {
                 },
             );
             let role = if modal {
-                egui::Role::Dialog
+                crate::a11y::Role::Dialog
             } else {
-                egui::Role::Pane
+                crate::a11y::Role::Pane
             };
             let label = title.as_deref().unwrap_or("Side sheet");
             crate::a11y::describe(&surface.response, role, true, label, None);

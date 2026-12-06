@@ -31,7 +31,7 @@ use egui::{
 ///
 /// let mut sheet_open = false;
 ///
-/// let sheet = MaterialActionSheet::new(egui::Id::unique("my_sheet"), &mut sheet_open)
+/// let sheet = MaterialActionSheet::new(egui::Id::new("my_sheet"), &mut sheet_open)
 ///     .label("Do something")
 ///     .button("Button 1", || {
 ///         println!("Button 1 clicked");
@@ -318,7 +318,7 @@ fn render_groups<'a>(
 /// use egui_material3::action_sheet;
 ///
 /// let mut open = false;
-/// action_sheet(egui::Id::unique("my_sheet"), &mut open)
+/// action_sheet(egui::Id::new("my_sheet"), &mut open)
 ///     .button("Action 1", || {})
 ///     .button("Action 2", || {})
 ///     .show(ui.ctx());

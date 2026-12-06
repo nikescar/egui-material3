@@ -30,7 +30,7 @@
 
 use std::sync::OnceLock;
 
-use egui::{Color32, Rect, Response, Sense, Ui, Vec2, Widget, WidgetInfo};
+use egui::{Color32, Rect, Response, Sense, Ui, Vec2, Widget};
 
 use crate::shapes::{fill, MaterialShape, Morph, RoundedPolygon};
 use crate::tokens::{ColorRole, SpringSpec};
@@ -256,13 +256,6 @@ fn paint_morph(
 impl Widget for LoadingIndicator {
     fn ui(self, ui: &mut Ui) -> Response {
         let (rect, response) = ui.allocate_exact_size(Vec2::splat(CONTAINER_SIZE), Sense::hover());
-        let label = self.label.clone().unwrap_or_else(|| "Loading".to_owned());
-        let value = self.progress.map(f64::from);
-        response.widget_info(move || {
-            let mut info = WidgetInfo::labeled(egui::Role::ProgressIndicator, true, label.clone());
-            info.value = value;
-            info
-        });
         if !ui.is_rect_visible(rect) {
             return response;
         }

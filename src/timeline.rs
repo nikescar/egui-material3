@@ -196,7 +196,7 @@ impl<'a> MaterialTimeline<'a> {
     /// ```rust
     /// # use egui_material3::{MaterialTimeline, TimelinePosition, TimelineItem, TimelineDot, TimelineDotColor, TimelineDotVariant, timeline};
     /// let timeline = MaterialTimeline::new()
-    ///     .id(egui::Id::unique("my_timeline"));
+    ///     .id(egui::Id::new("my_timeline"));
     /// ```
     pub fn id(mut self, id: egui::Id) -> Self {
         self.id = Some(id);

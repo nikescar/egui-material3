@@ -22,9 +22,10 @@
 //! ContainerTrailingSpace 16).
 
 use egui::{
-    Align, Color32, CornerRadius, Frame, Id, Layout, Margin, Rect, Response, Role, Sense, Stroke,
+    Align, Color32, CornerRadius, Frame, Id, Layout, Margin, Rect, Response, Sense, Stroke,
     Ui, Vec2, Widget,
 };
+use crate::a11y::Role;
 
 use crate::icon::{paint_icon, Icon, SymbolOptions, AUTO_MIRRORED};
 use crate::paint::{paint_elevation, paint_focus_ring, paint_state_layer};
@@ -311,7 +312,7 @@ pub(crate) fn exit_always(ctx: &egui::Context, id: Id, content_offset: f32, limi
 /// of its last frame (0 if it has not been shown). This is the scroll hook
 /// for the scroll behaviours; get the id with [`scroll_area_id`].
 pub fn scroll_area_offset(ctx: &egui::Context, id: Id) -> f32 {
-    egui::scroll_area::State::load(ctx, id).map_or(0.0, |state| state.clamped_offset().y)
+    egui::scroll_area::State::load(ctx, id).map_or(0.0, |state| state.offset.y)
 }
 
 /// The id that `egui::ScrollArea::vertical().id_salt(id_salt)` gets when
@@ -333,7 +334,7 @@ pub fn scroll_area_offset(ctx: &egui::Context, id: Id) -> f32 {
 /// ```
 pub fn scroll_area_id(ui: &Ui, id_salt: impl std::hash::Hash + std::fmt::Debug) -> Id {
     // `ScrollArea` wraps its salt in an `IdSalt` before deriving the id.
-    ui.make_persistent_id(egui::IdSalt::new(id_salt))
+    ui.make_persistent_id(crate::a11y::IdSalt::new(id_salt))
 }
 
 // ---------------------------------------------------------------------------
@@ -565,7 +566,6 @@ impl Widget for MaterialToolbar<'_> {
             Vec2::new(ui.available_width(), self.min_height),
             Sense::hover(),
         );
-        response.widget_info(|| egui::WidgetInfo::labeled(Role::Toolbar, true, ""));
         if !ui.is_rect_visible(rect) {
             return response;
         }

@@ -61,7 +61,7 @@ use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Shadow},
     text::{LayoutJob, TextWrapping},
-    Galley, Id, Pos2, Rect, Response, Role, Sense, Ui, UiBuilder, Vec2, Widget, WidgetInfo,
+    Galley, Id, Pos2, Rect, Response, Sense, Ui, UiBuilder, Vec2, Widget,
 };
 use std::sync::Arc;
 
@@ -646,10 +646,6 @@ impl Widget for MaterialTopAppBar<'_> {
         let desired = Vec2::new(ui.available_width(), bar_height);
         let mut response = ui.allocate_response(desired, Sense::hover());
         let rect = response.rect;
-        {
-            let label = title.clone();
-            response.widget_info(move || WidgetInfo::labeled(Role::Toolbar, true, label.clone()));
-        }
         if !ui.is_rect_visible(rect) || rect.height() <= 0.0 {
             return response;
         }

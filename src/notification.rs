@@ -208,7 +208,7 @@ impl Widget for MaterialNotification {
 impl MaterialNotification {
     /// The memory key for this notification's auto-dismiss timer.
     fn timer_id(&self, ui: &Ui, vertical_offset: f32) -> Id {
-        ui.scope_id().with((
+        ui.id().with((
             "material_notification",
             self.title.as_deref().unwrap_or(""),
             self.text.as_deref().unwrap_or(""),
@@ -390,7 +390,7 @@ impl MaterialNotification {
         let notification_pos = pos2(notification_x, notification_y);
 
         // Create a unique ID for this notification based on its content
-        let notification_id = Id::unique("notification")
+        let notification_id = Id::new("notification")
             .with(self.title.as_deref().unwrap_or(""))
             .with(self.text.as_deref().unwrap_or(""))
             .with(vertical_offset as i32); // Convert f32 to i32 for Hash

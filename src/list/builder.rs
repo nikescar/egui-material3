@@ -84,7 +84,7 @@ impl<'a> MaterialList<'a> {
     /// # use egui_material3::{ListItem, MaterialList, ListTileStyle, ListTileTitleAlignment, VisualDensity};
     /// # use egui::Color32;
     /// let list = MaterialList::new()
-    ///     .id(egui::Id::unique("my_list"))
+    ///     .id(egui::Id::new("my_list"))
     ///     .dividers(false);
     /// ```
     pub fn id(mut self, id: impl Into<egui::Id>) -> Self {

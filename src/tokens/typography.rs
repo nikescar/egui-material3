@@ -245,7 +245,7 @@ pub fn text_styles_with(has_family: impl Fn(&FontFamily) -> bool) -> BTreeMap<Te
 }
 
 fn families_id() -> egui::Id {
-    egui::Id::unique("egui_material3::typography::registered_families")
+    egui::Id::new("egui_material3::typography::registered_families")
 }
 
 /// Records the font families `defs` defines, for [`text_styles`]. Called

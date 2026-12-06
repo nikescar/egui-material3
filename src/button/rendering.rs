@@ -13,11 +13,12 @@ use crate::paint::{paint_elevation, paint_focus_ring_if_focused, state_layer_ove
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpeed,
 };
+use crate::a11y::Role;
 use crate::MaterialTheme;
 use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Stroke, StrokeKind},
-    Galley, Image, Rect, Response, Role, Sense, TextStyle, TextWrapMode, TextureHandle, Ui, Vec2,
+    Galley, Image, Rect, Response, Sense, TextStyle, TextWrapMode, TextureHandle, Ui, Vec2,
     Widget, WidgetText,
 };
 

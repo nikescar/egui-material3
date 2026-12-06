@@ -124,7 +124,7 @@ pub struct MaterialInput<'a> {
     multiline: bool,
     min_lines: usize,
     width: Option<f32>,
-    id_salt: Option<egui::IdSalt>,
+    id_salt: Option<crate::a11y::IdSalt>,
 }
 
 /// Visual variants for Material Design text inputs
@@ -319,8 +319,8 @@ impl<'a> MaterialInput<'a> {
     /// Derive the field's ids from `salt` instead of its position in the
     /// layout, so its focus and animation state follow it when other
     /// widgets are added or removed before it.
-    pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
-        self.id_salt = Some(egui::IdSalt::new(salt));
+    pub fn id_salt(mut self, salt: impl crate::a11y::AsIdSalt) -> Self {
+        self.id_salt = Some(crate::a11y::IdSalt::new(salt));
         self
     }
 
@@ -648,18 +648,6 @@ impl<'a> MaterialInput<'a> {
             );
         }
 
-        // Screen readers name the text by the label painted over it, and
-        // hear that a disabled field is disabled.
-        let name = label.clone();
-        ctx.accesskit_node_builder(text_response.id, |node| {
-            if let Some(name) = name {
-                node.set_label(name);
-            }
-            if !enabled {
-                node.set_disabled();
-            }
-        });
-
         TextFieldResponse {
             response: text_response.union(container),
             trailing_icon_clicked,
@@ -692,15 +680,14 @@ impl EditOptions {
         let mut edit = if self.multiline {
             TextEdit::multiline(buffer)
                 .desired_rows(self.min_lines)
-                .align(Align2::LEFT_TOP)
         } else {
-            TextEdit::singleline(buffer).align(Align2::LEFT_CENTER)
+            TextEdit::singleline(buffer)
         };
         edit = edit
             .id(self.id)
             .font(self.font)
             .text_color(self.color)
-            .frame(egui::Frame::NONE)
+            .frame(false)
             .margin(egui::Margin::ZERO)
             .desired_width(self.size.x)
             .min_size(self.size)

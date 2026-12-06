@@ -235,7 +235,7 @@ enum ImageState {
 
 /// The slots of `ctx`, created on first use.
 fn slots(ctx: &egui::Context) -> Slots {
-    let id = egui::Id::unique("egui_material3::imagelist::slots");
+    let id = egui::Id::new("egui_material3::imagelist::slots");
     ctx.data_mut(|d| d.get_temp_mut_or_default::<Slots>(id).clone())
 }
 
@@ -639,9 +639,9 @@ impl Widget for MaterialImageList<'_> {
 
             // Handle item interaction with unique ID
             let item_id = if let Some(ref salt) = id_salt {
-                egui::Id::unique((salt, "image_item", index))
+                egui::Id::new((salt, "image_item", index))
             } else {
-                egui::Id::unique(("image_item", index, &item.label))
+                egui::Id::new(("image_item", index, &item.label))
             };
 
             let item_response = ui.interact(item_rect, item_id, Sense::click());
@@ -801,9 +801,11 @@ mod tests {
     use std::time::{Duration, Instant};
 
     fn frame(ctx: &egui::Context, mut app: impl FnMut(&mut Ui)) {
-        ctx.run_ui(Default::default(), |ui| app(ui))
-            .textures_delta
-            .clear();
+        ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| app(ui));
+        })
+        .textures_delta
+        .clear();
     }
 
     fn png(width: u32, height: u32) -> Vec<u8> {

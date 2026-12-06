@@ -138,7 +138,7 @@ impl<'a> NavigationBar<'a> {
 
     /// Salt for the bar's id, when its position in the ui is not stable.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
-        self.id_salt = Some(Id::unique(salt));
+        self.id_salt = Some(Id::new(salt));
         self
     }
 

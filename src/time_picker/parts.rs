@@ -10,9 +10,10 @@
 //! the text fields of the input mode.
 
 use egui::{
-    CornerRadius, Frame, Id, Margin, Pos2, Rect, Role, Sense, Stroke, StrokeKind, TextEdit, Ui,
+    CornerRadius, Frame, Id, Margin, Pos2, Rect, Sense, Stroke, StrokeKind, TextEdit, Ui,
     Vec2,
 };
+use crate::a11y::Role;
 
 use super::tokens as t;
 use super::{Selection, State, Time, TimeFormat, TimePickerStrings};
@@ -238,12 +239,11 @@ pub(super) fn time_field(
         edit_rect,
         TextEdit::singleline(text)
             .id(id)
-            .frame(Frame::NONE)
+            .frame(false)
             .margin(Margin::ZERO)
             .font(style.font_id(ui.ctx()))
             .text_color(color)
             .char_limit(2)
-            .align(egui::Align2::CENTER_CENTER)
             .desired_width(edit_rect.width()),
     );
     if response.changed() {
@@ -256,13 +256,6 @@ pub(super) fn time_field(
     };
     let parsed = text.parse::<u8>().ok().filter(|v| (min..=max).contains(v));
     let invalid = parsed.is_none() && !text.is_empty();
-    response.ctx.accesskit_node_builder(response.id, |node| {
-        node.set_label(name.clone());
-        if invalid {
-            node.set_invalid(egui::accesskit::Invalid::True);
-        }
-    });
-
     let focused = response.has_focus();
     let fill = if focused {
         theme.color(t::FIELD_FOCUS_CONTAINER_COLOR)

@@ -96,7 +96,7 @@ pub struct MaterialSelect<'a> {
     border_radius: Option<f32>,
     menu_alignment: MenuAlignment,
     compact: bool,
-    id_salt: Option<egui::IdSalt>,
+    id_salt: Option<crate::a11y::IdSalt>,
 }
 
 /// Visual variant of the select component.
@@ -308,8 +308,8 @@ impl<'a> MaterialSelect<'a> {
 
     /// Derive the select's ids from `salt` instead of its position in the
     /// layout.
-    pub fn id_salt(mut self, salt: impl egui::AsIdSalt) -> Self {
-        self.id_salt = Some(egui::IdSalt::new(salt));
+    pub fn id_salt(mut self, salt: impl crate::a11y::AsIdSalt) -> Self {
+        self.id_salt = Some(crate::a11y::IdSalt::new(salt));
         self
     }
 }
@@ -353,7 +353,7 @@ fn step_highlight(visible: &[usize], highlighted: Option<usize>, step: isize) ->
 
 /// The id remembering which select is open, so opening one closes others.
 fn open_select_id() -> Id {
-    Id::unique("egui_material3::open_select")
+    Id::new("egui_material3::open_select")
 }
 
 impl Widget for MaterialSelect<'_> {
@@ -590,11 +590,10 @@ impl Widget for MaterialSelect<'_> {
                     .id(edit_id)
                     .font(font.clone())
                     .text_color(colors.input)
-                    .frame(egui::Frame::NONE)
+                    .frame(false)
                     .margin(egui::Margin::ZERO)
                     .desired_width(input_rect.width())
                     .min_size(input_rect.size())
-                    .align(Align2::LEFT_CENTER)
                     .interactive(enabled);
                 if show_placeholder {
                     edit = edit.hint_text(
@@ -777,7 +776,7 @@ impl Widget for MaterialSelect<'_> {
                                     let is_highlighted = state.highlighted == Some(index);
                                     crate::a11y::toggle(
                                         &item,
-                                        egui::Role::ListBoxOption,
+                                        crate::a11y::Role::ListBoxOption,
                                         true,
                                         &option.text,
                                         is_selected,
@@ -863,37 +862,6 @@ impl Widget for MaterialSelect<'_> {
         });
         let open = state.open;
         ctx.data_mut(|d| d.insert_temp(id, state));
-
-        // Accessibility: a combo box named by its label, with its value and
-        // whether the list is expanded.
-        let name = self
-            .label
-            .clone()
-            .unwrap_or_else(|| self.placeholder.clone());
-        let value = selected_text(self.selected).unwrap_or_default();
-        let a11y_id = match &edit_response {
-            Some(edit) => edit.id,
-            None => {
-                let value = value.clone();
-                let name = name.clone();
-                response.widget_info(move || {
-                    let mut info =
-                        egui::WidgetInfo::labeled(egui::Role::ComboBox, enabled, name.clone());
-                    info.current_text_value = Some(value.clone());
-                    info
-                });
-                id
-            }
-        };
-        let required = self.required;
-        ctx.accesskit_node_builder(a11y_id, |node| {
-            node.set_role(egui::accesskit::Role::ComboBox);
-            node.set_label(name);
-            node.set_expanded(open);
-            if required {
-                node.set_required();
-            }
-        });
 
         match edit_response {
             Some(edit) => edit.union(response),
@@ -1069,13 +1037,15 @@ mod tests {
                 events,
                 ..Default::default()
             };
-            let mut output = ctx.run_ui(input, |ui| {
-                ui.add_space(offset);
-                let select = MaterialSelect::new(selected)
-                    .placeholder("Pick")
-                    .option(0, "Alpha")
-                    .option(1, "Beta");
-                rect = ui.add(select).rect;
+            let mut output = ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    ui.add_space(offset);
+                    let select = MaterialSelect::new(selected)
+                        .placeholder("Pick")
+                        .option(0, "Alpha")
+                        .option(1, "Beta");
+                    rect = ui.add(select).rect;
+                });
             });
             output.textures_delta.clear();
             let shows_options = output.shapes.iter().any(|clipped| {
