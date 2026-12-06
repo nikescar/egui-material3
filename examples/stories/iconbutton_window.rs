@@ -2,7 +2,7 @@
 
 use crate::{
     icon_button_filled, icon_button_filled_tonal, icon_button_outlined, icon_button_standard,
-    icon_button_toggle, noto_emoji, MaterialButton, MaterialCheckbox,
+    icon_button_toggle, noto_emoji, MaterialButton,
 };
 use eframe::egui::{self, Ui, Window};
 

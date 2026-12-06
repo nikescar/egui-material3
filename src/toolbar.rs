@@ -276,7 +276,7 @@ impl<'a> Widget for MaterialToolbar<'a> {
 
         // Determine background color based on position, elevation, and M3 guidelines
         // M3 uses surface container levels to create visual hierarchy without relying on shadows
-        let bg_color = self.bg_color.unwrap_or_else(|| {
+        let bg_color = self.bg_color.unwrap_or({
             // If elevation is explicitly set, use it to determine surface container
             if let Some(elev) = self.elevation {
                 match elev {
@@ -360,7 +360,7 @@ impl<'a> Widget for MaterialToolbar<'a> {
                         egui::pos2(rect.min.x, border_y),
                         egui::pos2(rect.max.x, border_y),
                     ],
-                    Stroke::new(1.0, border_color),
+                    Stroke::new(1.0_f32, border_color),
                 );
             }
 

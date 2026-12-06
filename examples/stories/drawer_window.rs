@@ -1,7 +1,13 @@
 #![doc(hidden)]
+#![allow(
+    dead_code,
+    unused_variables,
+    clippy::field_reassign_with_default,
+    clippy::vec_init_then_push
+)]
 
 use crate::theme::get_global_color;
-use crate::{DrawerItem, MaterialButton, MaterialCheckbox};
+use crate::{DrawerItem, MaterialButton};
 use eframe::egui::{self, Ui, Window};
 
 #[doc(hidden)]
@@ -787,7 +793,7 @@ impl DrawerWindow {
                     ui.scope_builder(egui::UiBuilder::new().max_rect(drawer_rect), |ui| {
                         egui::Frame::new()
                             .fill(get_global_color("surface"))
-                            .stroke(egui::Stroke::new(1.0, get_global_color("outline")))
+                            .stroke(egui::Stroke::new(1.0_f32, get_global_color("outline")))
                             .show(ui, |ui| {
                                 ui.vertical(|ui| {
                                     // Fixed header section

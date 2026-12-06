@@ -540,7 +540,7 @@ impl<'a> Widget for MaterialSelect<'a> {
                             Pos2::new(rect.min.x, rect.max.y),
                             Pos2::new(rect.max.x, rect.max.y),
                         ],
-                        Stroke::new(1.0, border_color),
+                        Stroke::new(1.0_f32, border_color),
                     );
                 } else {
                     ui.painter().line_segment(
@@ -549,7 +549,11 @@ impl<'a> Widget for MaterialSelect<'a> {
                             Pos2::new(rect.max.x, rect.max.y),
                         ],
                         Stroke::new(
-                            if open || response.hovered() { 2.0 } else { 1.0 },
+                            if open || response.hovered() {
+                                2.0
+                            } else {
+                                1.0_f32
+                            },
                             border_color,
                         ),
                     );
@@ -561,7 +565,11 @@ impl<'a> Widget for MaterialSelect<'a> {
                     rect,
                     4.0,
                     Stroke::new(
-                        if open || response.hovered() { 2.0 } else { 1.0 },
+                        if open || response.hovered() {
+                            2.0
+                        } else {
+                            1.0_f32
+                        },
                         border_color,
                     ),
                     egui::epaint::StrokeKind::Outside,
@@ -665,7 +673,7 @@ impl<'a> Widget for MaterialSelect<'a> {
                     ),
                     Pos2::new(arrow_center.x, arrow_center.y - arrow_size / 4.0),
                 ],
-                Stroke::new(2.0, text_color),
+                Stroke::new(2.0_f32, text_color),
             );
             ui.painter().line_segment(
                 [
@@ -675,7 +683,7 @@ impl<'a> Widget for MaterialSelect<'a> {
                         arrow_center.y + arrow_size / 4.0,
                     ),
                 ],
-                Stroke::new(2.0, text_color),
+                Stroke::new(2.0_f32, text_color),
             );
         } else {
             // Down arrow
@@ -687,7 +695,7 @@ impl<'a> Widget for MaterialSelect<'a> {
                     ),
                     Pos2::new(arrow_center.x, arrow_center.y + arrow_size / 4.0),
                 ],
-                Stroke::new(2.0, text_color),
+                Stroke::new(2.0_f32, text_color),
             );
             ui.painter().line_segment(
                 [
@@ -697,7 +705,7 @@ impl<'a> Widget for MaterialSelect<'a> {
                         arrow_center.y - arrow_size / 4.0,
                     ),
                 ],
-                Stroke::new(2.0, text_color),
+                Stroke::new(2.0_f32, text_color),
             );
         }
 
@@ -794,7 +802,7 @@ impl<'a> Widget for MaterialSelect<'a> {
                     ui.painter().rect_stroke(
                         dropdown_rect,
                         menu_border_radius,
-                        Stroke::new(1.0, outline),
+                        Stroke::new(1.0_f32, outline),
                         egui::epaint::StrokeKind::Outside,
                     );
 

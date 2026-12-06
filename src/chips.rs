@@ -429,19 +429,17 @@ impl<'a> Widget for MaterialChip<'a> {
         let is_selected = self.selected.as_ref().is_some_and(|s| **s);
 
         // Get the actual font ID from UI style (respects override_text_style)
-        let font_id = ui.style().override_text_style
+        let font_id = ui
+            .style()
+            .override_text_style
             .as_ref()
             .and_then(|style| ui.style().text_styles.get(style))
             .unwrap_or_else(|| &ui.style().text_styles[&egui::TextStyle::Body])
             .clone();
 
-        let text_galley = ui
-            .painter()
-            .layout_no_wrap(
-                self.text.clone(),
-                font_id.clone(),
-                egui::Color32::WHITE,
-            );
+        let text_galley =
+            ui.painter()
+                .layout_no_wrap(self.text.clone(), font_id.clone(), egui::Color32::WHITE);
         let text_width = text_galley.rect.width();
 
         let has_leading =
@@ -498,7 +496,7 @@ impl<'a> Widget for MaterialChip<'a> {
             ui.painter().rect_stroke(
                 rect,
                 corner_radius,
-                Stroke::new(1.0, colors.border),
+                Stroke::new(1.0_f32, colors.border),
                 egui::epaint::StrokeKind::Outside,
             );
         }
@@ -584,7 +582,7 @@ impl<'a> Widget for MaterialChip<'a> {
                 center.y - checkmark_size * 0.2,
             );
 
-            let stroke_width = if self.is_small { 1.5 } else { 2.0 };
+            let stroke_width = if self.is_small { 1.5 } else { 2.0_f32 };
             ui.painter()
                 .line_segment([start, middle], Stroke::new(stroke_width, colors.icon));
             ui.painter()
@@ -619,7 +617,7 @@ impl<'a> Widget for MaterialChip<'a> {
 
             let center = remove_rect.center();
             let cross_size = if self.is_small { 6.0 } else { 8.0 };
-            let stroke_width = if self.is_small { 1.2 } else { 1.5 };
+            let stroke_width = if self.is_small { 1.2 } else { 1.5_f32 };
             ui.painter().line_segment(
                 [
                     Pos2::new(center.x - cross_size / 2.0, center.y - cross_size / 2.0),

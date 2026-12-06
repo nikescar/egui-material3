@@ -1,3 +1,11 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 //! Tests for DataTable cell tooltip functionality
 
 use egui_material3::DataTableTheme;
@@ -7,8 +15,8 @@ fn test_tooltip_disabled_by_default() {
     let theme = DataTableTheme::default();
 
     // Tooltips should be disabled by default
-    assert_eq!(theme.enable_cell_tooltips, false);
-    assert_eq!(theme.smart_cell_tooltips, false);
+    assert!(!theme.enable_cell_tooltips);
+    assert!(!theme.smart_cell_tooltips);
 }
 
 #[test]
@@ -16,8 +24,8 @@ fn test_tooltip_always_enabled() {
     let mut theme = DataTableTheme::default();
     theme.enable_cell_tooltips = true;
 
-    assert_eq!(theme.enable_cell_tooltips, true);
-    assert_eq!(theme.smart_cell_tooltips, false);
+    assert!(theme.enable_cell_tooltips);
+    assert!(!theme.smart_cell_tooltips);
 }
 
 #[test]
@@ -25,8 +33,8 @@ fn test_smart_tooltips() {
     let mut theme = DataTableTheme::default();
     theme.smart_cell_tooltips = true;
 
-    assert_eq!(theme.enable_cell_tooltips, false);
-    assert_eq!(theme.smart_cell_tooltips, true);
+    assert!(!theme.enable_cell_tooltips);
+    assert!(theme.smart_cell_tooltips);
 }
 
 #[test]
@@ -36,8 +44,8 @@ fn test_both_tooltip_modes_can_coexist() {
     theme.enable_cell_tooltips = true;
     theme.smart_cell_tooltips = true;
 
-    assert_eq!(theme.enable_cell_tooltips, true);
-    assert_eq!(theme.smart_cell_tooltips, true);
+    assert!(theme.enable_cell_tooltips);
+    assert!(theme.smart_cell_tooltips);
 }
 
 #[test]

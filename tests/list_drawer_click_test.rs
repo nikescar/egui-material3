@@ -1,7 +1,7 @@
 //! Integration tests for full-item drawer toggle behavior
+#![allow(unused_must_use, clippy::assertions_on_constants)]
 
 use egui_material3::{ListItem, MaterialList, MaterialListState};
-use std::sync::{Arc, Mutex};
 
 /// Test that clicking anywhere on an item with drawer toggles the drawer
 #[test]
@@ -20,7 +20,7 @@ fn test_item_click_toggles_drawer_when_drawer_present() {
                 }),
             );
 
-            let response = ui.add(list);
+            let _response = ui.add(list);
 
             // Get drawer state - should be closed initially
             let state = ui
@@ -61,7 +61,7 @@ fn test_item_click_closes_open_drawer() {
                 }),
             );
 
-            let response = ui.add(list);
+            let _response = ui.add(list);
 
             // Verify drawer is open
             let state = ui

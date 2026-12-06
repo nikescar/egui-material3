@@ -1,10 +1,18 @@
+#![allow(
+    unused_must_use,
+    unused_imports,
+    unused_variables,
+    dead_code,
+    clippy::assertions_on_constants,
+    clippy::field_reassign_with_default
+)]
 /// Test: DataTable responsive design for small screens
 ///
 /// Verifies that tables automatically scale fonts and padding based on width:
 /// - Width < 400px: 12px fonts, 12px padding, 40px header height
 /// - Width < 500px: 14px fonts, 18px padding, 48px header height
 /// - Width ≥ 500px: 16px fonts, 24px padding, 56px header height
-use egui::{Context, Id, Vec2};
+use egui::{Context, Id};
 use egui_material3::datatable::data_table;
 
 #[test]

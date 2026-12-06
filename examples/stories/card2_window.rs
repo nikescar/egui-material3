@@ -1,6 +1,12 @@
 #![doc(hidden)]
+#![allow(
+    dead_code,
+    unused_variables,
+    clippy::field_reassign_with_default,
+    clippy::vec_init_then_push
+)]
 
-use crate::{elevated_card2, filled_card2, outlined_card2, MaterialButton, MaterialCheckbox};
+use crate::{elevated_card2, filled_card2, outlined_card2, MaterialButton};
 use eframe::egui::{self, Ui, Window};
 
 #[doc(hidden)]
@@ -476,10 +482,10 @@ impl Card2Window {
                     self.edit_dialog_open = true;
                 }
             }
-            if ui.add(MaterialButton::text("Delete Card")).clicked() {
-                if !self.custom_cards.is_empty() {
-                    self.custom_cards.remove(0);
-                }
+            if ui.add(MaterialButton::text("Delete Card")).clicked()
+                && !self.custom_cards.is_empty()
+            {
+                self.custom_cards.remove(0);
             }
             ui.label(format!("({} custom cards)", self.custom_cards.len()));
         });

@@ -27,6 +27,7 @@ use egui::{self, FontId, Pos2, Rect, Response, Sense, Ui, Vec2};
 ///     .card("Alerts", 0, 3));
 /// # });
 /// ```
+#[allow(clippy::type_complexity)]
 #[must_use = "You should put this widget in a ui with `ui.add(widget);`"]
 pub struct MaterialDashCounter<'a> {
     /// Title displayed at the top
@@ -197,6 +198,7 @@ impl<'a> MaterialDashCounter<'a> {
     /// * `category_color` - Color for category text
     /// * `counter_color` - Color for counter numbers
     /// * `description_color` - Color for description text
+    #[allow(clippy::too_many_arguments)]
     pub fn card_with_description_colored(
         mut self,
         category: impl Into<String>,
@@ -415,7 +417,7 @@ impl<'a> egui::Widget for MaterialDashCounter<'a> {
             painter.rect_stroke(
                 card_rect,
                 rounding,
-                egui::Stroke::new(1.0, outline),
+                egui::Stroke::new(1.0_f32, outline),
                 egui::epaint::StrokeKind::Outside,
             );
 
@@ -507,10 +509,10 @@ impl<'a> egui::Widget for MaterialDashCounter<'a> {
                 let desc_padding = 4.0; // Small padding between the two descriptions
 
                 // If both descriptions exist, center them as a pair
-                if card.sub_description.is_some() && card.total_description.is_some() {
-                    let sub_desc = card.sub_description.as_ref().unwrap();
-                    let total_desc = card.total_description.as_ref().unwrap();
-
+                if let (Some(sub_desc), Some(total_desc)) = (
+                    card.sub_description.as_ref(),
+                    card.total_description.as_ref(),
+                ) {
                     // Measure description text widths
                     let sub_desc_galley = painter.layout_no_wrap(
                         sub_desc.clone(),

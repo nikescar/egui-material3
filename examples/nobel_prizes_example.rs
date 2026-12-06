@@ -1,8 +1,9 @@
+#![allow(dead_code, clippy::vec_init_then_push)]
 use eframe::egui;
 use egui_material3::{
     theme::{
-        load_fonts, load_themes, setup_google_fonts, setup_local_fonts, setup_local_theme,
-        update_global_theme, ContrastLevel, MaterialThemeContext, MaterialThemeFile, ThemeMode,
+        load_fonts, load_themes, setup_google_fonts, setup_local_theme, update_global_theme,
+        ContrastLevel, MaterialThemeContext, MaterialThemeFile, ThemeMode,
     },
     MaterialButton, MaterialDataTable,
 };

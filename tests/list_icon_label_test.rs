@@ -1,4 +1,5 @@
 //! Tests for list item icon label rendering
+#![allow(unused_must_use)]
 
 use egui_material3::{ListItem, MaterialList};
 
