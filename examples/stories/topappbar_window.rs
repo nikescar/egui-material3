@@ -2,7 +2,7 @@
 
 use crate::{
     center_aligned_top_app_bar, large_top_app_bar, medium_top_app_bar, menu, menu_item,
-    top_app_bar, MaterialButton, MaterialTopAppBar,
+    top_app_bar, MaterialButton, MaterialCheckbox, MaterialTopAppBar,
 };
 use eframe::egui::{self, Color32, Rect, Ui, Window};
 use egui_material3::material_symbol::{
