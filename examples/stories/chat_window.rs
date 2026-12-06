@@ -848,34 +848,23 @@ impl ChatWindow {
 
             // Right: action buttons
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-<<<<<<< HEAD
                 let hamburger = ui.small_button("≡");
                 self.hamburger_anchor = Some(hamburger.rect);
                 if hamburger.clicked() {
                     self.hamburger_open = !self.hamburger_open;
-=======
-                // Hamburger menu (noop)
-                let _ = ui.small_button("≡");
+                }
 
-                // Snooze (noop)
                 let _ = ui.small_button("⏰");
-
-                // Phone (noop)
                 let _ = ui.small_button("📞");
 
                 ui.add_space(8.0);
 
-                // Reference link
                 if ui
                     .add(MaterialButton::filled("Reference").small())
                     .clicked()
                 {
                     let _ = webbrowser::open("https://studio-admin.arhamkhnz.com/dashboard/chat");
->>>>>>> c5dbc8c30d7f29adcfa82a6fbdd86c51180356f2
                 }
-
-                let _ = ui.small_button("⏰");
-                let _ = ui.small_button("📞");
             });
         });
     }
