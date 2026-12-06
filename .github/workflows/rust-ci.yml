@@ -44,4 +44,11 @@ jobs:
         with:
           path: ~/.cargo/registry
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
-      - run: cargo test
+      - name: Install mesa GLES (software renderer for wgpu pixel tests)
+        run: sudo apt-get install -y libgl1-mesa-dri libegl1-mesa
+      - name: Test
+        env:
+          WGPU_BACKEND: gl
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          EGL_PLATFORM: surfaceless
+        run: cargo test
