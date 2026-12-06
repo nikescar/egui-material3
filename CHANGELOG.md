@@ -2,13 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.37.1] - 2026-12-07
+## [Unreleased]
 
 ### Miscellaneous
 
 - Add git-cliff changelog automation and release script
 
-## [0.37.0] - 2026-12-06
+## [0.38.0-pre] - 2026-12-06
 
 ### Bug Fixes
 
@@ -33,10 +33,6 @@ All notable changes to this project will be documented in this file.
 - **theme:** Sync dark mode state across all color lookups
 - **theme:** Use surface for panel_fill; add dark visuals tests
 - **chips:** Correct vertical centering with font-aware metrics
-- Select helper_text/error_text now reserves layout space
-- Select defaults to available_width instead of fixed 200px
-- Resolve all clippy -D warnings and fmt issues on 0.37 branch
-- Gate svg tests behind cfg(feature = "svg"), fix fmt
 - **build:** Make a fresh clone build on Windows/macOS
 - Make cargo clippy --all-targets warning-free
 - Remove panics from library code and the build script
@@ -61,6 +57,8 @@ All notable changes to this project will be documented in this file.
 - **integration:** Add date_picker, time_picker mods and missing re-exports
 - **integration:** Add all missing pub use re-exports and pub mod color
 - **icon:** Add cfg(feature="svg") guards on resvg-dependent code
+- Select helper_text/error_text now reserves layout space
+- Select defaults to available_width instead of fixed 200px
 - **stories:** Force glow renderer on OpenBSD
 - **build:** Make a fresh clone build on Windows/macOS (#7)
 - Resolve all clippy -D warnings and fmt issues on main
@@ -72,8 +70,10 @@ All notable changes to this project will be documented in this file.
 - **tests:** Guard harness.render() against wgpu panic with no_adapter_render_error
 - **build:** Skip SVG asset check on docs.rs (no network, no local files)
 - **doctests:** Add missing use imports and fix compilation errors in doc examples
-- Remove duplicate svg_icon_demo example entry in Cargo.toml
-- Add missing MaterialCheckbox import in topappbar_window.rs
+- **deps:** Apply library eframe pattern with per-OS renderer (#60)
+- **ci:** Use pull_request_target and add write permissions for backport action
+- Resolve egui 0.38 compat issues; remove egui-file-dialog (no 0.38 release yet)
+- Resolve egui 0.38 API breaks (Shape::Clear, ColorImage::resolution, Visuals striped)
 
 ### Documentation
 
@@ -135,20 +135,23 @@ All notable changes to this project will be documented in this file.
 - **search:** Material 3 search bar with docked and full-screen search views
 - **app-bars:** M3 top app bars with scroll behaviours, bottom app bar, docked and floating toolbars
 - Integrate all lnorton89 PRs (#8, #24-#59)
+- User-selectable renderer backend (wgpu / glow / x11 / wayland) (#63)
+- Restore egui-file-dialog using nikescar fork bump/egui-0.38 branch
 
 ### Miscellaneous
 
 - Remove debug messages for selection colors
 - Apply rustfmt formatting
 - Add drawer enhancement docs and additional tests
-- Remove dead/unused code from story windows
 - Add final integrate_prs.sh with all fixes baked in
 - Update fix_lib_rs to replace full pub use block via Python
+- Remove dead/unused code from story windows
 - Merge main into integration/test-all-prs
 - Merge origin/main (fix(build): Windows/macOS clone fix PR #7)
 - Set version to 0.0.0 (injected from git tag at release)
 - Gitignore distbin (CI artifact download dir)
 - Fix distbin gitignore (was merged with /reference/ entry)
+- Bump egui/eframe/egui_extras/egui_kittest to 0.38 git main; fix 0.38 API breaks
 
 ### Refactor
 
@@ -170,8 +173,11 @@ All notable changes to this project will be documented in this file.
 - Switch to Lavapipe Vulkan software renderer for wgpu pixel tests
 - Add xvfb-run and WGPU_BACKEND=vulkan for Lavapipe wgpu rendering
 - Use ppa:kisak/turtle Mesa for Vulkan software rendering (bevy_egui pattern)
-- Set WGPU_BACKEND=gl to avoid lavapipe SIGSEGV in snapshot tests
-- Move doc tests to release workflow; mark eframe example ignore
+- Add concurrency group to cancel duplicate runs on same ref
+- Compile doc tests without running, run only lib and integration tests
+- Move doc tests to tag-push-only workflow
+- Move doc tests to release workflow (main branch)
+- Mark eframe doc example ignore; set WGPU_BACKEND=gl for test stability
 - Use macos-latest instead of macos-13 in release workflow
 - Inject git tag version into Cargo.toml at release time
 - Use trusted publishing (OIDC) for crates.io; add id-token permission
