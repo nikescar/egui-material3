@@ -1,10 +1,5 @@
 #![doc(hidden)]
-#![allow(
-    dead_code,
-    unused_variables,
-    clippy::field_reassign_with_default,
-    clippy::vec_init_then_push
-)]
+#![allow(dead_code)]
 
 use crate::theme::get_global_color;
 use crate::{DrawerItem, MaterialButton};
@@ -398,7 +393,7 @@ impl DrawerWindow {
             .resizable(true)
             .show(ctx, |ui| {
                 // Top menu with hamburger button
-                egui::TopBottomPanel::top("dismissible_top_panel").show_inside(ui, |ui| {
+                egui::TopBottomPanel::top("dismissible_top_panel").show(ui.ctx(), |ui| {
                     ui.horizontal(|ui| {
                         if ui.add(MaterialButton::filled("☰").small()).clicked() {
                             self.is_dismissible_sidebar_open = !self.is_dismissible_sidebar_open;
@@ -579,7 +574,7 @@ impl DrawerWindow {
             .resizable(true)
             .show(ctx, |ui| {
                 // Top menu with hamburger button
-                egui::TopBottomPanel::top("modal_top_panel").show_inside(ui, |ui| {
+                egui::TopBottomPanel::top("modal_top_panel").show(ui.ctx(), |ui| {
                     ui.horizontal(|ui| {
                         if ui.add(MaterialButton::filled("☰").small()).clicked() {
                             self.is_modal_sidebar_open = !self.is_modal_sidebar_open;

@@ -30,7 +30,9 @@ fn test_auto_mode_uses_automatic_detection() {
                 "Wide table with Auto should stay wide"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -65,7 +67,9 @@ fn test_force_narrow_on_wide_table() {
             );
             // Note: Visual verification needed for font/padding - tests verify no crashes
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -95,7 +99,9 @@ fn test_force_compact_on_wide_table() {
                 "ForceCompact table should render"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -120,7 +126,9 @@ fn test_force_wide_on_narrow_table() {
                 "ForceWide table should render"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -140,7 +148,9 @@ fn test_compact_mode_persists_across_redraws() {
 
             let _response = table.show(ui);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 
     // Second frame: redraw same table
     ctx.run(Default::default(), |ctx| {
@@ -158,7 +168,9 @@ fn test_compact_mode_persists_across_redraws() {
             let response = table.show(ui);
             assert!(response.response.rect.width() > 0.0);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -191,5 +203,7 @@ fn test_all_compact_modes_render_without_panic() {
                 );
             }
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }

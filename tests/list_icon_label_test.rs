@@ -13,13 +13,15 @@ fn test_icon_without_label_renders() {
     ctx.run(Default::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
-                .id("test_icon_only")
+                .id(egui::Id::new("test_icon_only"))
                 .item(ListItem::new("Test Item").leading_icon("folder"));
 
             let response = ui.add(list);
             assert!(response.rect.height() > 0.0);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -32,14 +34,16 @@ fn test_label_without_icon_ignored() {
     ctx.run(Default::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
-                .id("test_label_only")
+                .id(egui::Id::new("test_label_only"))
                 .item(ListItem::new("Test Item").leading_icon_label("Label"));
 
             let response = ui.add(list);
             // Label without icon renders without crash
             assert!(response.rect.height() > 0.0);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -51,16 +55,20 @@ fn test_icon_with_label_renders_both() {
     // Act & Assert
     ctx.run(Default::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| {
-            let list = MaterialList::new().id("test_icon_and_label").item(
-                ListItem::new("Test Item")
-                    .leading_icon("folder")
-                    .leading_icon_label("Department"),
-            );
+            let list = MaterialList::new()
+                .id(egui::Id::new("test_icon_and_label"))
+                .item(
+                    ListItem::new("Test Item")
+                        .leading_icon("folder")
+                        .leading_icon_label("Department"),
+                );
 
             let response = ui.add(list);
             assert!(response.rect.height() > 0.0);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -83,7 +91,7 @@ fn test_multiple_items_with_labels() {
     ctx.run(Default::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| {
             let list = MaterialList::new()
-                .id("test_multiple_labels")
+                .id(egui::Id::new("test_multiple_labels"))
                 .item(
                     ListItem::new("Item 1")
                         .leading_icon("folder")
@@ -99,5 +107,7 @@ fn test_multiple_items_with_labels() {
             let response = ui.add(list);
             assert!(response.rect.height() > 0.0);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }

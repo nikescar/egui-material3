@@ -42,7 +42,9 @@ fn test_very_narrow_table_uses_small_fonts() {
                 "Table should render with non-zero width"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -72,7 +74,9 @@ fn test_compact_table_uses_medium_fonts() {
                 "Should be in compact range"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -110,7 +114,9 @@ fn test_wide_table_uses_full_size_fonts() {
                 "Should be in wide range"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -149,7 +155,9 @@ fn test_nested_table_in_drawer_uses_appropriate_scaling() {
                 "Parent table should render"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -182,7 +190,9 @@ fn test_table_width_calculation_includes_all_components() {
                 width
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -202,7 +212,9 @@ fn test_responsive_breakpoint_boundaries() {
 
             let _response = table.show(ui);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 
     // Test right at 500px boundary
     ctx.run(Default::default(), |ctx| {
@@ -217,5 +229,7 @@ fn test_responsive_breakpoint_boundaries() {
 
             let _response = table.show(ui);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }

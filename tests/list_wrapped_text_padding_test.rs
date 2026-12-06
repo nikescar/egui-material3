@@ -45,7 +45,9 @@ fn test_wrapped_text_without_overline_balanced_padding() {
             // The actual padding balance can't be directly tested in integration tests,
             // but this test will serve as a regression test to ensure the fix doesn't break
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that wrapped text with overline works correctly (this already works)
@@ -66,7 +68,10 @@ fn test_wrapped_text_with_overline_works() {
                         .leading_icon("folder".to_string())
                 );
 
-            let response = ui.add(list);
+            // A narrow container, so the long text really wraps.
+            let response = ui
+                .allocate_ui(egui::vec2(360.0, 1000.0), |ui| ui.add(list))
+                .inner;
 
             // Verify item height increased
             let base_three_line_height = 88.0;
@@ -75,7 +80,9 @@ fn test_wrapped_text_with_overline_works() {
                 "Wrapped text with overline should work correctly"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that trailing widgets still align correctly with wrapped text
@@ -98,10 +105,15 @@ fn test_wrapped_text_with_trailing_widget() {
                         })
                 );
 
-            let response = ui.add(list);
+            // A narrow container, so the long text really wraps.
+            let response = ui
+                .allocate_ui(egui::vec2(360.0, 1000.0), |ui| ui.add(list))
+                .inner;
 
             // Should render without panic and height should increase
             assert!(response.rect.height() > 72.0);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }

@@ -31,6 +31,9 @@ enum ListAction {
 #[doc(hidden)]
 pub struct ListWindow {
     pub open: bool,
+    m3_segmented: bool,
+    m3_checked: bool,
+    m3_radio: usize,
     disabled: bool,
     selected: bool,
     dense: bool,
@@ -59,6 +62,9 @@ impl Default for ListWindow {
     fn default() -> Self {
         Self {
             open: false,
+            m3_segmented: false,
+            m3_checked: true,
+            m3_radio: 0,
             disabled: false,
             selected: false,
             dense: false,
@@ -136,6 +142,8 @@ impl ListWindow {
             .default_size([800.0, 800.0])
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
+                    self.render_m3_leading_and_segmented(ui);
+                    ui.add_space(20.0);
                     self.render_controls(ui);
                     ui.add_space(20.0);
                     self.render_standard_list(ui);
@@ -171,6 +179,80 @@ impl ListWindow {
         self.show_edit_drawer_dialog(ctx);
     }
 
+    /// M3 leading elements (avatar, checkbox, radio), selection, a dragged
+    /// item, and the Expressive segmented list.
+    fn render_m3_leading_and_segmented(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Material 3 leading elements and segmented list");
+        ui.checkbox(&mut self.m3_segmented, "Segmented (Expressive)");
+        let checked = self.m3_checked;
+        let radio = self.m3_radio;
+        let toggle_checked = Arc::new(Mutex::new(false));
+        let pick: Arc<Mutex<Option<usize>>> = Arc::new(Mutex::new(None));
+        let (t, p0, p1) = (toggle_checked.clone(), pick.clone(), pick.clone());
+        ui.push_id("m3_leading_list", |ui| {
+            ui.add(
+                MaterialList::new()
+                    .segmented(self.m3_segmented)
+                    .dividers(false)
+                    .fill_width(true)
+                    .item(
+                        ListItem::new("Ada Lovelace")
+                            .leading_avatar("AL")
+                            .secondary_text("Notes on the analytical engine")
+                            .trailing_text("9:41"),
+                    )
+                    .item(
+                        ListItem::new("Wi-Fi only downloads")
+                            .leading_checkbox(checked)
+                            .on_click(move || {
+                                if let Ok(mut v) = t.lock() {
+                                    *v = true;
+                                }
+                            }),
+                    )
+                    .item(
+                        ListItem::new("Standard quality")
+                            .leading_radio(radio == 0)
+                            .on_click(move || {
+                                if let Ok(mut v) = p0.lock() {
+                                    *v = Some(0);
+                                }
+                            }),
+                    )
+                    .item(
+                        ListItem::new("High quality")
+                            .leading_radio(radio == 1)
+                            .on_click(move || {
+                                if let Ok(mut v) = p1.lock() {
+                                    *v = Some(1);
+                                }
+                            }),
+                    )
+                    .item(
+                        ListItem::new("Selected item")
+                            .leading_icon("star")
+                            .selected(true),
+                    )
+                    .item(
+                        ListItem::new("Dragged item")
+                            .leading_icon("drag_indicator")
+                            .dragged(true),
+                    )
+                    .item(
+                        ListItem::new("Disabled item")
+                            .leading_icon("block")
+                            .enabled(false),
+                    ),
+            );
+        });
+        if toggle_checked.lock().is_ok_and(|v| *v) {
+            self.m3_checked = !self.m3_checked;
+        }
+        if let Some(choice) = pick.lock().ok().and_then(|v| *v) {
+            self.m3_radio = choice;
+        }
+    }
+
     fn render_controls(&mut self, ui: &mut egui::Ui) {
         ui.push_id("list_controls", |ui| {
             ui.horizontal(|ui| {
@@ -194,7 +276,7 @@ impl ListWindow {
     fn render_standard_list(&mut self, ui: &mut egui::Ui) {
         ui.heading("Standard List");
 
-        let mut single_line_list = MaterialList::new().id("standard_list_main");
+        let mut single_line_list = MaterialList::new().id(egui::Id::new("standard_list_main"));
         let visual_density = self.get_visual_density();
 
         // Single line item
@@ -271,7 +353,7 @@ impl ListWindow {
     fn render_interactive_list(&mut self, ui: &mut egui::Ui) {
         ui.heading("Interactive List");
 
-        let mut interactive_list = MaterialList::new().id("interactive_list");
+        let mut interactive_list = MaterialList::new().id(egui::Id::new("interactive_list"));
         let visual_density = self.get_visual_density();
 
         // Link item
@@ -348,7 +430,7 @@ impl ListWindow {
             ui.vertical(|ui| {
                 ui.label("Dense List:");
                 let small_list = MaterialList::new()
-                    .id("small_dense_list")
+                    .id(egui::Id::new("small_dense_list"))
                     .item(
                         ListItem::new("Inbox")
                             .leading_icon("inbox".to_string())
@@ -382,7 +464,7 @@ impl ListWindow {
             ui.vertical(|ui| {
                 ui.label("Compact Visual Density:");
                 let compact_list = MaterialList::new()
-                    .id("compact_density_list")
+                    .id(egui::Id::new("compact_density_list"))
                     .item(
                         ListItem::new("Starred")
                             .leading_icon("star".to_string())
@@ -413,7 +495,7 @@ impl ListWindow {
             ui.vertical(|ui| {
                 ui.label("Custom Small Height:");
                 let custom_small_list = MaterialList::new()
-                    .id("custom_small_list")
+                    .id(egui::Id::new("custom_small_list"))
                     .item(
                         ListItem::new("Tasks")
                             .leading_icon("task_alt".to_string())
@@ -452,7 +534,7 @@ impl ListWindow {
         ui.add_space(10.0);
         ui.label("Dense lists with secondary text:");
         let dense_two_line = MaterialList::new()
-            .id("dense_two_line_list")
+            .id(egui::Id::new("dense_two_line_list"))
             .item(
                 ListItem::new("Meeting Tomorrow")
                     .secondary_text("Conference Room A, 10:00 AM")
@@ -484,7 +566,7 @@ impl ListWindow {
             ui.vertical(|ui| {
                 ui.label("Narrow Leading Width:");
                 let narrow_list = MaterialList::new()
-                    .id("narrow_leading_list")
+                    .id(egui::Id::new("narrow_leading_list"))
                     .item(
                         ListItem::new("Photos")
                             .leading_icon("photo".to_string())
@@ -523,7 +605,7 @@ impl ListWindow {
             ui.vertical(|ui| {
                 ui.label("Compact Horizontal Spacing:");
                 let compact_spacing_list = MaterialList::new()
-                    .id("compact_spacing_list")
+                    .id(egui::Id::new("compact_spacing_list"))
                     .item(
                         ListItem::new("Downloads")
                             .leading_icon("download".to_string())
@@ -558,7 +640,7 @@ impl ListWindow {
             ui.vertical(|ui| {
                 ui.label("Ultra-Narrow (Combined):");
                 let ultra_narrow_list = MaterialList::new()
-                    .id("ultra_narrow_list")
+                    .id(egui::Id::new("ultra_narrow_list"))
                     .item(
                         ListItem::new("Home")
                             .leading_icon("home".to_string())
@@ -602,7 +684,7 @@ impl ListWindow {
         ui.add_space(10.0);
         ui.label("Narrow list with secondary text:");
         let narrow_two_line = MaterialList::new()
-            .id("narrow_two_line_list")
+            .id(egui::Id::new("narrow_two_line_list"))
             .item(
                 ListItem::new("Inbox")
                     .secondary_text("12 unread messages")
@@ -636,7 +718,7 @@ impl ListWindow {
     fn render_selection_demo(&mut self, ui: &mut egui::Ui) {
         ui.heading("Selection Demo (Click to Toggle)");
 
-        let mut selection_list = MaterialList::new().id("selection_list");
+        let mut selection_list = MaterialList::new().id(egui::Id::new("selection_list"));
 
         for i in 0..5 {
             let item_text = format!("Selectable Item {}", i + 1);
@@ -680,7 +762,7 @@ impl ListWindow {
             ui.vertical(|ui| {
                 ui.label("Standard");
                 let standard_list = MaterialList::new()
-                    .id("standard_list")
+                    .id(egui::Id::new("standard_list"))
                     .item(
                         ListItem::new("Item 1")
                             .leading_icon("inbox".to_string())
@@ -697,7 +779,7 @@ impl ListWindow {
             ui.vertical(|ui| {
                 ui.label("Comfortable");
                 let comfortable_list = MaterialList::new()
-                    .id("comfortable_list")
+                    .id(egui::Id::new("comfortable_list"))
                     .item(
                         ListItem::new("Item 1")
                             .leading_icon("inbox".to_string())
@@ -714,7 +796,7 @@ impl ListWindow {
             ui.vertical(|ui| {
                 ui.label("Compact");
                 let compact_list = MaterialList::new()
-                    .id("compact_list")
+                    .id(egui::Id::new("compact_list"))
                     .item(
                         ListItem::new("Item 1")
                             .leading_icon("inbox".to_string())
@@ -735,7 +817,7 @@ impl ListWindow {
         ui.label("Click anywhere on the item (or the chevron) to expand/collapse drawer content");
 
         let drawer_list = MaterialList::new()
-            .id("drawer_demo_list")
+            .id(egui::Id::new("drawer_demo_list"))
             .allow_drawer(true)
             .item(
                 ListItem::new("Project Alpha")
@@ -793,7 +875,7 @@ impl ListWindow {
         ];
 
         let conditional_drawer_list = MaterialList::new()
-            .id("conditional_drawer_list")
+            .id(egui::Id::new("conditional_drawer_list"))
             .allow_drawer(true);
 
         let mut list = conditional_drawer_list;
@@ -886,7 +968,7 @@ impl ListWindow {
 
         ui.label("Settings List:");
         let settings_list = MaterialList::new()
-            .id("settings_list")
+            .id(egui::Id::new("settings_list"))
             .item(
                 ListItem::new("Wi-Fi")
                     .secondary_text("Connected to Network")
@@ -914,7 +996,7 @@ impl ListWindow {
 
         ui.label("Inbox List:");
         let inbox_list = MaterialList::new()
-            .id("inbox_list")
+            .id(egui::Id::new("inbox_list"))
             .item(
                 ListItem::new("Meeting Tomorrow")
                     .overline("John Doe")
@@ -945,7 +1027,7 @@ impl ListWindow {
 
         ui.label("Music Playlist:");
         let playlist = MaterialList::new()
-            .id("playlist")
+            .id(egui::Id::new("playlist"))
             .item(
                 ListItem::new("Bohemian Rhapsody")
                     .secondary_text("Queen • A Night at the Opera")
@@ -978,7 +1060,7 @@ impl ListWindow {
         let visual_density = self.get_visual_density();
 
         let full_width_list = MaterialList::new()
-            .id("full_width_list")
+            .id(egui::Id::new("full_width_list"))
             .fill_width(true)
             .item(
                 ListItem::new("Dashboard")
@@ -1022,7 +1104,7 @@ impl ListWindow {
 
         let action_signal: Arc<Mutex<Option<ListAction>>> = Arc::new(Mutex::new(None));
 
-        let mut list = MaterialList::new().id("editable_list");
+        let mut list = MaterialList::new().id(egui::Id::new("editable_list"));
 
         for (index, item) in self.editable_items.iter().enumerate() {
             let action_clone = Arc::clone(&action_signal);
@@ -1091,32 +1173,36 @@ impl ListWindow {
         let save_clicked = Arc::new(Mutex::new(false));
         let save_clone = Arc::clone(&save_clicked);
 
-        dialog("edit_item_dialog", "Edit Item", &mut self.edit_dialog_open)
-            .max_width(560.0)
-            .content(|ui, _open| {
-                ui.vertical(|ui| {
-                    ui.horizontal(|ui| {
-                        ui.label("Title:");
-                        ui.text_edit_singleline(&mut self.edit_title);
-                    });
-                    ui.add_space(8.0);
-                    ui.horizontal(|ui| {
-                        ui.label("Description:");
-                        ui.add(
-                            egui::TextEdit::multiline(&mut self.edit_description)
-                                .desired_width(f32::INFINITY)
-                                .desired_rows(3),
-                        );
-                    });
+        dialog(
+            egui::Id::new("edit_item_dialog"),
+            "Edit Item",
+            &mut self.edit_dialog_open,
+        )
+        .max_width(560.0)
+        .content(|ui, _open| {
+            ui.vertical(|ui| {
+                ui.horizontal(|ui| {
+                    ui.label("Title:");
+                    ui.text_edit_singleline(&mut self.edit_title);
                 });
-            })
-            .action("Cancel", || {})
-            .primary_action("Save", move || {
-                if let Ok(mut clicked) = save_clone.lock() {
-                    *clicked = true;
-                }
-            })
-            .show(ctx);
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label("Description:");
+                    ui.add(
+                        egui::TextEdit::multiline(&mut self.edit_description)
+                            .desired_width(f32::INFINITY)
+                            .desired_rows(3),
+                    );
+                });
+            });
+        })
+        .action("Cancel", || {})
+        .primary_action("Save", move || {
+            if let Ok(mut clicked) = save_clone.lock() {
+                *clicked = true;
+            }
+        })
+        .show(ctx);
 
         // Commit changes only if Save was clicked
         if was_open && !self.edit_dialog_open {
@@ -1148,7 +1234,7 @@ impl ListWindow {
         let delete_clone = Arc::clone(&delete_confirmed);
 
         dialog(
-            "delete_item_dialog",
+            egui::Id::new("delete_item_dialog"),
             "Delete Item?",
             &mut self.delete_dialog_open,
         )
@@ -1196,7 +1282,9 @@ impl ListWindow {
 
         let action_signal: Arc<Mutex<Option<ListAction>>> = Arc::new(Mutex::new(None));
 
-        let mut list = MaterialList::new().id(list_id).allow_drawer(true);
+        let mut list = MaterialList::new()
+            .id(egui::Id::new(list_id))
+            .allow_drawer(true);
 
         for (index, item) in self.editable_drawer_items.iter().enumerate() {
             let action_clone = Arc::clone(&action_signal);
@@ -1299,7 +1387,7 @@ impl ListWindow {
         let save_clone = Arc::clone(&save_clicked);
 
         dialog(
-            "edit_drawer_dialog",
+            egui::Id::new("edit_drawer_dialog"),
             "Edit Department",
             &mut self.edit_drawer_dialog_open,
         )

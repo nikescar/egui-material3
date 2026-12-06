@@ -36,7 +36,9 @@ fn test_sort_state_persists_across_redraws() {
                 "No column should be sorted initially"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 
     // Second frame: simulate clicking the first column header
     ctx.run(Default::default(), |ctx| {
@@ -70,7 +72,9 @@ fn test_sort_state_persists_across_redraws() {
                 "Should be ascending"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 
     // Third frame: redraw without any interaction (simulate scroll)
     ctx.run(Default::default(), |ctx| {
@@ -97,7 +101,9 @@ fn test_sort_state_persists_across_redraws() {
                 "Direction should persist"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -137,7 +143,9 @@ fn test_sort_direction_toggles_correctly() {
                 state.sort_direction = SortDirection::Descending;
             });
         });
-    });
+    })
+    .textures_delta
+    .clear();
 
     // Next frame: verify direction persisted
     ctx.run(Default::default(), |ctx| {
@@ -156,7 +164,9 @@ fn test_sort_direction_toggles_correctly() {
                 "Direction toggle should persist"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 #[test]
@@ -197,7 +207,9 @@ fn test_different_columns_have_independent_sort_state() {
                 state.sort_direction = SortDirection::Ascending; // Reset to ascending for new column
             });
         });
-    });
+    })
+    .textures_delta
+    .clear();
 
     // Verify column 1 is now sorted
     ctx.run(Default::default(), |ctx| {
@@ -213,5 +225,7 @@ fn test_different_columns_have_independent_sort_state() {
             assert_eq!(response.sort_state.0, Some(1), "Should switch to column 1");
             assert_eq!(response.sort_state.1, SortDirection::Ascending);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }

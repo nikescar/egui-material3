@@ -30,7 +30,9 @@ fn test_drawer_closed_height() {
                 item_height
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that a list with open drawer expands to include drawer content
@@ -62,7 +64,9 @@ fn test_drawer_open_expands_height() {
                 "Initial height should not include drawer"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 
     // Second frame: open the drawer
     ctx.run(Default::default(), |ctx| {
@@ -94,7 +98,9 @@ fn test_drawer_open_expands_height() {
                 response.rect.height()
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that multiple open drawers all contribute to total height
@@ -138,7 +144,9 @@ fn test_multiple_drawers_open() {
                 min_expected
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that drawer content is fully visible (not clipped)
@@ -180,5 +188,7 @@ fn test_drawer_content_not_clipped() {
                 min_height
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }

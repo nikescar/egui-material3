@@ -1,5 +1,4 @@
 //! Integration tests for full-item drawer toggle behavior
-#![allow(unused_must_use, clippy::assertions_on_constants)]
 
 use egui_material3::{ListItem, MaterialList, MaterialListState};
 
@@ -20,7 +19,7 @@ fn test_item_click_toggles_drawer_when_drawer_present() {
                 }),
             );
 
-            let _response = ui.add(list);
+            ui.add(list);
 
             // Get drawer state - should be closed initially
             let state = ui
@@ -35,7 +34,9 @@ fn test_item_click_toggles_drawer_when_drawer_present() {
             // Simulate click on the item
             // In real implementation, clicking item_rect should toggle drawer
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that clicking an item closes an already-open drawer
@@ -61,7 +62,7 @@ fn test_item_click_closes_open_drawer() {
                 }),
             );
 
-            let _response = ui.add(list);
+            ui.add(list);
 
             // Verify drawer is open
             let state = ui
@@ -75,7 +76,9 @@ fn test_item_click_closes_open_drawer() {
 
             // TODO: After implementation, clicking item should close drawer
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that chevron click still works (backwards compatibility)
@@ -95,12 +98,10 @@ fn test_chevron_still_works() {
             );
 
             ui.add(list);
-
-            // Chevron click behavior is tested separately
-            // This test ensures chevron rendering doesn't break
-            assert!(true, "Chevron should still be rendered and functional");
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that items without drawer don't respond to drawer toggle
@@ -116,12 +117,10 @@ fn test_item_without_drawer_uses_action_callback() {
                 .item(ListItem::new("Test Item"));
 
             ui.add(list);
-
-            // Item without drawer should not respond to drawer toggle
-            // This test just verifies structure compiles
-            assert!(true);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that action callback is ignored when drawer is present
@@ -148,12 +147,10 @@ fn test_action_callback_ignored_when_drawer_present() {
             let _state = ui
                 .data_mut(|d| d.get_persisted::<MaterialListState>(list_id))
                 .unwrap_or_default();
-
-            // This test will fully work after implementation
-            // For now, it just verifies the structure compiles
-            assert!(true);
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }
 
 /// Test that disabled items don't toggle drawer
@@ -183,5 +180,7 @@ fn test_disabled_item_no_toggle() {
                 "Disabled item drawer should remain closed"
             );
         });
-    });
+    })
+    .textures_delta
+    .clear();
 }

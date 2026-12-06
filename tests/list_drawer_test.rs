@@ -1,5 +1,4 @@
 //! Tests for List drawer functionality
-#![allow(clippy::assertions_on_constants)]
 
 use egui_material3::ListItem;
 
@@ -9,9 +8,6 @@ fn test_list_item_can_have_drawer() {
     let _item = ListItem::new("Test Item").drawer(|ui| {
         ui.label("Drawer content");
     });
-
-    // If this compiles, the API exists
-    assert!(true);
 }
 
 #[test]
@@ -26,16 +22,10 @@ fn test_drawer_if_conditional() {
     let _item_without_drawer = ListItem::new("Item 2").drawer_if(condition_false, |ui| {
         ui.label("This drawer does not show");
     });
-
-    // If this compiles, drawer_if API exists
-    assert!(true);
 }
 
 #[test]
 fn test_drawer_default_is_none() {
     // Default ListItem should have no drawer
     let _item = ListItem::new("Basic Item");
-
-    // This is a compilation test - verifies the field exists
-    assert!(true);
 }
