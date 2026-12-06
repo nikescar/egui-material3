@@ -1,7 +1,7 @@
 #![doc(hidden)]
 
 use super::bing_wallpaper::{BingGridState, HttpActor};
-use crate::{layout_grid, MaterialButton, MaterialCard2};
+use crate::{MaterialButton, MaterialCard2};
 use eframe::egui::{self, Ui, Window};
 use std::collections::HashMap;
 
@@ -10,20 +10,14 @@ use std::collections::HashMap;
 // ---------------------------------------------------------------------------
 
 pub(crate) struct TreemapTile {
-    pub(crate) col_span: usize,
-    #[allow(dead_code)]
-    pub(crate) img_w: u32,
-    #[allow(dead_code)]
-    pub(crate) img_h: u32,
+    pub(crate) area_weight: f32,
     pub(crate) url: String,
 }
 
-pub(crate) struct TreemapRow {
-    pub(crate) tiles: Vec<TreemapTile>,
-    pub(crate) height: f32,
+struct LayoutItem {
+    url: String,
+    rect: egui::Rect,
 }
-
-type RowRenderInfo = Vec<(f32, Vec<(usize, String, bool, bool)>)>;
 
 enum TileState {
     Loading(async_channel::Receiver<Result<Vec<u8>, String>>),
@@ -32,7 +26,9 @@ enum TileState {
 }
 
 struct TreemapState {
-    rows: Vec<TreemapRow>,
+    tiles: Vec<TreemapTile>,
+    layout: Vec<LayoutItem>,
+    last_bounds: Option<egui::Rect>,
     image_states: HashMap<String, TileState>,
     roll_seed: u64,
     actor: HttpActor,
@@ -41,29 +37,42 @@ struct TreemapState {
 impl TreemapState {
     fn new() -> Self {
         let mut s = Self {
-            rows: Vec::new(),
+            tiles: Vec::new(),
+            layout: Vec::new(),
+            last_bounds: None,
             image_states: HashMap::new(),
             roll_seed: 1,
             actor: HttpActor::new(),
         };
-        s.rows = generate_treemap(s.roll_seed);
+        s.tiles = generate_treemap(s.roll_seed);
         s
     }
 
     fn roll(&mut self) {
         self.roll_seed = self.roll_seed.wrapping_add(1);
         self.image_states.clear();
-        self.rows = generate_treemap(self.roll_seed);
+        self.layout.clear();
+        self.last_bounds = None;
+        self.tiles = generate_treemap(self.roll_seed);
+    }
+
+    fn recompute_if_needed(&mut self, bounds: egui::Rect) {
+        if bounds.width() <= 0.0 || bounds.height() <= 0.0 {
+            return;
+        }
+        if self.last_bounds == Some(bounds) {
+            return;
+        }
+        self.last_bounds = Some(bounds);
+        self.layout = squarified_layout(&self.tiles, bounds);
     }
 
     fn ensure_images(&mut self) {
-        for row in &self.rows {
-            for tile in &row.tiles {
-                if !self.image_states.contains_key(&tile.url) {
-                    let rx = self.actor.fetch_bytes(tile.url.clone());
-                    self.image_states
-                        .insert(tile.url.clone(), TileState::Loading(rx));
-                }
+        for tile in &self.tiles {
+            if !self.image_states.contains_key(&tile.url) {
+                let rx = self.actor.fetch_bytes(tile.url.clone());
+                self.image_states
+                    .insert(tile.url.clone(), TileState::Loading(rx));
             }
         }
     }
@@ -144,9 +153,106 @@ impl Rng {
         // hi exclusive
         lo + (self.next_u64() as u32 % (hi - lo))
     }
+}
 
-    fn pick_idx(&mut self, len: usize) -> usize {
-        self.next_u64() as usize % len
+// ---------------------------------------------------------------------------
+// Squarified treemap layout (Bruls et al.)
+// ---------------------------------------------------------------------------
+
+fn squarified_layout(tiles: &[TreemapTile], bounds: egui::Rect) -> Vec<LayoutItem> {
+    let total: f32 = tiles.iter().map(|t| t.area_weight).sum();
+    if total <= 0.0 || bounds.area() <= 0.0 {
+        return Vec::new();
+    }
+    let scale = bounds.area() / total;
+    let items: Vec<(usize, f32)> = tiles
+        .iter()
+        .enumerate()
+        .map(|(i, t)| (i, t.area_weight * scale))
+        .collect();
+    let mut out = Vec::with_capacity(tiles.len());
+    let mut row: Vec<(usize, f32)> = Vec::new();
+    squarify(&items, &mut row, bounds, tiles, &mut out);
+    out
+}
+
+fn squarify(
+    remaining: &[(usize, f32)],
+    row: &mut Vec<(usize, f32)>,
+    rect: egui::Rect,
+    tiles: &[TreemapTile],
+    out: &mut Vec<LayoutItem>,
+) {
+    if remaining.is_empty() {
+        if !row.is_empty() {
+            layout_row(row, rect, tiles, out);
+        }
+        return;
+    }
+    let short_side = rect.width().min(rect.height());
+    let next = remaining[0];
+    if row.is_empty() || worst_aspect(row, short_side) >= worst_aspect_with(row, next, short_side) {
+        row.push(next);
+        squarify(&remaining[1..], row, rect, tiles, out);
+    } else {
+        let next_rect = layout_row(row, rect, tiles, out);
+        row.clear();
+        squarify(remaining, row, next_rect, tiles, out);
+    }
+}
+
+fn worst_aspect(row: &[(usize, f32)], w: f32) -> f32 {
+    let sum: f32 = row.iter().map(|(_, a)| a).sum();
+    let max_a = row.iter().map(|(_, a)| *a).fold(0.0_f32, f32::max);
+    let min_a = row.iter().map(|(_, a)| *a).fold(f32::INFINITY, f32::min);
+    let w2 = w * w;
+    let s2 = sum * sum;
+    if s2 <= 0.0 {
+        return f32::INFINITY;
+    }
+    ((w2 * max_a) / s2).max(s2 / (w2 * min_a))
+}
+
+fn worst_aspect_with(row: &[(usize, f32)], next: (usize, f32), w: f32) -> f32 {
+    let mut temp = row.to_vec();
+    temp.push(next);
+    worst_aspect(&temp, w)
+}
+
+fn layout_row(
+    row: &[(usize, f32)],
+    rect: egui::Rect,
+    tiles: &[TreemapTile],
+    out: &mut Vec<LayoutItem>,
+) -> egui::Rect {
+    let row_area: f32 = row.iter().map(|(_, a)| a).sum();
+    if row_area <= 0.0 {
+        return rect;
+    }
+    if rect.width() >= rect.height() {
+        let row_w = row_area / rect.height();
+        let mut y = rect.top();
+        for &(idx, area) in row {
+            let h = area / row_w;
+            out.push(LayoutItem {
+                url: tiles[idx].url.clone(),
+                rect: egui::Rect::from_min_size(egui::pos2(rect.left(), y), egui::vec2(row_w, h)),
+            });
+            y += h;
+        }
+        egui::Rect::from_min_max(egui::pos2(rect.left() + row_w, rect.top()), rect.max)
+    } else {
+        let row_h = row_area / rect.width();
+        let mut x = rect.left();
+        for &(idx, area) in row {
+            let w = area / row_h;
+            out.push(LayoutItem {
+                url: tiles[idx].url.clone(),
+                rect: egui::Rect::from_min_size(egui::pos2(x, rect.top()), egui::vec2(w, row_h)),
+            });
+            x += w;
+        }
+        egui::Rect::from_min_max(egui::pos2(rect.left(), rect.top() + row_h), rect.max)
     }
 }
 
@@ -154,69 +260,19 @@ impl Rng {
 // Treemap generation
 // ---------------------------------------------------------------------------
 
-fn col_span_to_img_w(span: usize) -> u32 {
-    match span {
-        12 => 1200,
-        9 => 900,
-        8 => 800,
-        6 => 600,
-        4 => 400,
-        3 => 300,
-        2 => 200,
-        _ => 400,
-    }
-}
-
-fn random_spans(rng: &mut Rng, count: usize) -> Vec<usize> {
-    match count {
-        1 => vec![12],
-        2 => {
-            let opts: &[&[usize]] = &[&[6, 6], &[4, 8], &[8, 4]];
-            opts[rng.pick_idx(opts.len())].to_vec()
-        }
-        3 => {
-            let opts: &[&[usize]] = &[&[4, 4, 4], &[3, 3, 6], &[6, 3, 3], &[3, 6, 3]];
-            opts[rng.pick_idx(opts.len())].to_vec()
-        }
-        4 => vec![3, 3, 3, 3],
-        _ => vec![12],
-    }
-}
-
-pub(crate) fn generate_treemap(seed: u64) -> Vec<TreemapRow> {
+pub(crate) fn generate_treemap(seed: u64) -> Vec<TreemapTile> {
     let mut rng = Rng::new(seed);
     let total = rng.range_u32(5, 12) as usize; // 5..=11
-    let mut rows = Vec::new();
-    let mut remaining = total;
-    let mut tile_index = 0u64;
-
-    while remaining > 0 {
-        let items_this_row = rng.range_u32(1, (remaining.min(4) as u32) + 1) as usize;
-        let spans = random_spans(&mut rng, items_this_row);
-        let height = rng.range_u32(120, 281) as f32;
-
-        let tiles = spans
-            .iter()
-            .map(|&span| {
-                let img_w = col_span_to_img_w(span);
-                let img_h = height as u32;
-                let tile_seed = seed.wrapping_mul(1000).wrapping_add(tile_index);
-                let url = format!("https://picsum.photos/seed/{tile_seed}/{img_w}/{img_h}");
-                tile_index += 1;
-                TreemapTile {
-                    col_span: span,
-                    img_w,
-                    img_h,
-                    url,
-                }
-            })
-            .collect();
-
-        rows.push(TreemapRow { tiles, height });
-        remaining -= items_this_row;
-    }
-
-    rows
+    (0..total)
+        .map(|i| {
+            let weight = 1.0 + (rng.range_u32(0, 41) as f32) * 0.1; // 1.0–5.0
+            let tile_seed = seed.wrapping_mul(1000).wrapping_add(i as u64);
+            TreemapTile {
+                area_weight: weight,
+                url: format!("https://picsum.photos/seed/{tile_seed}/600/400"),
+            }
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -289,55 +345,39 @@ impl ImageListWindow {
 
         self.treemap.ensure_images();
 
+        let available_width = ui.available_width();
+        let (response, painter) =
+            ui.allocate_painter(egui::vec2(available_width, 500.0), egui::Sense::hover());
+        let bounds = response.rect;
+
+        self.treemap.recompute_if_needed(bounds);
+
         // Collect render info upfront to avoid borrow conflicts in closures
-        let render_rows: RowRenderInfo = self
+        let render_items: Vec<(egui::Rect, String, bool, bool)> = self
             .treemap
-            .rows
+            .layout
             .iter()
-            .map(|row| {
-                let infos = row
-                    .tiles
-                    .iter()
-                    .map(|t| {
-                        let loaded = self.treemap.is_loaded(&t.url);
-                        let failed = self.treemap.is_failed(&t.url);
-                        (t.col_span, t.url.clone(), loaded, failed)
-                    })
-                    .collect();
-                (row.height, infos)
+            .map(|item| {
+                let loaded = self.treemap.is_loaded(&item.url);
+                let failed = self.treemap.is_failed(&item.url);
+                (item.rect, item.url.clone(), loaded, failed)
             })
             .collect();
 
-        let old_spacing = ui.spacing().item_spacing;
-        ui.spacing_mut().item_spacing = egui::vec2(0.0, 2.0);
-
-        for (row_idx, (row_height, tile_infos)) in render_rows.into_iter().enumerate() {
-            let mut grid = layout_grid().columns(12).gutter(2.0).margin(0.0);
-
-            for (span, url, loaded, failed) in tile_infos {
-                grid = grid.cell(span, move |ui| {
-                    ui.set_min_height(row_height);
-                    if loaded {
-                        let size = egui::vec2(ui.available_width(), row_height);
-                        ui.add(egui::Image::from_uri(url.as_str()).fit_to_exact_size(size));
-                    } else if failed {
-                        ui.centered_and_justified(|ui| {
-                            ui.label("⚠");
-                        });
-                    } else {
-                        ui.centered_and_justified(|ui| {
-                            ui.spinner();
-                        });
-                    }
-                });
+        for (rect, url, loaded, failed) in render_items {
+            if loaded {
+                ui.put(
+                    rect,
+                    egui::Image::from_uri(url.as_str()).fit_to_exact_size(rect.size()),
+                );
+            } else {
+                painter.rect_filled(
+                    rect,
+                    0.0,
+                    egui::Color32::from_gray(if failed { 60 } else { 40 }),
+                );
             }
-
-            ui.push_id(("treemap_row", row_idx), |ui| {
-                ui.add(grid);
-            });
         }
-
-        ui.spacing_mut().item_spacing = old_spacing;
     }
 
     fn render_bing_grid(&mut self, ui: &mut Ui) {
@@ -440,74 +480,57 @@ mod tests {
     #[test]
     fn generate_tile_count_in_range() {
         for seed in 0u64..20 {
-            let rows = generate_treemap(seed);
-            let total: usize = rows.iter().map(|r| r.tiles.len()).sum();
+            let tiles = generate_treemap(seed);
             assert!(
-                (5..=11).contains(&total),
-                "seed {seed}: total {total} not in 5..=11"
+                (5..=11).contains(&tiles.len()),
+                "seed {seed}: count {} not in 5..=11",
+                tiles.len()
             );
         }
     }
 
     #[test]
-    fn each_row_spans_sum_to_12() {
+    fn tile_weights_positive() {
         for seed in 0u64..20 {
-            for row in generate_treemap(seed) {
-                let sum: usize = row.tiles.iter().map(|t| t.col_span).sum();
-                assert_eq!(sum, 12, "seed {seed}: row spans sum {sum} != 12");
-            }
-        }
-    }
-
-    #[test]
-    fn row_height_in_range() {
-        for seed in 0u64..20 {
-            for row in generate_treemap(seed) {
-                assert!(
-                    row.height >= 120.0 && row.height <= 280.0,
-                    "height {} out of [120,280]",
-                    row.height
-                );
+            for tile in generate_treemap(seed) {
+                assert!(tile.area_weight > 0.0, "weight must be positive");
             }
         }
     }
 
     #[test]
     fn tile_url_picsum_format() {
-        let rows = generate_treemap(1);
-        for row in &rows {
-            for tile in &row.tiles {
-                assert!(tile.url.starts_with("https://picsum.photos/seed/"));
-                assert!(
-                    tile.url.contains(&tile.img_w.to_string()),
-                    "url {} missing img_w {}",
-                    tile.url,
-                    tile.img_w
-                );
-                assert!(
-                    tile.url.contains(&tile.img_h.to_string()),
-                    "url {} missing img_h {}",
-                    tile.url,
-                    tile.img_h
-                );
-            }
+        for tile in generate_treemap(1) {
+            assert!(
+                tile.url.starts_with("https://picsum.photos/seed/"),
+                "url {} wrong format",
+                tile.url
+            );
         }
+    }
+
+    #[test]
+    fn squarified_fills_bounds() {
+        let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 500.0));
+        let tiles = generate_treemap(1);
+        let layout = squarified_layout(&tiles, bounds);
+        assert_eq!(layout.len(), tiles.len());
+        let total_area: f32 = layout.iter().map(|l| l.rect.area()).sum();
+        // should fill within 1% of bounds area
+        let diff = (total_area - bounds.area()).abs() / bounds.area();
+        assert!(
+            diff < 0.01,
+            "layout area {total_area} != bounds area {}",
+            bounds.area()
+        );
     }
 
     #[test]
     fn roll_changes_layout() {
         let mut state = TreemapState::new();
-        let urls_before: Vec<String> = state
-            .rows
-            .iter()
-            .flat_map(|r| r.tiles.iter().map(|t| t.url.clone()))
-            .collect();
+        let urls_before: Vec<String> = state.tiles.iter().map(|t| t.url.clone()).collect();
         state.roll();
-        let urls_after: Vec<String> = state
-            .rows
-            .iter()
-            .flat_map(|r| r.tiles.iter().map(|t| t.url.clone()))
-            .collect();
+        let urls_after: Vec<String> = state.tiles.iter().map(|t| t.url.clone()).collect();
         assert_ne!(urls_before, urls_after, "roll should change URLs");
     }
 }
