@@ -2,12 +2,17 @@
 // Module:       stories::bing_wallpaper
 // Description:  Shared bing wallpaper manifest loader and grid state.
 //               Uses a smol actor + ureq for non-blocking HTTP fetches.
+//               Images are loaded as bytes and registered via ctx.include_bytes
+//               so egui_extras can decode them without an HTTP image loader.
 //
 // Dependencies: smol, async_channel, ureq
 // ============================================================================
 #![doc(hidden)]
 
 use async_channel::{bounded, unbounded, Sender};
+use eframe::egui;
+use std::collections::HashMap;
+use std::io::Read;
 use std::time::Duration;
 
 const MANIFEST_URL: &str =
@@ -22,7 +27,7 @@ pub struct BingImage {
     pub date: String,
     pub title: String,
     pub thumbnail_url: String,
-    // full_url kept for future "open full image" actions
+    // kept for future "open full image" actions
     #[allow(dead_code)]
     pub full_url: String,
 }
@@ -58,13 +63,17 @@ pub fn parse_manifest(text: &str) -> Vec<BingImage> {
 }
 
 // ---------------------------------------------------------------------------
-// Smol HTTP actor
+// Smol HTTP actor — handles both text and binary fetches
 // ---------------------------------------------------------------------------
 
 enum HttpMsg {
-    Get {
+    GetText {
         url: String,
         reply_to: Sender<Result<String, String>>,
+    },
+    GetBytes {
+        url: String,
+        reply_to: Sender<Result<Vec<u8>, String>>,
     },
 }
 
@@ -78,37 +87,77 @@ impl HttpActor {
         let (sender, receiver) = unbounded::<HttpMsg>();
         smol::spawn(async move {
             while let Ok(msg) = receiver.recv().await {
-                let HttpMsg::Get { url, reply_to } = msg;
-                let result = smol::unblock(move || {
-                    let agent = ureq::AgentBuilder::new()
-                        .timeout(Duration::from_secs(15))
-                        .build();
-                    agent
-                        .get(&url)
-                        .call()
-                        .map_err(|e| e.to_string())
-                        .and_then(|r| r.into_string().map_err(|e| e.to_string()))
-                })
-                .await;
-                let _ = reply_to.send(result).await;
+                match msg {
+                    HttpMsg::GetText { url, reply_to } => {
+                        let result = smol::unblock(move || {
+                            let agent = ureq::AgentBuilder::new()
+                                .timeout(Duration::from_secs(15))
+                                .build();
+                            agent
+                                .get(&url)
+                                .call()
+                                .map_err(|e| e.to_string())
+                                .and_then(|r| r.into_string().map_err(|e| e.to_string()))
+                        })
+                        .await;
+                        let _ = reply_to.send(result).await;
+                    }
+                    HttpMsg::GetBytes { url, reply_to } => {
+                        let result = smol::unblock(move || {
+                            let agent = ureq::AgentBuilder::new()
+                                .timeout(Duration::from_secs(15))
+                                .build();
+                            agent
+                                .get(&url)
+                                .call()
+                                .map_err(|e| e.to_string())
+                                .and_then(|r| {
+                                    let mut buf = Vec::new();
+                                    r.into_reader()
+                                        .read_to_end(&mut buf)
+                                        .map(|_| buf)
+                                        .map_err(|e| e.to_string())
+                                })
+                        })
+                        .await;
+                        let _ = reply_to.send(result).await;
+                    }
+                }
             }
         })
         .detach();
         Self { sender }
     }
 
-    /// Non-blocking: returns a one-shot receiver immediately.
     pub fn fetch_text(&self, url: String) -> async_channel::Receiver<Result<String, String>> {
         let (reply_tx, reply_rx) = bounded(1);
         let sender = self.sender.clone();
         smol::spawn(async move {
-            let _ = sender
-                .send(HttpMsg::Get { url, reply_to: reply_tx })
-                .await;
+            let _ = sender.send(HttpMsg::GetText { url, reply_to: reply_tx }).await;
         })
         .detach();
         reply_rx
     }
+
+    pub fn fetch_bytes(&self, url: String) -> async_channel::Receiver<Result<Vec<u8>, String>> {
+        let (reply_tx, reply_rx) = bounded(1);
+        let sender = self.sender.clone();
+        smol::spawn(async move {
+            let _ = sender.send(HttpMsg::GetBytes { url, reply_to: reply_tx }).await;
+        })
+        .detach();
+        reply_rx
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Per-image loading state
+// ---------------------------------------------------------------------------
+
+enum ImageState {
+    Loading(async_channel::Receiver<Result<Vec<u8>, String>>),
+    Loaded,
+    Failed,
 }
 
 // ---------------------------------------------------------------------------
@@ -121,7 +170,8 @@ pub struct BingGridState {
     pub loading: bool,
     pub error: Option<String>,
     actor: HttpActor,
-    pending: Option<async_channel::Receiver<Result<String, String>>>,
+    manifest_pending: Option<async_channel::Receiver<Result<String, String>>>,
+    image_states: HashMap<String, ImageState>,
 }
 
 impl BingGridState {
@@ -132,39 +182,86 @@ impl BingGridState {
             loading: false,
             error: None,
             actor: HttpActor::new(),
-            pending: None,
+            manifest_pending: None,
+            image_states: HashMap::new(),
         }
     }
 
-    /// Call once per frame to drain completed requests.
-    pub fn poll(&mut self) {
-        if let Some(rx) = &self.pending {
+    /// Start manifest load if not already running or done.
+    pub fn ensure_loading(&mut self) {
+        if self.loading || !self.images.is_empty() || self.error.is_some() {
+            return;
+        }
+        self.loading = true;
+        self.manifest_pending = Some(self.actor.fetch_text(MANIFEST_URL.to_string()));
+    }
+
+    /// Start fetching thumbnail bytes for `url` if not already tracked.
+    pub fn ensure_image(&mut self, url: &str) {
+        if self.image_states.contains_key(url) {
+            return;
+        }
+        let rx = self.actor.fetch_bytes(url.to_string());
+        self.image_states.insert(url.to_string(), ImageState::Loading(rx));
+    }
+
+    /// Call once per frame: drains manifest + image receivers, registers bytes.
+    pub fn poll(&mut self, ctx: &egui::Context) {
+        // manifest
+        if let Some(rx) = &self.manifest_pending {
             if let Ok(result) = rx.try_recv() {
-                self.pending = None;
+                self.manifest_pending = None;
                 self.loading = false;
                 match result {
                     Ok(text) => {
                         self.images = parse_manifest(&text);
                         self.error = None;
                     }
-                    Err(e) => {
-                        self.error = Some(e);
-                    }
+                    Err(e) => self.error = Some(e),
                 }
             }
         }
-    }
 
-    /// Start loading manifest if not already loading or loaded.
-    pub fn ensure_loading(&mut self) {
-        if self.loading || !self.images.is_empty() || self.error.is_some() {
-            return;
+        // image bytes — collect URLs that resolved this frame
+        let resolved: Vec<(String, Result<Vec<u8>, String>)> = self
+            .image_states
+            .iter()
+            .filter_map(|(url, state)| {
+                if let ImageState::Loading(rx) = state {
+                    rx.try_recv().ok().map(|r| (url.clone(), r))
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        for (url, result) in resolved {
+            match result {
+                Ok(bytes) => {
+                    // Register bytes so egui_extras image decoder can find them
+                    ctx.include_bytes(url.clone(), bytes);
+                    self.image_states.insert(url, ImageState::Loaded);
+                }
+                Err(_) => {
+                    self.image_states.insert(url, ImageState::Failed);
+                }
+            }
         }
-        self.loading = true;
-        self.pending = Some(self.actor.fetch_text(MANIFEST_URL.to_string()));
+
+        // repaint while any images are still loading
+        if self.image_states.values().any(|s| matches!(s, ImageState::Loading(_))) {
+            ctx.request_repaint();
+        }
     }
 
-    /// Show N more cards.
+    pub fn is_image_loaded(&self, url: &str) -> bool {
+        matches!(self.image_states.get(url), Some(ImageState::Loaded))
+    }
+
+    pub fn is_image_failed(&self, url: &str) -> bool {
+        matches!(self.image_states.get(url), Some(ImageState::Failed))
+    }
+
     pub fn load_more(&mut self, n: usize) {
         self.visible_count += n;
     }
@@ -207,7 +304,6 @@ mod tests {
     #[test]
     fn thumbnail_appends_with_ampersand_when_query_exists() {
         let images = parse_manifest(SAMPLE);
-        // URL already has '?' so thumbnail should use '&'
         assert!(images[0].thumbnail_url.contains("?id="), "original param preserved");
         assert!(images[0].thumbnail_url.ends_with("&w=320&h=240"));
     }
