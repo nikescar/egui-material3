@@ -1,0 +1,25 @@
+name: Stale
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-stale: 30
+          days-before-close: 7
+          stale-issue-message: >
+            This issue has had no activity for 30 days and will be closed in 7 days
+            unless there is new activity. If this is still relevant, please comment.
+          close-issue-message: 'Closed due to 37 days of inactivity.'
+          stale-issue-label: stale
+          exempt-issue-labels: 'pinned,security,help wanted,good first issue'
+          stale-pr-days: -1

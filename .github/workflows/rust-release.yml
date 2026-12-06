@@ -1,48 +1,141 @@
-name: Rust Release
-
-env:
-  CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+name: Release
 
 on:
   push:
     tags:
-      - v*
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  BIN_NAME: stories
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    
-    # here we use a GitHub Actions _Environment_ that allows for more 
-    # control and steps to ensure security of the publishing 
-    # process
-    # 
-    # See https://docs.github.com/en/actions/deployment/targeting-different-environments/using-environments-for-deployment
-    environment: release
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            artifact: stories-linux-x86_64
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-latest
+            artifact: stories-linux-aarch64
+            use_cross: true
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            artifact: stories-windows-x86_64.exe
+            ext: .exe
+          - target: x86_64-apple-darwin
+            os: macos-13
+            artifact: stories-macos-x86_64
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            artifact: stories-macos-aarch64
 
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cargo/registry
+          key: ${{ runner.os }}-${{ matrix.target }}-cargo-${{ hashFiles('**/Cargo.toml') }}
+
+      - name: Install Linux system deps
+        if: runner.os == 'Linux' && matrix.use_cross != true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libwayland-dev libx11-dev \
+            libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev \
+            libegl1-mesa-dev libgles2-mesa-dev
+
+      - name: Install cross
+        if: matrix.use_cross == true
+        run: cargo install cross --locked
+
+      - name: Build
+        shell: bash
+        run: |
+          if [ "${{ matrix.use_cross }}" = "true" ]; then
+            cross build --release --example stories --target ${{ matrix.target }}
+          else
+            cargo build --release --example stories --target ${{ matrix.target }}
+          fi
+
+      - name: Package binary
+        shell: bash
+        run: |
+          cp "target/${{ matrix.target }}/release/examples/stories${{ matrix.ext }}" \
+             "${{ matrix.artifact }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+          retention-days: 1
+
+  release:
+    name: Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
     permissions:
-      id-token: write  # required in order to get a signed ID token
       contents: write
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-    - uses: dtolnay/rust-toolchain@stable
-    - name: Cache Cargo Registry
-      uses: actions/cache@v5
-      with:
-        path: ~/.cargo/registry
-        key: ubuntu-latest-cargo-registry-${{ hashFiles('**/Cargo.toml') }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: distbin
+          merge-multiple: true
 
-    - name: Release to GitHub
-      uses: softprops/action-gh-release@v2
+      - name: List binaries
+        run: ls -lh distbin/
 
-    # This action does not exist currently.
-    - name: Authenticate with crates.io
-      id: auth
-      uses: rust-lang/crates-io-auth-action@v1
+      - name: VirusTotal scan
+        id: vt_scan
+        continue-on-error: true
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          pip install requests
+          python .github/scripts/virustotal_scan.py "$VT_API_KEY" distbin/*
 
-    - name: Publish to crates.io
-      run: cargo publish
-      env:
-        CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+      - name: Build changelog
+        id: changelog
+        run: |
+          prev=$(git tag --sort=-version:refname | grep -E '^v[0-9]' | sed -n '2p')
+          if [ -z "$prev" ]; then
+            log=$(git log --pretty=format:"- %s")
+          else
+            log=$(git log --pretty=format:"- %s" "${prev}..HEAD")
+          fi
+          {
+            echo "CHANGELOG<<EOF"
+            echo "$log"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          make_latest: true
+          body: ${{ steps.changelog.outputs.CHANGELOG }}
+          files: distbin/*
+
+      - name: Publish to crates.io
+        run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

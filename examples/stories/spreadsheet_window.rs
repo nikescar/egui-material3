@@ -5,12 +5,14 @@ use eframe::egui::{self, Window};
 #[cfg(feature = "spreadsheet")]
 use crate::{MaterialButton, MaterialCheckbox};
 #[cfg(feature = "spreadsheet")]
+use eframe::egui::Ui;
+#[cfg(feature = "spreadsheet")]
 use egui_material3::spreadsheet::{
     integer_column, number_column, text_column, MaterialSpreadsheet,
 };
 
 #[doc(hidden)]
-#[derive(Default)]
+#[cfg_attr(not(feature = "spreadsheet"), derive(Default))]
 pub struct SpreadsheetWindow {
     pub open: bool,
     #[cfg(feature = "spreadsheet")]
@@ -24,8 +26,6 @@ pub struct SpreadsheetWindow {
     #[cfg(feature = "spreadsheet")]
     row_selection_enabled: bool,
     #[cfg(feature = "spreadsheet")]
-    show_file_dialog: bool,
-    #[cfg(feature = "spreadsheet")]
     file_dialog: egui_file_dialog::FileDialog,
     #[cfg(feature = "spreadsheet")]
     pending_action: Option<PendingAction>,
@@ -38,6 +38,97 @@ pub struct SpreadsheetWindow {
 enum PendingAction {
     LoadCsv,
     SaveCsv,
+}
+
+#[cfg(feature = "spreadsheet")]
+impl Default for SpreadsheetWindow {
+    fn default() -> Self {
+        {
+            // Create sample spreadsheet with demo data
+            let columns = vec![
+                text_column("Product", 150.0),
+                text_column("Category", 120.0),
+                number_column("Price", 100.0),
+                integer_column("Stock", 80.0),
+                text_column("Supplier", 150.0),
+            ];
+
+            let mut spreadsheet = MaterialSpreadsheet::new("demo_spreadsheet", columns)
+                .expect("Failed to create spreadsheet");
+
+            // Add sample data - initialize with pre-populated rows
+            spreadsheet.init_with_data(vec![
+                vec![
+                    "Laptop".to_string(),
+                    "Electronics".to_string(),
+                    "999.99".to_string(),
+                    "15".to_string(),
+                    "TechCorp".to_string(),
+                ],
+                vec![
+                    "Mouse".to_string(),
+                    "Electronics".to_string(),
+                    "29.99".to_string(),
+                    "150".to_string(),
+                    "TechCorp".to_string(),
+                ],
+                vec![
+                    "Keyboard".to_string(),
+                    "Electronics".to_string(),
+                    "79.99".to_string(),
+                    "85".to_string(),
+                    "KeyMaster".to_string(),
+                ],
+                vec![
+                    "Monitor".to_string(),
+                    "Electronics".to_string(),
+                    "299.99".to_string(),
+                    "42".to_string(),
+                    "ScreenPro".to_string(),
+                ],
+                vec![
+                    "Desk Chair".to_string(),
+                    "Furniture".to_string(),
+                    "199.99".to_string(),
+                    "30".to_string(),
+                    "ComfortSeats".to_string(),
+                ],
+                vec![
+                    "Desk".to_string(),
+                    "Furniture".to_string(),
+                    "349.99".to_string(),
+                    "20".to_string(),
+                    "OfficePro".to_string(),
+                ],
+                vec![
+                    "Notebook".to_string(),
+                    "Stationery".to_string(),
+                    "5.99".to_string(),
+                    "500".to_string(),
+                    "PaperGoods".to_string(),
+                ],
+                vec![
+                    "Pen Pack".to_string(),
+                    "Stationery".to_string(),
+                    "12.99".to_string(),
+                    "300".to_string(),
+                    "WriteWell".to_string(),
+                ],
+            ]);
+
+            Self {
+                open: false,
+                spreadsheet: Some(spreadsheet),
+                allow_editing: true,
+                allow_selection: true,
+                striped: true,
+                row_selection_enabled: false,
+                file_dialog: egui_file_dialog::FileDialog::new(),
+                pending_action: None,
+                last_operation: String::new(),
+            }
+        }
+    }
 }
 
 impl SpreadsheetWindow {

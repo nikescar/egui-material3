@@ -1,10 +1,5 @@
 #![doc(hidden)]
-#![allow(
-    dead_code,
-    unused_variables,
-    clippy::field_reassign_with_default,
-    clippy::vec_init_then_push
-)]
+#![allow(dead_code)]
 
 use crate::{get_global_color, tabs_primary, tabs_secondary, MaterialButton};
 use eframe::egui::{self, Window};

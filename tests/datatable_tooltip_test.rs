@@ -21,8 +21,10 @@ fn test_tooltip_disabled_by_default() {
 
 #[test]
 fn test_tooltip_always_enabled() {
-    let mut theme = DataTableTheme::default();
-    theme.enable_cell_tooltips = true;
+    let theme = DataTableTheme {
+        enable_cell_tooltips: true,
+        ..Default::default()
+    };
 
     assert!(theme.enable_cell_tooltips);
     assert!(!theme.smart_cell_tooltips);
@@ -30,8 +32,10 @@ fn test_tooltip_always_enabled() {
 
 #[test]
 fn test_smart_tooltips() {
-    let mut theme = DataTableTheme::default();
-    theme.smart_cell_tooltips = true;
+    let theme = DataTableTheme {
+        smart_cell_tooltips: true,
+        ..Default::default()
+    };
 
     assert!(!theme.enable_cell_tooltips);
     assert!(theme.smart_cell_tooltips);
@@ -40,9 +44,11 @@ fn test_smart_tooltips() {
 #[test]
 fn test_both_tooltip_modes_can_coexist() {
     // If both are enabled, enable_cell_tooltips takes precedence (always show)
-    let mut theme = DataTableTheme::default();
-    theme.enable_cell_tooltips = true;
-    theme.smart_cell_tooltips = true;
+    let theme = DataTableTheme {
+        enable_cell_tooltips: true,
+        smart_cell_tooltips: true,
+        ..Default::default()
+    };
 
     assert!(theme.enable_cell_tooltips);
     assert!(theme.smart_cell_tooltips);
@@ -57,6 +63,4 @@ fn test_tooltip_imports_available() {
     let _pos = TooltipPosition::Top;
     let _pos = TooltipPosition::Bottom;
     let _pos = TooltipPosition::Auto;
-
-    assert!(true, "Tooltip imports available");
 }

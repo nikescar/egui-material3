@@ -1,10 +1,5 @@
 #![doc(hidden)]
-#![allow(
-    dead_code,
-    unused_variables,
-    clippy::field_reassign_with_default,
-    clippy::vec_init_then_push
-)]
+#![allow(dead_code)]
 
 use crate::theme::get_global_color;
 use crate::{DrawerItem, MaterialButton};
@@ -398,7 +393,7 @@ impl DrawerWindow {
             .resizable(true)
             .show(ctx, |ui| {
                 // Top menu with hamburger button
-                egui::TopBottomPanel::top("dismissible_top_panel").show_inside(ui, |ui| {
+                egui::Panel::top("dismissible_top_panel").show(ui, |ui| {
                     ui.horizontal(|ui| {
                         if ui.add(MaterialButton::filled("☰").small()).clicked() {
                             self.is_dismissible_sidebar_open = !self.is_dismissible_sidebar_open;
@@ -440,7 +435,7 @@ impl DrawerWindow {
 
                                 // Create a proper menu item with correct sizing
                                 let item_rect = ui.allocate_space([ui.available_width(), item_height].into()).1;
-                                let response = ui.interact(item_rect, egui::Id::new(format!("dismissible_{}", item_name)), egui::Sense::click());
+                                let response = ui.interact(item_rect, egui::Id::unique(format!("dismissible_{}", item_name)), egui::Sense::click());
 
                                 // Style based on selection and hover state
                                 if is_selected {
@@ -579,7 +574,7 @@ impl DrawerWindow {
             .resizable(true)
             .show(ctx, |ui| {
                 // Top menu with hamburger button
-                egui::TopBottomPanel::top("modal_top_panel").show_inside(ui, |ui| {
+                egui::Panel::top("modal_top_panel").show(ui, |ui| {
                     ui.horizontal(|ui| {
                         if ui.add(MaterialButton::filled("☰").small()).clicked() {
                             self.is_modal_sidebar_open = !self.is_modal_sidebar_open;
@@ -793,7 +788,7 @@ impl DrawerWindow {
                     ui.scope_builder(egui::UiBuilder::new().max_rect(drawer_rect), |ui| {
                         egui::Frame::new()
                             .fill(get_global_color("surface"))
-                            .stroke(egui::Stroke::new(1.0_f32, get_global_color("outline")))
+                            .stroke(egui::Stroke::new(1.0, get_global_color("outline")))
                             .show(ui, |ui| {
                                 ui.vertical(|ui| {
                                     // Fixed header section
@@ -849,7 +844,10 @@ impl DrawerWindow {
                                                     .1;
                                                 let response = ui.interact(
                                                     item_rect,
-                                                    egui::Id::new(format!("modal_{}", item_name)),
+                                                    egui::Id::unique(format!(
+                                                        "modal_{}",
+                                                        item_name
+                                                    )),
                                                     egui::Sense::click(),
                                                 );
 

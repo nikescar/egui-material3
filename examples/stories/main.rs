@@ -31,8 +31,10 @@ mod layoutgrid_window;
 mod list_window;
 mod menu_window;
 mod notification_window;
+mod pickers_window;
 mod progress_window;
 mod radio_window;
+mod search_window;
 mod select_window;
 mod slider_window;
 mod snackbar_window;
@@ -46,9 +48,6 @@ mod toolbar_window;
 mod tooltip_window;
 mod topappbar_window;
 mod treeview_window;
-
-#[cfg(test)]
-mod theme_test;
 
 use actionsheet_window::ActionSheetWindow;
 use badge_window::BadgeWindow;
@@ -71,8 +70,10 @@ use layoutgrid_window::LayoutGridWindow;
 use list_window::ListWindow;
 use menu_window::MenuWindow;
 use notification_window::NotificationWindow;
+use pickers_window::PickersWindow;
 use progress_window::ProgressWindow;
 use radio_window::RadioWindow;
+use search_window::SearchWindow;
 use select_window::SelectWindow;
 use slider_window::SliderWindow;
 use snackbar_window::SnackbarWindow;
@@ -139,6 +140,7 @@ struct MaterialApp {
     input_window: InputWindow,
     list_window: ListWindow,
     menu_window: MenuWindow,
+    pickers_window: PickersWindow,
     notification_window: NotificationWindow,
     progress_window: ProgressWindow,
     radio_window: RadioWindow,
@@ -158,6 +160,7 @@ struct MaterialApp {
     symbol_window: SymbolWindow,
     timeline_window: TimelineWindow,
     toolbar_window: ToolbarWindow,
+    search_window: SearchWindow,
     tooltip_window: TooltipWindow,
     treeview_window: TreeViewWindow,
     svgemoji_window: SvgEmojiWindow,
@@ -183,6 +186,7 @@ impl Default for MaterialApp {
             input_window: InputWindow::default(),
             list_window: ListWindow::default(),
             menu_window: MenuWindow::default(),
+            pickers_window: PickersWindow::default(),
             notification_window: NotificationWindow::default(),
             progress_window: ProgressWindow::default(),
             radio_window: RadioWindow::default(),
@@ -202,6 +206,7 @@ impl Default for MaterialApp {
             symbol_window: SymbolWindow::default(),
             timeline_window: TimelineWindow::default(),
             toolbar_window: ToolbarWindow::default(),
+            search_window: SearchWindow::default(),
             tooltip_window: TooltipWindow::default(),
             treeview_window: TreeViewWindow::default(),
             svgemoji_window: SvgEmojiWindow::default(),
@@ -280,7 +285,7 @@ impl MaterialApp {
             ThemeMode::Dark => egui::Visuals::dark(),
             ThemeMode::Auto => {
                 // Use system preference or default to light
-                if ctx.style().visuals.dark_mode {
+                if ctx.global_style().visuals.dark_mode {
                     egui::Visuals::dark()
                 } else {
                     egui::Visuals::light()
@@ -385,6 +390,7 @@ impl MaterialApp {
         self.input_window.open = false;
         self.list_window.open = false;
         self.menu_window.open = false;
+        self.pickers_window.open = false;
         self.progress_window.open = false;
         self.radio_window.open = false;
         self.select_window.open = false;
@@ -402,6 +408,7 @@ impl MaterialApp {
         self.carousel_window.open = false;
         self.timeline_window.open = false;
         self.toolbar_window.open = false;
+        self.search_window.open = false;
         self.svgemoji_window.open = false;
         self.symbol_window.open = false;
         self.color_pickers_open.clear(); // Also close all color pickers
@@ -409,7 +416,8 @@ impl MaterialApp {
 }
 
 impl eframe::App for MaterialApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = &ui.ctx().clone();
         // Apply theme based on settings
         self.apply_theme(ctx);
 
@@ -437,7 +445,7 @@ impl eframe::App for MaterialApp {
             }
         }
 
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 let theme = self.get_theme();
 
@@ -757,6 +765,12 @@ impl eframe::App for MaterialApp {
                     if ui.add(MaterialButton::filled("Menu Stories")).clicked() {
                         self.menu_window.open = true;
                     }
+                    if ui
+                        .add(MaterialButton::filled("Date & Time Picker Stories"))
+                        .clicked()
+                    {
+                        self.pickers_window.open = true;
+                    }
 
                     if ui
                         .add(MaterialButton::filled("Notification Stories"))
@@ -775,6 +789,10 @@ impl eframe::App for MaterialApp {
 
                     if ui.add(MaterialButton::filled("Select Stories")).clicked() {
                         self.select_window.open = true;
+                    }
+
+                    if ui.add(MaterialButton::filled("Search Stories")).clicked() {
+                        self.search_window.open = true;
                     }
 
                     if ui.add(MaterialButton::filled("Slider Stories")).clicked() {
@@ -852,6 +870,7 @@ impl eframe::App for MaterialApp {
         self.input_window.show(ctx);
         self.list_window.show(ctx);
         self.menu_window.show(ctx);
+        self.pickers_window.show(ctx);
         self.notification_window.show(ctx);
         self.progress_window.show(ctx);
         self.radio_window.show(ctx);
@@ -872,6 +891,7 @@ impl eframe::App for MaterialApp {
         self.dashcounter_window.show(ctx);
         self.timeline_window.show(ctx);
         self.toolbar_window.show(ctx);
+        self.search_window.show(ctx);
         self.tooltip_window.show(ctx);
         self.treeview_window.show(ctx);
         self.svgemoji_window.show(ctx);
