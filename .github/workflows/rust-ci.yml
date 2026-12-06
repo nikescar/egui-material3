@@ -44,11 +44,9 @@ jobs:
         with:
           path: ~/.cargo/registry
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
-      - name: Install mesa GLES (software renderer for wgpu pixel tests)
-        run: sudo apt-get install -y libgl1-mesa-dri libegl1-mesa
+      - name: Install Lavapipe (Mesa Vulkan software renderer for wgpu pixel tests)
+        run: sudo apt-get install -y mesa-vulkan-drivers libvulkan1
       - name: Test
         env:
-          WGPU_BACKEND: gl
-          LIBGL_ALWAYS_SOFTWARE: "1"
-          EGL_PLATFORM: surfaceless
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
         run: cargo test
