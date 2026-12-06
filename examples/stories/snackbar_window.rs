@@ -339,8 +339,8 @@ impl SnackbarWindow {
         egui::Area::new(egui::Id::new("snackbar_story_overlay"))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
-                let basic = configure(snackbar(self.message_text.clone()))
-                    .id_salt("snack_story_basic");
+                let basic =
+                    configure(snackbar(self.message_text.clone())).id_salt("snack_story_basic");
                 ui.add(basic.show_with_offset(&mut self.show_basic_snackbar, 0.0));
 
                 let action = configure(snackbar_with_action(

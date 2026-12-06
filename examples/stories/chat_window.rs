@@ -4,7 +4,9 @@
 //! Reference: https://studio-admin.arhamkhnz.com/dashboard/chat
 
 use eframe::egui::{self, Color32, RichText, ScrollArea, Stroke, Window};
-use egui_material3::MaterialButton;
+use egui_file_dialog::FileDialog;
+use egui_material3::{menu, menu_item, MaterialButton};
+use std::path::PathBuf;
 
 // ── Data types ────────────────────────────────────────────────────────────────
 
@@ -207,6 +209,268 @@ pub fn sample_conversations() -> Vec<Conversation> {
                 },
             ],
         },
+        Conversation {
+            id: 6,
+            status: ChatStatus::Open,
+            contact: Contact {
+                name: "Yuki Tanaka".into(),
+                role: "Data Engineer".into(),
+                phone: "+81 3-5555-0167".into(),
+            },
+            preview: "Pipeline failed on the nightly ETL run.".into(),
+            time: "5 min ago".into(),
+            unread_count: 2,
+            is_online: true,
+            messages: vec![
+                Message { id: 601, is_outbound: false, text: "The nightly ETL pipeline failed again at the transformation step. Logs show a schema mismatch in the orders table.".into(), time: "7 min ago".into() },
+                Message { id: 602, is_outbound: true, text: "I see it. The upstream team added a nullable column without notifying us. I'll patch the schema check and redeploy.".into(), time: "5 min ago".into() },
+            ],
+        },
+        Conversation {
+            id: 7,
+            status: ChatStatus::Open,
+            contact: Contact {
+                name: "Elena Vasquez".into(),
+                role: "Security Analyst".into(),
+                phone: "+52 55 5555 0142".into(),
+            },
+            preview: "Suspicious login attempts from an unknown IP.".into(),
+            time: "12 min ago".into(),
+            unread_count: 3,
+            is_online: true,
+            messages: vec![
+                Message { id: 701, is_outbound: false, text: "We're seeing repeated failed logins from 185.220.x.x. It looks like a credential stuffing attempt targeting the admin panel.".into(), time: "15 min ago".into() },
+                Message { id: 702, is_outbound: true, text: "I've temporarily geo-blocked that subnet. Can you pull the full IP list from the WAF logs?".into(), time: "13 min ago".into() },
+                Message { id: 703, is_outbound: false, text: "On it. Also recommend enabling MFA enforcement for all admin accounts immediately.".into(), time: "12 min ago".into() },
+            ],
+        },
+        Conversation {
+            id: 8,
+            status: ChatStatus::Snoozed,
+            contact: Contact {
+                name: "Raj Patel".into(),
+                role: "Frontend Engineer".into(),
+                phone: "+91 98765 43210".into(),
+            },
+            preview: "CLS score is above 0.25 on the product page.".into(),
+            time: "1 h ago".into(),
+            unread_count: 0,
+            is_online: false,
+            messages: vec![
+                Message { id: 801, is_outbound: false, text: "Lighthouse is flagging a CLS of 0.28 on the product detail page after the image carousel change.".into(), time: "1 h ago".into() },
+                Message { id: 802, is_outbound: true, text: "The carousel images don't have explicit dimensions set. Add width/height attributes and set aspect-ratio in CSS to reserve space before load.".into(), time: "50 min ago".into() },
+                Message { id: 803, is_outbound: false, text: "Applied the fix locally, CLS dropped to 0.04. Opening a PR now.".into(), time: "45 min ago".into() },
+            ],
+        },
+        Conversation {
+            id: 9,
+            status: ChatStatus::Open,
+            contact: Contact {
+                name: "Amara Osei".into(),
+                role: "ML Engineer".into(),
+                phone: "+233 20 555 0188".into(),
+            },
+            preview: "Model drift detected in the recommendations engine.".into(),
+            time: "30 min ago".into(),
+            unread_count: 1,
+            is_online: true,
+            messages: vec![
+                Message { id: 901, is_outbound: false, text: "The recommendation model's precision@10 dropped from 0.72 to 0.58 over the past week. Feature distribution shifted significantly.".into(), time: "35 min ago".into() },
+                Message { id: 902, is_outbound: true, text: "Looks like the new product taxonomy rollout changed the category feature distribution. We should retrain with post-rollout data.".into(), time: "30 min ago".into() },
+            ],
+        },
+        Conversation {
+            id: 10,
+            status: ChatStatus::Closed,
+            contact: Contact {
+                name: "Lars Eriksson".into(),
+                role: "Site Reliability Engineer".into(),
+                phone: "+46 8 555 0113".into(),
+            },
+            preview: "Disk usage on prod-db-02 is at 94%.".into(),
+            time: "Fri".into(),
+            unread_count: 0,
+            is_online: false,
+            messages: vec![
+                Message { id: 1001, is_outbound: false, text: "prod-db-02 is at 94% disk. Old WAL segments aren't being cleaned up after the archive job change last week.".into(), time: "Fri 9:00 AM".into() },
+                Message { id: 1002, is_outbound: true, text: "Running a manual cleanup of WAL segments older than 7 days. Also restoring the archive_cleanup_command config.".into(), time: "Fri 9:15 AM".into() },
+                Message { id: 1003, is_outbound: false, text: "Disk is back to 61%. Monitoring for 24 h before closing.".into(), time: "Fri 10:00 AM".into() },
+                Message { id: 1004, is_outbound: true, text: "Confirmed stable. Closing this thread.".into(), time: "Fri 10:05 AM".into() },
+            ],
+        },
+        Conversation {
+            id: 11,
+            status: ChatStatus::Open,
+            contact: Contact {
+                name: "Nadia Rousseau".into(),
+                role: "Technical Writer".into(),
+                phone: "+33 1 55 55 01 44".into(),
+            },
+            preview: "API docs are out of sync with v3 endpoints.".into(),
+            time: "3 h ago".into(),
+            unread_count: 2,
+            is_online: false,
+            messages: vec![
+                Message { id: 1101, is_outbound: false, text: "Several v3 endpoints are live but missing from the public API docs. Customers are filing support tickets.".into(), time: "3 h ago".into() },
+                Message { id: 1102, is_outbound: true, text: "I'll export the OpenAPI spec and push an update to the docs portal by EOD.".into(), time: "2 h ago".into() },
+            ],
+        },
+        Conversation {
+            id: 12,
+            status: ChatStatus::Snoozed,
+            contact: Contact {
+                name: "Kwame Asante".into(),
+                role: "Infrastructure Engineer".into(),
+                phone: "+1 (404) 555-0166".into(),
+            },
+            preview: "Terraform plan has 47 resources to destroy.".into(),
+            time: "Yesterday".into(),
+            unread_count: 0,
+            is_online: false,
+            messages: vec![
+                Message { id: 1201, is_outbound: false, text: "The Terraform plan is showing 47 resources marked for destroy. That includes the entire staging VPC. Something is wrong with the state file.".into(), time: "Yesterday 2:00 PM".into() },
+                Message { id: 1202, is_outbound: true, text: "Do NOT apply. The state file was corrupted after the backend migration. I'll restore from the backup snapshot.".into(), time: "Yesterday 2:05 PM".into() },
+                Message { id: 1203, is_outbound: false, text: "State restored. Plan now shows 3 resources changed, 0 destroyed. Safe to apply when ready.".into(), time: "Yesterday 4:30 PM".into() },
+            ],
+        },
+        Conversation {
+            id: 13,
+            status: ChatStatus::Open,
+            contact: Contact {
+                name: "Isabelle Fontaine".into(),
+                role: "iOS Engineer".into(),
+                phone: "+33 6 55 55 01 77".into(),
+            },
+            preview: "App Store review rejected the latest build.".into(),
+            time: "45 min ago".into(),
+            unread_count: 1,
+            is_online: true,
+            messages: vec![
+                Message { id: 1301, is_outbound: false, text: "Build 2.4.1 was rejected by App Store review — Guideline 5.1.1: Data Collection and Storage. They want an explanation for the contacts permission.".into(), time: "50 min ago".into() },
+                Message { id: 1302, is_outbound: true, text: "We only request contacts when the user explicitly taps 'Find friends'. Add that context to the permission request string and resubmit with an appeal note.".into(), time: "45 min ago".into() },
+            ],
+        },
+        Conversation {
+            id: 14,
+            status: ChatStatus::Closed,
+            contact: Contact {
+                name: "Dimitri Novak".into(),
+                role: "QA Lead".into(),
+                phone: "+420 2 555 0191".into(),
+            },
+            preview: "Regression suite is green. Ready for release.".into(),
+            time: "Thu".into(),
+            unread_count: 0,
+            is_online: false,
+            messages: vec![
+                Message { id: 1401, is_outbound: false, text: "Full regression suite passed on staging. 1,247 tests, 0 failures. Smoke tests on prod candidate also clean.".into(), time: "Thu 11:00 AM".into() },
+                Message { id: 1402, is_outbound: true, text: "Perfect. Approving the release. Deployment starts at 2 PM UTC.".into(), time: "Thu 11:10 AM".into() },
+            ],
+        },
+        Conversation {
+            id: 15,
+            status: ChatStatus::Open,
+            contact: Contact {
+                name: "Valentina Cruz".into(),
+                role: "Android Engineer".into(),
+                phone: "+54 11 5555 0133".into(),
+            },
+            preview: "Memory leak in the video player on Android 14.".into(),
+            time: "20 min ago".into(),
+            unread_count: 2,
+            is_online: true,
+            messages: vec![
+                Message { id: 1501, is_outbound: false, text: "Profiler is showing a 2MB/min memory leak in the video player on Android 14. SurfaceView is not being released on fragment detach.".into(), time: "25 min ago".into() },
+                Message { id: 1502, is_outbound: true, text: "Override onDestroyView and call player.release() there. Also set the surface holder callback to null to break the reference cycle.".into(), time: "20 min ago".into() },
+            ],
+        },
+        Conversation {
+            id: 16,
+            status: ChatStatus::Snoozed,
+            contact: Contact {
+                name: "Tobias Müller".into(),
+                role: "DevEx Engineer".into(),
+                phone: "+49 30 555 0122".into(),
+            },
+            preview: "CI build times increased from 4 min to 11 min.".into(),
+            time: "2 days ago".into(),
+            unread_count: 0,
+            is_online: false,
+            messages: vec![
+                Message { id: 1601, is_outbound: false, text: "PR build times jumped from ~4 min to ~11 min after the dependency audit. The cargo fetch step is re-downloading crates every run.".into(), time: "2 days ago 10:00 AM".into() },
+                Message { id: 1602, is_outbound: true, text: "The registry cache volume was reset by the runner upgrade. I'll add a cache key based on Cargo.lock hash to restore incremental builds.".into(), time: "2 days ago 10:20 AM".into() },
+            ],
+        },
+        Conversation {
+            id: 17,
+            status: ChatStatus::Open,
+            contact: Contact {
+                name: "Fiona O'Brien".into(),
+                role: "Platform Engineer".into(),
+                phone: "+353 1 555 0188".into(),
+            },
+            preview: "Rate limiter is blocking legitimate API traffic.".into(),
+            time: "8 min ago".into(),
+            unread_count: 3,
+            is_online: true,
+            messages: vec![
+                Message { id: 1701, is_outbound: false, text: "The new rate limiter is blocking requests from our own webhook processor. It shares an IP with external traffic.".into(), time: "12 min ago".into() },
+                Message { id: 1702, is_outbound: true, text: "Add the webhook processor's IP range to the allowlist in the rate limiter config. I'll open a PR.".into(), time: "10 min ago".into() },
+                Message { id: 1703, is_outbound: false, text: "PR looks good. Webhook processor is also on a /26 subnet, should we allowlist the whole range?".into(), time: "8 min ago".into() },
+            ],
+        },
+        Conversation {
+            id: 18,
+            status: ChatStatus::Closed,
+            contact: Contact {
+                name: "Han Wei".into(),
+                role: "Database Administrator".into(),
+                phone: "+86 10 5555 0144".into(),
+            },
+            preview: "Index rebuild complete. Query times back to normal.".into(),
+            time: "Wed".into(),
+            unread_count: 0,
+            is_online: false,
+            messages: vec![
+                Message { id: 1801, is_outbound: false, text: "Index rebuild on the transactions table finished. P95 query time dropped from 2.3s back to 42ms.".into(), time: "Wed 8:00 AM".into() },
+                Message { id: 1802, is_outbound: true, text: "Great. I'll update the runbook with the REINDEX CONCURRENTLY steps so we don't lose the procedure.".into(), time: "Wed 8:15 AM".into() },
+            ],
+        },
+        Conversation {
+            id: 19,
+            status: ChatStatus::Open,
+            contact: Contact {
+                name: "Chiara Romano".into(),
+                role: "Solutions Architect".into(),
+                phone: "+39 06 555 0177".into(),
+            },
+            preview: "Client needs a multi-region failover design by Friday.".into(),
+            time: "1 h ago".into(),
+            unread_count: 1,
+            is_online: false,
+            messages: vec![
+                Message { id: 1901, is_outbound: false, text: "The enterprise client needs a multi-region active-passive failover architecture documented by Friday for their procurement review.".into(), time: "1 h ago".into() },
+                Message { id: 1902, is_outbound: true, text: "I'll draft the architecture doc today covering RTO/RPO targets, DNS failover strategy, and data replication topology. Can you share their current SLA requirements?".into(), time: "55 min ago".into() },
+            ],
+        },
+        Conversation {
+            id: 20,
+            status: ChatStatus::Snoozed,
+            contact: Contact {
+                name: "Arjun Mehta".into(),
+                role: "Platform Security".into(),
+                phone: "+1 (650) 555-0199".into(),
+            },
+            preview: "Dependency audit found 3 critical CVEs.".into(),
+            time: "3 days ago".into(),
+            unread_count: 0,
+            is_online: false,
+            messages: vec![
+                Message { id: 2001, is_outbound: false, text: "Dependabot flagged 3 critical CVEs in the auth service dependencies: CVE-2024-21501 (jsonwebtoken), CVE-2024-37890 (ws), and CVE-2024-28176 (jose).".into(), time: "3 days ago 2:00 PM".into() },
+                Message { id: 2002, is_outbound: true, text: "Upgrading all three now. jsonwebtoken → 9.0.2, ws → 8.17.1, jose → 5.3.0. Will run the full security regression suite after.".into(), time: "3 days ago 2:30 PM".into() },
+                Message { id: 2003, is_outbound: false, text: "Upgrades merged. No regressions. Snoozed pending next audit cycle.".into(), time: "3 days ago 5:00 PM".into() },
+            ],
+        },
     ]
 }
 
@@ -219,6 +483,11 @@ pub struct ChatWindow {
     selected_id: u32,
     active_tab: ChatTab,
     compose_text: String,
+    hamburger_open: bool,
+    hamburger_anchor: Option<egui::Rect>,
+    file_dialog: FileDialog,
+    #[allow(dead_code)]
+    selected_file: Option<PathBuf>,
 }
 
 impl Default for ChatWindow {
@@ -229,17 +498,40 @@ impl Default for ChatWindow {
             selected_id: 1,
             active_tab: ChatTab::All,
             compose_text: String::new(),
+            hamburger_open: false,
+            hamburger_anchor: None,
+            file_dialog: FileDialog::new(),
+            selected_file: None,
         }
     }
 }
 
 impl ChatWindow {
     pub fn show(&mut self, ctx: &egui::Context) {
+        // File dialog — must update every frame
+        self.file_dialog.update(ctx);
+        if let Some(path) = self.file_dialog.take_picked() {
+            self.selected_file = Some(path);
+        }
+
+        // Hamburger M3 menu
+        let mut hamburger_open = self.hamburger_open;
+        menu(egui::Id::unique("chat_hamburger_menu"), &mut hamburger_open)
+            .item(menu_item("Assign").leading_icon("person_add"))
+            .item(menu_item("Snooze").leading_icon("snooze"))
+            .item(menu_item("Mark as read").leading_icon("mark_chat_read"))
+            .divider()
+            .item(menu_item("Close thread").leading_icon("close"))
+            .anchor_rect(self.hamburger_anchor.unwrap_or(egui::Rect::NOTHING))
+            .show(ctx);
+        self.hamburger_open = hamburger_open;
+
         let mut open = self.open;
         Window::new("Chat Stories")
             .open(&mut open)
             .default_size([1100.0, 650.0])
             .min_size([800.0, 500.0])
+            .resizable(true)
             .show(ctx, |ui| {
                 self.render_inner(ui);
             });
@@ -247,22 +539,40 @@ impl ChatWindow {
     }
 
     fn render_inner(&mut self, ui: &mut egui::Ui) {
-        let available = ui.available_size();
-        let left_width = 300.0_f32.min(available.x * 0.3);
-        let panel_height = available.y - 8.0;
-
-        ui.horizontal(|ui| {
-            // ── Left panel ────────────────────────────────────────────────
-            ui.allocate_ui(egui::vec2(left_width, panel_height), |ui| {
-                self.render_left_panel(ui);
+        // ── Subject line ──────────────────────────────────────────────────
+        egui::Panel::top("chat_subject_bar")
+            .show_separator_line(true)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.heading("Chat Stories");
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui
+                            .add(MaterialButton::filled("Reference").small())
+                            .clicked()
+                        {
+                            let _ = webbrowser::open(
+                                "https://studio-admin.arhamkhnz.com/dashboard/chat",
+                            );
+                        }
+                    });
+                });
             });
 
-            ui.separator();
+        // ── Two-panel body ────────────────────────────────────────────────
+        egui::CentralPanel::default().show(ui, |ui| {
+            let available = ui.available_size();
+            let left_width = 300.0_f32.min(available.x * 0.3);
+            let panel_height = available.y - 8.0;
 
-            // ── Right panel ───────────────────────────────────────────────
-            let right_width = ui.available_width();
-            ui.allocate_ui(egui::vec2(right_width, panel_height), |ui| {
-                self.render_right_panel(ui);
+            ui.horizontal(|ui| {
+                ui.allocate_ui(egui::vec2(left_width, panel_height), |ui| {
+                    self.render_left_panel(ui);
+                });
+                ui.separator();
+                let right_width = ui.available_width();
+                ui.allocate_ui(egui::vec2(right_width, panel_height), |ui| {
+                    self.render_right_panel(ui);
+                });
             });
         });
     }
@@ -475,28 +785,32 @@ impl ChatWindow {
             return;
         };
 
-        ui.vertical(|ui| {
-            // Top bar
-            self.render_thread_header(ui, conv_idx);
-            ui.separator();
+        // Thread header fixed at top
+        egui::Panel::top("chat_thread_header_panel")
+            .show_separator_line(true)
+            .show(ui, |ui| {
+                self.render_thread_header(ui, conv_idx);
+            });
 
-            // Message area: takes remaining space minus compose bar height
-            let compose_height = 72.0;
-            let message_height = ui.available_height() - compose_height - 8.0;
+        // Compose bar fixed at bottom
+        egui::Panel::bottom("chat_compose_panel")
+            .show_separator_line(true)
+            .show(ui, |ui| {
+                self.render_compose_bar(ui, conv_idx);
+            });
+
+        // Messages fill remaining space
+        egui::CentralPanel::default().show(ui, |ui| {
             ScrollArea::vertical()
                 .id_salt("chat_message_scroll")
-                .max_height(message_height)
                 .stick_to_bottom(true)
                 .show(ui, |ui| {
                     self.render_messages(ui, conv_idx);
                 });
-
-            ui.separator();
-            self.render_compose_bar(ui, conv_idx);
         });
     }
 
-    fn render_thread_header(&self, ui: &mut egui::Ui, conv_idx: usize) {
+    fn render_thread_header(&mut self, ui: &mut egui::Ui, conv_idx: usize) {
         let conv = &self.conversations[conv_idx];
         ui.horizontal(|ui| {
             // Left: avatar + name + role
@@ -535,7 +849,7 @@ impl ChatWindow {
                 ui.label(RichText::new(&conv.contact.phone).weak().size(10.0));
             });
 
-            // Right: action buttons + reference link
+            // Right: action buttons
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let hamburger = ui.small_button("≡");
                 self.hamburger_anchor = Some(hamburger.rect);
@@ -620,7 +934,9 @@ impl ChatWindow {
         ui.horizontal(|ui| {
             // Action icons
             let _ = ui.small_button("😊");
-            let _ = ui.small_button("📎");
+            if ui.small_button("📎").clicked() {
+                self.file_dialog.pick_file();
+            }
             let _ = ui.small_button("✨");
 
             ui.add_space(4.0);

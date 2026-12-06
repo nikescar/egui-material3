@@ -1039,7 +1039,10 @@ mod tests {
         let mut sel2: Option<usize> = None;
         let s2 = select(&mut sel2);
         let standard_item_h = if s2.compact { 32.0 } else { MENU_ITEM_HEIGHT };
-        assert_eq!(standard_item_h, MENU_ITEM_HEIGHT, "standard menu row is 48 dp");
+        assert_eq!(
+            standard_item_h, MENU_ITEM_HEIGHT,
+            "standard menu row is 48 dp"
+        );
     }
 
     /// Regression test for nikescar/egui-material3#16: an open dropdown stays

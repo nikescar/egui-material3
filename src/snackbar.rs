@@ -1272,7 +1272,10 @@ mod tests {
         })
         .textures_delta
         .clear();
-        assert_ne!(id_a, id_b, "different id_salt must yield different state ids");
+        assert_ne!(
+            id_a, id_b,
+            "different id_salt must yield different state ids"
+        );
     }
 
     #[test]
