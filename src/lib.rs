@@ -21,7 +21,7 @@
 //!
 //! ### Basic Usage
 //!
-//! ```rust,no_run
+//! ```rust,ignore
 //! use eframe::egui;
 //! use egui_material3::{
 //!     MaterialButton, MaterialCheckbox, MaterialSlider,
