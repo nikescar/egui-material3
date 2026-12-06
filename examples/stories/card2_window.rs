@@ -10,6 +10,7 @@
 
 #![doc(hidden)]
 
+use super::bing_wallpaper::BingGridState;
 use crate::{Card2Variant, MaterialButton, MaterialCard2};
 use eframe::egui::{self, Ui, Window};
 
@@ -24,6 +25,7 @@ pub(crate) struct Card2Window {
     disabled: bool,
     selected: [bool; 3],
     clicks: usize,
+    bing: BingGridState,
 }
 
 impl Default for Card2Window {
@@ -38,12 +40,15 @@ impl Default for Card2Window {
             disabled: false,
             selected: [false, true, false],
             clicks: 0,
+            bing: BingGridState::new(),
         }
     }
 }
 
 impl Card2Window {
     pub(crate) fn show(&mut self, ctx: &egui::Context) {
+        self.bing.poll();
+        self.bing.ensure_loading();
         let mut open = self.open;
         Window::new("Card Stories")
             .open(&mut open)
@@ -55,6 +60,10 @@ impl Card2Window {
                     self.render_variants(ui);
                     ui.add_space(16.0);
                     self.render_selectable(ui);
+                    ui.add_space(16.0);
+                    ui.separator();
+                    ui.add_space(4.0);
+                    self.render_bing_cards(ui);
                 });
             });
         self.open = open;
@@ -124,6 +133,60 @@ impl Card2Window {
                 }
             }
         });
+    }
+
+    fn render_bing_cards(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.heading("Elevated Card — Bing Wallpapers");
+            if self.bing.loading {
+                ui.spinner();
+            }
+        });
+
+        if let Some(err) = &self.bing.error {
+            ui.colored_label(egui::Color32::RED, format!("Error: {err}"));
+            return;
+        }
+
+        if self.bing.images.is_empty() {
+            if !self.bing.loading {
+                ui.label("Loading manifest…");
+            }
+            return;
+        }
+
+        let images = self.bing.visible_images().to_vec();
+        let available = ui.available_width();
+        let gutter = 2.0;
+        let col_width = (available - gutter * 3.0) / 4.0;
+        let img_height = (col_width * 240.0 / 320.0).round();
+
+        let old_spacing = ui.spacing().item_spacing;
+        ui.spacing_mut().item_spacing = egui::vec2(gutter, gutter);
+
+        for chunk in images.chunks(4) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(gutter, gutter);
+                for img in chunk {
+                    ui.add(
+                        MaterialCard2::elevated()
+                            .media_image(img.thumbnail_url.as_str())
+                            .media_height(img_height)
+                            .header(&img.title, Some(img.date.as_str()))
+                            .width(col_width),
+                    );
+                }
+            });
+        }
+
+        ui.spacing_mut().item_spacing = old_spacing;
+
+        if self.bing.has_more() {
+            ui.add_space(4.0);
+            if ui.add(MaterialButton::filled("Load More")).clicked() {
+                self.bing.load_more(4);
+            }
+        }
     }
 
     fn render_selectable(&mut self, ui: &mut Ui) {

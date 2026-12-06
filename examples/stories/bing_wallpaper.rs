@@ -1,0 +1,235 @@
+// ============================================================================
+// Module:       stories::bing_wallpaper
+// Description:  Shared bing wallpaper manifest loader and grid state.
+//               Uses a smol actor + ureq for non-blocking HTTP fetches.
+//
+// Dependencies: smol, async_channel, ureq
+// ============================================================================
+#![doc(hidden)]
+
+use async_channel::{bounded, unbounded, Sender};
+use std::time::Duration;
+
+const MANIFEST_URL: &str =
+    "https://github.com/v5tech/bing-wallpaper/raw/refs/heads/main/bing-wallpaper.md";
+
+// ---------------------------------------------------------------------------
+// Data model
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug)]
+pub struct BingImage {
+    pub date: String,
+    pub title: String,
+    pub thumbnail_url: String,
+    // full_url kept for future "open full image" actions
+    #[allow(dead_code)]
+    pub full_url: String,
+}
+
+// ---------------------------------------------------------------------------
+// Markdown parser  (format: "DATE | [TITLE (© copy)](URL)")
+// ---------------------------------------------------------------------------
+
+pub fn parse_manifest(text: &str) -> Vec<BingImage> {
+    text.lines()
+        .filter_map(|line| {
+            if !line.contains("| [") {
+                return None;
+            }
+            let (date_part, rest) = line.split_once(" | ")?;
+            let date = date_part.trim().to_string();
+            let md = rest.trim();
+            let title_start = md.find('[')? + 1;
+            let title_end = md.find(']')?;
+            let url_start = md.find("](")?  + 2;
+            let url_end = md.rfind(')')?;
+            if url_start >= url_end {
+                return None;
+            }
+            let title = md[title_start..title_end].to_string();
+            let base_url = md[url_start..url_end].to_string();
+            let sep = if base_url.contains('?') { "&" } else { "?" };
+            let thumbnail_url = format!("{}{}w=320&h=240", base_url, sep);
+            let full_url = format!("{}{}w=1920&h=1080", base_url, sep);
+            Some(BingImage { date, title, thumbnail_url, full_url })
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------------------
+// Smol HTTP actor
+// ---------------------------------------------------------------------------
+
+enum HttpMsg {
+    Get {
+        url: String,
+        reply_to: Sender<Result<String, String>>,
+    },
+}
+
+#[derive(Clone)]
+pub struct HttpActor {
+    sender: async_channel::Sender<HttpMsg>,
+}
+
+impl HttpActor {
+    pub fn new() -> Self {
+        let (sender, receiver) = unbounded::<HttpMsg>();
+        smol::spawn(async move {
+            while let Ok(msg) = receiver.recv().await {
+                let HttpMsg::Get { url, reply_to } = msg;
+                let result = smol::unblock(move || {
+                    let agent = ureq::AgentBuilder::new()
+                        .timeout(Duration::from_secs(15))
+                        .build();
+                    agent
+                        .get(&url)
+                        .call()
+                        .map_err(|e| e.to_string())
+                        .and_then(|r| r.into_string().map_err(|e| e.to_string()))
+                })
+                .await;
+                let _ = reply_to.send(result).await;
+            }
+        })
+        .detach();
+        Self { sender }
+    }
+
+    /// Non-blocking: returns a one-shot receiver immediately.
+    pub fn fetch_text(&self, url: String) -> async_channel::Receiver<Result<String, String>> {
+        let (reply_tx, reply_rx) = bounded(1);
+        let sender = self.sender.clone();
+        smol::spawn(async move {
+            let _ = sender
+                .send(HttpMsg::Get { url, reply_to: reply_tx })
+                .await;
+        })
+        .detach();
+        reply_rx
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Grid state shared by layout-grid and card-2 stories
+// ---------------------------------------------------------------------------
+
+pub struct BingGridState {
+    pub images: Vec<BingImage>,
+    pub visible_count: usize,
+    pub loading: bool,
+    pub error: Option<String>,
+    actor: HttpActor,
+    pending: Option<async_channel::Receiver<Result<String, String>>>,
+}
+
+impl BingGridState {
+    pub fn new() -> Self {
+        Self {
+            images: Vec::new(),
+            visible_count: 8,
+            loading: false,
+            error: None,
+            actor: HttpActor::new(),
+            pending: None,
+        }
+    }
+
+    /// Call once per frame to drain completed requests.
+    pub fn poll(&mut self) {
+        if let Some(rx) = &self.pending {
+            if let Ok(result) = rx.try_recv() {
+                self.pending = None;
+                self.loading = false;
+                match result {
+                    Ok(text) => {
+                        self.images = parse_manifest(&text);
+                        self.error = None;
+                    }
+                    Err(e) => {
+                        self.error = Some(e);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Start loading manifest if not already loading or loaded.
+    pub fn ensure_loading(&mut self) {
+        if self.loading || !self.images.is_empty() || self.error.is_some() {
+            return;
+        }
+        self.loading = true;
+        self.pending = Some(self.actor.fetch_text(MANIFEST_URL.to_string()));
+    }
+
+    /// Show N more cards.
+    pub fn load_more(&mut self, n: usize) {
+        self.visible_count += n;
+    }
+
+    pub fn visible_images(&self) -> &[BingImage] {
+        let end = self.visible_count.min(self.images.len());
+        &self.images[..end]
+    }
+
+    pub fn has_more(&self) -> bool {
+        self.visible_count < self.images.len()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE: &str = r#"## Bing Wallpaper
+
+2026-12-06 | [Bowman's Beach Mangrove Canal, Sanibel Island, Florida (© Diana Robinson Photography/Getty Images)](https://cn.bing.com/th?id=OHR.SanibelMangroves_EN-US7417090778_UHD.jpg)
+
+2026-12-05 | [Cheetah female and cub, Samburu, Kenya (© Andy Rouse/Nature Picture Library)](https://cn.bing.com/th?id=OHR.CheetahLove_EN-US7276134357_UHD.jpg)
+"#;
+
+    #[test]
+    fn parses_two_entries() {
+        let images = parse_manifest(SAMPLE);
+        assert_eq!(images.len(), 2);
+        assert_eq!(images[0].date, "2026-12-06");
+        assert!(images[0].title.contains("Sanibel"));
+        assert!(images[0].thumbnail_url.contains("w=320&h=240"));
+        assert!(images[0].full_url.contains("w=1920&h=1080"));
+    }
+
+    #[test]
+    fn thumbnail_appends_with_ampersand_when_query_exists() {
+        let images = parse_manifest(SAMPLE);
+        // URL already has '?' so thumbnail should use '&'
+        assert!(images[0].thumbnail_url.contains("?id="), "original param preserved");
+        assert!(images[0].thumbnail_url.ends_with("&w=320&h=240"));
+    }
+
+    #[test]
+    fn skips_header_and_empty_lines() {
+        let images = parse_manifest(SAMPLE);
+        assert!(!images.iter().any(|i| i.date.starts_with('#')));
+    }
+
+    #[test]
+    fn grid_state_starts_empty() {
+        let state = BingGridState::new();
+        assert_eq!(state.visible_count, 8);
+        assert!(!state.loading);
+        assert!(state.images.is_empty());
+    }
+
+    #[test]
+    fn load_more_increments() {
+        let mut state = BingGridState::new();
+        state.load_more(4);
+        assert_eq!(state.visible_count, 12);
+    }
+}
