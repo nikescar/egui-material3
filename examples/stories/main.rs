@@ -1,6 +1,7 @@
 #![doc(hidden)]
 
 use eframe::egui::{self};
+use egui_file_dialog::FileDialog;
 use egui_material3::theme::{
     load_fonts, load_themes, setup_google_fonts, setup_local_fonts_from_bytes, setup_local_theme,
 };
@@ -120,10 +121,10 @@ fn main() -> Result<(), eframe::Error> {
     )
 }
 
-#[derive(Default)]
 struct MaterialApp {
     // Theme changer controls
     selected_file_path: Option<PathBuf>,
+    file_dialog: FileDialog,
     color_pickers_open: HashMap<String, bool>,
     // Demo windows
     actionsheet_window: ActionSheetWindow,
@@ -166,6 +167,54 @@ struct MaterialApp {
     svgemoji_window: SvgEmojiWindow,
 }
 
+impl Default for MaterialApp {
+    fn default() -> Self {
+        Self {
+            selected_file_path: None,
+            file_dialog: FileDialog::new(),
+            color_pickers_open: HashMap::new(),
+            actionsheet_window: ActionSheetWindow::default(),
+            badge_window: BadgeWindow::default(),
+            breadcrumbs_window: BreadcrumbsWindow::default(),
+            button_window: ButtonWindow::default(),
+            checkbox_window: CheckboxWindow::default(),
+            chips_window: ChipsWindow::default(),
+            dashcounter_window: DashCounterWindow::default(),
+            dialog_window: DialogWindow::default(),
+            egui_window: EguiWindow::default(),
+            fab_window: FabWindow::default(),
+            iconbutton_window: IconButtonWindow::default(),
+            input_window: InputWindow::default(),
+            list_window: ListWindow::default(),
+            menu_window: MenuWindow::default(),
+            pickers_window: PickersWindow::default(),
+            notification_window: NotificationWindow::default(),
+            progress_window: ProgressWindow::default(),
+            radio_window: RadioWindow::default(),
+            select_window: SelectWindow::default(),
+            slider_window: SliderWindow::default(),
+            switch_window: SwitchWindow::default(),
+            tabs_window: TabsWindow::default(),
+            datatable_window: DataTableWindow::default(),
+            drawer_window: DrawerWindow::default(),
+            imagelist_window: ImageListWindow::default(),
+            layoutgrid_window: LayoutGridWindow::default(),
+            snackbar_window: SnackbarWindow::default(),
+            spreadsheet_window: SpreadsheetWindow::default(),
+            topappbar_window: TopAppBarWindow::default(),
+            card2_window: Card2Window::default(),
+            carousel_window: CarouselWindow::default(),
+            symbol_window: SymbolWindow::default(),
+            timeline_window: TimelineWindow::default(),
+            toolbar_window: ToolbarWindow::default(),
+            search_window: SearchWindow::default(),
+            tooltip_window: TooltipWindow::default(),
+            treeview_window: TreeViewWindow::default(),
+            svgemoji_window: SvgEmojiWindow::default(),
+        }
+    }
+}
+
 impl MaterialApp {
     fn get_theme(&self) -> MaterialThemeContext {
         if let Ok(theme) = get_global_theme().lock() {
@@ -185,7 +234,16 @@ impl MaterialApp {
     }
 
     fn load_theme_file(&mut self) {
-        // egui-file-dialog removed pending egui 0.38 support
+        self.file_dialog.pick_file();
+    }
+
+    fn load_theme_from_file(
+        &self,
+        file_path: &std::path::PathBuf,
+    ) -> Result<egui_material3::theme::MaterialThemeFile, Box<dyn std::error::Error>> {
+        let content = std::fs::read_to_string(file_path)?;
+        let theme: egui_material3::theme::MaterialThemeFile = serde_json::from_str(&content)?;
+        Ok(theme)
     }
 
     /// Apply Material Design 3 theme colors to egui context
@@ -366,6 +424,23 @@ impl eframe::App for MaterialApp {
         // Global ESC key handler to close all sub windows
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.close_all_windows();
+        }
+
+        // Update file dialog
+        self.file_dialog.update(ctx);
+        if let Some(path) = self.file_dialog.take_picked() {
+            match self.load_theme_from_file(&path) {
+                Ok(theme) => {
+                    self.selected_file_path = Some(path);
+                    self.update_theme(|global_theme| {
+                        global_theme.material_theme = Some(theme);
+                        global_theme.selected_colors.clear();
+                    });
+                }
+                Err(e) => {
+                    eprintln!("Failed to load theme file: {}", e);
+                }
+            }
         }
 
         // Update the file dialog

@@ -98,6 +98,7 @@ egui_extras = { git = "https://github.com/emilk/egui", default-features = false,
 # egui_extras = { git = "https://github.com/emilk/egui", default-features = false, features = ["image", "svg", "svg_text"] }
 
 ureq = { version = "2.12", features = ["json"] }
+egui-file-dialog = { git = "https://github.com/nikescar/egui-file-dialog", branch = "bump/egui-0.38" }
 webbrowser = { version = "1.2.0", default-features = false }
 glob = "0.3"
 smol = { version = "2.0" }
