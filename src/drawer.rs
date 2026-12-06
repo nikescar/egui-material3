@@ -847,7 +847,7 @@ impl<'a> MaterialDrawer<'a> {
         if let Some(icon) = &item.icon {
             paint_icon(
                 painter,
-                pos2(at(16.0 + ICON_SIZE / 2.0), center_y),
+                pos2(at(16.0 + ICON_SIZE / 2.0), center_y + ITEM_HEIGHT * 0.08),
                 icon,
                 ICON_SIZE,
                 content_color,
@@ -879,14 +879,15 @@ impl<'a> MaterialDrawer<'a> {
             let badge_w = (galley.size().x + 8.0).max(16.0);
             let badge_h = 16.0_f32;
             // LTR: badge right edge is item_rect.max.x - 24; RTL: left edge is item_rect.min.x + 24
+            let badge_y = center_y - ITEM_HEIGHT * 0.02 - badge_h / 2.0;
             let badge_rect = if rtl {
                 Rect::from_min_size(
-                    pos2(item_rect.min.x + 24.0, center_y - badge_h / 2.0),
+                    pos2(item_rect.min.x + 24.0, badge_y),
                     Vec2::new(badge_w, badge_h),
                 )
             } else {
                 Rect::from_min_size(
-                    pos2(item_rect.max.x - 24.0 - badge_w, center_y - badge_h / 2.0),
+                    pos2(item_rect.max.x - 24.0 - badge_w, badge_y),
                     Vec2::new(badge_w, badge_h),
                 )
             };
