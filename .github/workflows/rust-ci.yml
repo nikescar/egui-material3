@@ -45,8 +45,9 @@ jobs:
           path: ~/.cargo/registry
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
       - name: Install Lavapipe (Mesa Vulkan software renderer for wgpu pixel tests)
-        run: sudo apt-get install -y mesa-vulkan-drivers libvulkan1
+        run: sudo apt-get install -y mesa-vulkan-drivers libvulkan1 xvfb
       - name: Test
         env:
           VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
-        run: cargo test
+          WGPU_BACKEND: vulkan
+        run: xvfb-run -a cargo test
