@@ -39,24 +39,23 @@ fn elevation_levels_snapshot() -> TestResult {
         let background = theme.color(ColorRole::Surface);
         // wgpu panics at adapter creation on headless CI; catch that too.
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let mut harness =
-                support::harness_for(theme, egui::vec2(560.0, 120.0), move |ui| {
-                    let painter = ui.painter();
-                    painter.rect_filled(ui.max_rect(), 0.0, background);
-                    for (i, level) in Elevation::ALL.into_iter().enumerate() {
-                        let rect = egui::Rect::from_min_size(
-                            Pos2::new(20.0 + 90.0 * i as f32, 30.0),
-                            egui::vec2(64.0, 56.0),
-                        );
-                        paint_elevation(painter, rect, 12, level, shadow);
-                        painter.rect_filled(rect, 12, surface);
-                        let hovered = InteractionState {
-                            hovered: i % 2 == 1,
-                            ..Default::default()
-                        };
-                        paint_state_layer(painter, rect, 12, Color32::BLACK, hovered);
-                    }
-                });
+            let mut harness = support::harness_for(theme, egui::vec2(560.0, 120.0), move |ui| {
+                let painter = ui.painter();
+                painter.rect_filled(ui.max_rect(), 0.0, background);
+                for (i, level) in Elevation::ALL.into_iter().enumerate() {
+                    let rect = egui::Rect::from_min_size(
+                        Pos2::new(20.0 + 90.0 * i as f32, 30.0),
+                        egui::vec2(64.0, 56.0),
+                    );
+                    paint_elevation(painter, rect, 12, level, shadow);
+                    painter.rect_filled(rect, 12, surface);
+                    let hovered = InteractionState {
+                        hovered: i % 2 == 1,
+                        ..Default::default()
+                    };
+                    paint_state_layer(painter, rect, 12, Color32::BLACK, hovered);
+                }
+            });
             // Software and hardware rasterisers differ in anti-aliasing at the
             // shadow edges; allow that, not a missing or moved shadow.
             let options = egui_kittest::SnapshotOptions::new()
