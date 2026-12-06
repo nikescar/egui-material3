@@ -47,7 +47,7 @@ pub fn parse_manifest(text: &str) -> Vec<BingImage> {
             let md = rest.trim();
             let title_start = md.find('[')? + 1;
             let title_end = md.find(']')?;
-            let url_start = md.find("](")?  + 2;
+            let url_start = md.find("](")? + 2;
             let url_end = md.rfind(')')?;
             if url_start >= url_end {
                 return None;
@@ -57,7 +57,12 @@ pub fn parse_manifest(text: &str) -> Vec<BingImage> {
             let sep = if base_url.contains('?') { "&" } else { "?" };
             let thumbnail_url = format!("{}{}w=320&h=240", base_url, sep);
             let full_url = format!("{}{}w=1920&h=1080", base_url, sep);
-            Some(BingImage { date, title, thumbnail_url, full_url })
+            Some(BingImage {
+                date,
+                title,
+                thumbnail_url,
+                full_url,
+            })
         })
         .collect()
 }
@@ -133,7 +138,12 @@ impl HttpActor {
         let (reply_tx, reply_rx) = bounded(1);
         let sender = self.sender.clone();
         smol::spawn(async move {
-            let _ = sender.send(HttpMsg::GetText { url, reply_to: reply_tx }).await;
+            let _ = sender
+                .send(HttpMsg::GetText {
+                    url,
+                    reply_to: reply_tx,
+                })
+                .await;
         })
         .detach();
         reply_rx
@@ -143,7 +153,12 @@ impl HttpActor {
         let (reply_tx, reply_rx) = bounded(1);
         let sender = self.sender.clone();
         smol::spawn(async move {
-            let _ = sender.send(HttpMsg::GetBytes { url, reply_to: reply_tx }).await;
+            let _ = sender
+                .send(HttpMsg::GetBytes {
+                    url,
+                    reply_to: reply_tx,
+                })
+                .await;
         })
         .detach();
         reply_rx
@@ -202,7 +217,8 @@ impl BingGridState {
             return;
         }
         let rx = self.actor.fetch_bytes(url.to_string());
-        self.image_states.insert(url.to_string(), ImageState::Loading(rx));
+        self.image_states
+            .insert(url.to_string(), ImageState::Loading(rx));
     }
 
     /// Call once per frame: drains manifest + image receivers, registers bytes.
@@ -249,7 +265,11 @@ impl BingGridState {
         }
 
         // repaint while any images are still loading
-        if self.image_states.values().any(|s| matches!(s, ImageState::Loading(_))) {
+        if self
+            .image_states
+            .values()
+            .any(|s| matches!(s, ImageState::Loading(_)))
+        {
             ctx.request_repaint();
         }
     }
@@ -304,7 +324,10 @@ mod tests {
     #[test]
     fn thumbnail_appends_with_ampersand_when_query_exists() {
         let images = parse_manifest(SAMPLE);
-        assert!(images[0].thumbnail_url.contains("?id="), "original param preserved");
+        assert!(
+            images[0].thumbnail_url.contains("?id="),
+            "original param preserved"
+        );
         assert!(images[0].thumbnail_url.ends_with("&w=320&h=240"));
     }
 
