@@ -324,9 +324,7 @@ impl ImageListWindow {
             ui.horizontal(|ui| {
                 ui.heading("Image List");
                 if ui.add(MaterialButton::filled("Target").small()).clicked() {
-                    let _ = webbrowser::open(
-                        "https://www.bing.com/images",
-                    );
+                    let _ = webbrowser::open("https://www.bing.com/images");
                 }
             });
         });

@@ -546,7 +546,10 @@ impl ChatWindow {
                 ui.horizontal(|ui| {
                     ui.heading("Chat Stories");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.add(MaterialButton::filled("Reference").small()).clicked() {
+                        if ui
+                            .add(MaterialButton::filled("Reference").small())
+                            .clicked()
+                        {
                             let _ = webbrowser::open(
                                 "https://studio-admin.arhamkhnz.com/dashboard/chat",
                             );

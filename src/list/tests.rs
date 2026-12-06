@@ -143,7 +143,10 @@ fn test_leading_icon_y_offset_config() {
 
     // Both items must carry a leading_icon so rendering.rs reaches the offset branch.
     assert!(item_no_label.leading_icon.is_some());
-    assert_eq!(item_no_label.leading_icon_label, None, "no label → +2 dp down");
+    assert_eq!(
+        item_no_label.leading_icon_label, None,
+        "no label → +2 dp down"
+    );
 
     assert!(item_with_label.leading_icon.is_some());
     assert!(
