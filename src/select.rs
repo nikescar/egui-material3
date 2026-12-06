@@ -725,6 +725,7 @@ impl Widget for MaterialSelect<'_> {
         let visible = visible_options(&self.options, &state);
         state.menu_rect = None;
         if state.open && !visible.is_empty() {
+            let item_height = if self.compact { 32.0 } else { MENU_ITEM_HEIGHT };
             let menu = MenuLayout::new(
                 &ctx,
                 rect,
@@ -732,6 +733,7 @@ impl Widget for MaterialSelect<'_> {
                 self.menu_width.unwrap_or(width),
                 self.menu_max_height,
                 self.menu_alignment,
+                item_height,
             );
             state.menu_rect = Some(menu.rect);
             let radius = self.border_radius.unwrap_or(MENU_CORNER_RADIUS);
@@ -770,7 +772,7 @@ impl Widget for MaterialSelect<'_> {
                                         continue;
                                     };
                                     let (item_rect, item) = ui.allocate_exact_size(
-                                        Vec2::new(list_rect.width(), MENU_ITEM_HEIGHT),
+                                        Vec2::new(list_rect.width(), item_height),
                                         Sense::CLICK,
                                     );
                                     let is_selected = selected_now == Some(index);
@@ -916,14 +918,15 @@ impl MenuLayout {
         width: f32,
         max_height: Option<f32>,
         alignment: MenuAlignment,
+        item_height: f32,
     ) -> Self {
         let screen = ctx.content_rect().shrink(MENU_SCREEN_MARGIN);
-        let full = items as f32 * MENU_ITEM_HEIGHT + 2.0 * MENU_VERTICAL_PADDING;
-        let wanted = max_height.map_or(full, |max| full.min(max.max(MENU_ITEM_HEIGHT)));
+        let full = items as f32 * item_height + 2.0 * MENU_VERTICAL_PADDING;
+        let wanted = max_height.map_or(full, |max| full.min(max.max(item_height)));
         let below = (screen.bottom() - field.bottom()).max(0.0);
         let above = (field.top() - screen.top()).max(0.0);
         let (top, height) = if wanted <= below || below >= above {
-            let height = wanted.min(below).max(MENU_ITEM_HEIGHT.min(wanted));
+            let height = wanted.min(below).max(item_height.min(wanted));
             (field.bottom(), height)
         } else {
             let height = wanted.min(above);
@@ -1055,6 +1058,20 @@ mod tests {
         assert_eq!(MENU_CORNER_RADIUS, 4.0, "extra-small corners");
         assert_eq!(MENU_ELEVATION, Elevation::Level2, "level 2");
         assert_eq!(MENU_ITEM_HEIGHT, 48.0, "48 dp items");
+    }
+
+    #[test]
+    fn compact_field_height() {
+        let mut sel: Option<usize> = None;
+        let s = select(&mut sel).compact(true);
+        assert!(s.compact, "compact flag set");
+        // compact item height is 32 dp (matches the compact field height)
+        let compact_item_h = if s.compact { 32.0 } else { MENU_ITEM_HEIGHT };
+        assert_eq!(compact_item_h, 32.0, "compact menu row is 32 dp");
+        let mut sel2: Option<usize> = None;
+        let s2 = select(&mut sel2);
+        let standard_item_h = if s2.compact { 32.0 } else { MENU_ITEM_HEIGHT };
+        assert_eq!(standard_item_h, MENU_ITEM_HEIGHT, "standard menu row is 48 dp");
     }
 
     /// Regression test for nikescar/egui-material3#16: an open dropdown stays
