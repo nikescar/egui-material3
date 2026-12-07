@@ -670,11 +670,13 @@ impl<'a> Widget for MaterialList<'a> {
                     }
                     None => {
                         if let Some(icon_name) = &item.leading_icon {
+                            // Material Symbols glyphs render ~2 dp above their
+                            // mathematical centre; shift down to compensate.
                             let (icon_center, label) = match &item.leading_icon_label {
                                 Some(label) => {
-                                    (lead_rect.center() - Vec2::new(0.0, 12.0), Some(label))
+                                    (lead_rect.center() - Vec2::new(0.0, 10.0), Some(label))
                                 }
-                                None => (lead_rect.center(), None),
+                                None => (lead_rect.center() + Vec2::new(0.0, 2.0), None),
                             };
                             painter.text(
                                 icon_center,

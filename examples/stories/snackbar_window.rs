@@ -335,21 +335,25 @@ impl SnackbarWindow {
 
         // The snackbar draws in its own foreground layer and writes `false`
         // back to the flag when it times out or is dismissed.
+        // id_salt prevents clashes when multiple snackbars are shown at once.
         egui::Area::new(egui::Id::unique("snackbar_story_overlay"))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
-                let basic = configure(snackbar(self.message_text.clone()));
+                let basic =
+                    configure(snackbar(self.message_text.clone())).id_salt("snack_story_basic");
                 ui.add(basic.show_with_offset(&mut self.show_basic_snackbar, 0.0));
 
                 let action = configure(snackbar_with_action(
                     self.message_text.clone(),
                     self.action_text.clone(),
                     || println!("Snackbar action clicked!"),
-                ));
+                ))
+                .id_salt("snack_story_action");
                 ui.add(action.show_with_offset(&mut self.show_action_snackbar, 0.0));
 
-                let top =
-                    configure(snackbar(self.message_text.clone())).position(SnackbarPosition::Top);
+                let top = configure(snackbar(self.message_text.clone()))
+                    .id_salt("snack_story_top")
+                    .position(SnackbarPosition::Top);
                 ui.add(top.show_with_offset(&mut self.show_top_snackbar, 0.0));
             });
     }

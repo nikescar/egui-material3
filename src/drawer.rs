@@ -35,7 +35,7 @@ use crate::MaterialTheme;
 use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Stroke},
-    pos2, Area, Id, Order, Rect, Response, Sense, Ui, Vec2, Widget,
+    pos2, Align2, Area, Id, Order, Rect, Response, Sense, Ui, Vec2, Widget,
 };
 
 /// `NavigationDrawerTokens.ContainerWidth`.
@@ -847,7 +847,7 @@ impl<'a> MaterialDrawer<'a> {
         if let Some(icon) = &item.icon {
             paint_icon(
                 painter,
-                pos2(at(16.0 + ICON_SIZE / 2.0), center_y),
+                pos2(at(16.0 + ICON_SIZE / 2.0), center_y + ITEM_HEIGHT * 0.08),
                 icon,
                 ICON_SIZE,
                 content_color,
@@ -855,29 +855,53 @@ impl<'a> MaterialDrawer<'a> {
             );
             label_start += ICON_SIZE + 12.0;
         }
-        let label = text_galley(painter, TypeRole::LabelLarge, &item.text, content_color);
-        let label_x = if rtl {
-            at(label_start) - label.size().x
+        // `painter.text` with LEFT/RIGHT_CENTER uses baseline for proper visual centering.
+        let (label_x, label_align) = if rtl {
+            (at(label_start), Align2::RIGHT_CENTER)
         } else {
-            at(label_start)
+            (at(label_start), Align2::LEFT_CENTER)
         };
-        painter.galley(
-            pos2(label_x, center_y - label.size().y / 2.0),
-            label,
+        painter.text(
+            pos2(label_x, center_y),
+            label_align,
+            &item.text,
+            TypeRole::LabelLarge.style().font_id(ui.ctx()),
             content_color,
         );
         if let Some(badge) = &item.badge {
-            // `LargeBadgeLabelFont`: the badge is a trailing label.
-            let galley = text_galley(painter, TypeRole::LabelLarge, badge, content_color);
-            let x = if rtl {
-                at(24.0)
+            // Red pill badge, trailing: 24 dp from end edge of indicator rect.
+            let galley = text_galley(
+                painter,
+                TypeRole::LabelSmall,
+                badge,
+                theme.color(ColorRole::OnError),
+            );
+            let badge_w = (galley.size().x + 8.0).max(16.0);
+            let badge_h = 16.0_f32;
+            // LTR: badge right edge is item_rect.max.x - 24; RTL: left edge is item_rect.min.x + 24
+            let badge_y = center_y - ITEM_HEIGHT * 0.02 - badge_h / 2.0;
+            let badge_rect = if rtl {
+                Rect::from_min_size(
+                    pos2(item_rect.min.x + 24.0, badge_y),
+                    Vec2::new(badge_w, badge_h),
+                )
             } else {
-                at(24.0) - galley.size().x
+                Rect::from_min_size(
+                    pos2(item_rect.max.x - 24.0 - badge_w, badge_y),
+                    Vec2::new(badge_w, badge_h),
+                )
             };
+            painter.rect_filled(
+                badge_rect,
+                CornerRadius::same(8),
+                theme.color(ColorRole::Error),
+            );
             painter.galley(
-                pos2(x, center_y - galley.size().y / 2.0),
+                Align2::CENTER_CENTER
+                    .anchor_size(badge_rect.center(), galley.size())
+                    .min,
                 galley,
-                content_color,
+                theme.color(ColorRole::OnError),
             );
         }
         if item_response.has_focus() {
