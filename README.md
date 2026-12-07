@@ -104,28 +104,28 @@ Platform-specific dependency blocks for projects targeting multiple OSes:
 ```toml
 # Windows
 [target.'cfg(target_os = "windows")'.dependencies]
-eframe         = { version = "0.37", default-features = false, features = ["default_fonts", "wgpu"] }
-egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "0.37", default-features = false, features = ["wgpu"], optional = true }
+eframe         = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu"] }
+egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "main", default-features = false, features = ["wgpu"], optional = true }
 
 # macOS
 [target.'cfg(target_os = "macos")'.dependencies]
-eframe         = { version = "0.37", default-features = false, features = ["default_fonts", "wgpu"] }
-egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "0.37", default-features = false, features = ["wgpu"], optional = true }
+eframe         = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu"] }
+egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "main", default-features = false, features = ["wgpu"], optional = true }
 
 # Linux
 [target.'cfg(target_os = "linux")'.dependencies]
-eframe         = { version = "0.37", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"], optional = true }
-egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "0.37", default-features = false, features = ["wgpu", "x11", "wayland"], optional = true }
+eframe         = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"], optional = true }
+egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "main", default-features = false, features = ["wgpu", "x11", "wayland"], optional = true }
 
 # BSD
 [target.'cfg(any(target_os = "openbsd", target_os = "freebsd", target_os = "netbsd"))'.dependencies]
-eframe         = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "x11"], optional = true }
-egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "0.37", default-features = false, features = ["glow", "x11"], optional = true }
+eframe         = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11"], optional = true }
+egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "main", default-features = false, features = ["glow", "x11"], optional = true }
 
 # Android
 [target.'cfg(target_os = "android")'.dependencies]
-eframe         = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "android-native-activity"] }
-egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "0.37", default-features = false, features = ["glow"], optional = true }
+eframe         = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "android-native-activity"] }
+egui-material3 = { git = "https://github.com/nikescar/egui-material3", branch = "main", default-features = false, features = ["glow"], optional = true }
 ```
 
 ---
