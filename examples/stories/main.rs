@@ -12,10 +12,12 @@ use std::path::PathBuf;
 // Import window modules - reorganized from src/ to examples/stories/ directory structure
 mod actionsheet_window;
 mod badge_window;
+mod bing_wallpaper;
 mod breadcrumbs_window;
 mod button_window;
 mod card2_window;
 mod carousel_window;
+mod chat_window;
 mod checkbox_window;
 mod chips_window;
 mod dashcounter_window;
@@ -55,6 +57,7 @@ use breadcrumbs_window::BreadcrumbsWindow;
 use button_window::ButtonWindow;
 use card2_window::Card2Window;
 use carousel_window::CarouselWindow;
+use chat_window::ChatWindow;
 use checkbox_window::CheckboxWindow;
 use chips_window::ChipsWindow;
 use dashcounter_window::DashCounterWindow;
@@ -158,6 +161,7 @@ struct MaterialApp {
     topappbar_window: TopAppBarWindow,
     card2_window: Card2Window,
     carousel_window: CarouselWindow,
+    chat_window: ChatWindow,
     symbol_window: SymbolWindow,
     timeline_window: TimelineWindow,
     toolbar_window: ToolbarWindow,
@@ -204,6 +208,7 @@ impl Default for MaterialApp {
             topappbar_window: TopAppBarWindow::default(),
             card2_window: Card2Window::default(),
             carousel_window: CarouselWindow::default(),
+            chat_window: ChatWindow::default(),
             symbol_window: SymbolWindow::default(),
             timeline_window: TimelineWindow::default(),
             toolbar_window: ToolbarWindow::default(),
@@ -406,6 +411,7 @@ impl MaterialApp {
         self.topappbar_window.open = false;
         self.card2_window.open = false;
         self.carousel_window.open = false;
+        self.chat_window.open = false;
         self.timeline_window.open = false;
         self.toolbar_window.open = false;
         self.search_window.open = false;
@@ -685,6 +691,10 @@ impl eframe::App for MaterialApp {
                         self.checkbox_window.open = true;
                     }
 
+                    if ui.add(MaterialButton::filled("Chat Stories")).clicked() {
+                        self.chat_window.open = true;
+                    }
+
                     if ui.add(MaterialButton::filled("Chips Stories")).clicked() {
                         self.chips_window.open = true;
                     }
@@ -700,7 +710,10 @@ impl eframe::App for MaterialApp {
                         self.dialog_window.open = true;
                     }
 
-                    if ui.add(MaterialButton::filled("Drawer Stories")).clicked() {
+                    if ui
+                        .add(MaterialButton::filled("Navigation Drawer Stories"))
+                        .clicked()
+                    {
                         self.drawer_window.open = true;
                     }
 
@@ -896,6 +909,7 @@ impl eframe::App for MaterialApp {
         self.treeview_window.show(ctx);
         self.svgemoji_window.show(ctx);
         self.symbol_window.show(ctx);
+        self.chat_window.show(ctx);
 
         // let image_bytes = include_bytes!("../../resources/imgur_image.png");
         // egui::Window::new("Test egui::Image")

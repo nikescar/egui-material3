@@ -1028,6 +1028,11 @@ impl<'a> MaterialDataTable<'a> {
                                     |ui| {
                                         ui.add(
                                             egui::TextEdit::singleline(edit_text)
+                                                .id_salt(table_id.with((
+                                                    "cell_edit",
+                                                    row_idx,
+                                                    cell_idx,
+                                                )))
                                                 .desired_width(column.width - 16.0),
                                         );
                                     },
