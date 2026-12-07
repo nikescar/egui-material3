@@ -516,7 +516,7 @@ impl ChatWindow {
 
         // Hamburger M3 menu
         let mut hamburger_open = self.hamburger_open;
-        menu(egui::Id::unique("chat_hamburger_menu"), &mut hamburger_open)
+        menu(egui::Id::new("chat_hamburger_menu"), &mut hamburger_open)
             .item(menu_item("Assign").leading_icon("person_add"))
             .item(menu_item("Snooze").leading_icon("snooze"))
             .item(menu_item("Mark as read").leading_icon("mark_chat_read"))
@@ -540,9 +540,9 @@ impl ChatWindow {
 
     fn render_inner(&mut self, ui: &mut egui::Ui) {
         // ── Subject line ──────────────────────────────────────────────────
-        egui::Panel::top("chat_subject_bar")
+        egui::TopBottomPanel::top("chat_subject_bar")
             .show_separator_line(true)
-            .show(ui, |ui| {
+            .show_inside(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.heading("Chat Stories");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -559,7 +559,7 @@ impl ChatWindow {
             });
 
         // ── Two-panel body ────────────────────────────────────────────────
-        egui::CentralPanel::default().show(ui, |ui| {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
             let available = ui.available_size();
             let left_width = 300.0_f32.min(available.x * 0.3);
             let panel_height = available.y - 8.0;
@@ -688,7 +688,11 @@ impl ChatWindow {
                     avatar_center.y + avatar_r * 0.7,
                 );
                 painter.circle_filled(dot_center, 5.0, Color32::from_rgb(34, 197, 94));
-                painter.circle_stroke(dot_center, 5.0, Stroke::new(1.5, ui.visuals().panel_fill));
+                painter.circle_stroke(
+                    dot_center,
+                    5.0,
+                    Stroke::new(1.5_f32, ui.visuals().panel_fill),
+                );
             }
 
             // Initials
@@ -751,7 +755,7 @@ impl ChatWindow {
                     egui::pos2(rect.min.x + preview_max_width * 0.0 + margin, rect.max.y),
                     egui::pos2(rect.max.x, rect.max.y),
                 ],
-                Stroke::new(0.5, ui.visuals().widgets.noninteractive.bg_stroke.color),
+                Stroke::new(0.5_f32, ui.visuals().widgets.noninteractive.bg_stroke.color),
             );
         }
 
@@ -786,21 +790,21 @@ impl ChatWindow {
         };
 
         // Thread header fixed at top
-        egui::Panel::top("chat_thread_header_panel")
+        egui::TopBottomPanel::top("chat_thread_header_panel")
             .show_separator_line(true)
-            .show(ui, |ui| {
+            .show_inside(ui, |ui| {
                 self.render_thread_header(ui, conv_idx);
             });
 
         // Compose bar fixed at bottom
-        egui::Panel::bottom("chat_compose_panel")
+        egui::TopBottomPanel::bottom("chat_compose_panel")
             .show_separator_line(true)
-            .show(ui, |ui| {
+            .show_inside(ui, |ui| {
                 self.render_compose_bar(ui, conv_idx);
             });
 
         // Messages fill remaining space
-        egui::CentralPanel::default().show(ui, |ui| {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
             ScrollArea::vertical()
                 .id_salt("chat_message_scroll")
                 .stick_to_bottom(true)
@@ -833,7 +837,7 @@ impl ChatWindow {
                 ui.painter()
                     .circle_filled(dot, 4.0, Color32::from_rgb(34, 197, 94));
                 ui.painter()
-                    .circle_stroke(dot, 4.0, Stroke::new(1.5, ui.visuals().panel_fill));
+                    .circle_stroke(dot, 4.0, Stroke::new(1.5_f32, ui.visuals().panel_fill));
             }
             ui.painter().text(
                 avatar_center,

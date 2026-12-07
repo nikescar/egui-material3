@@ -1264,11 +1264,13 @@ mod tests {
         let ctx = egui::Context::default();
         let mut id_a = egui::Id::NULL;
         let mut id_b = egui::Id::NULL;
-        ctx.run_ui(egui::RawInput::default(), |ui| {
-            let a = MaterialSnackbar::new("same message").id_salt("salt_a");
-            let b = MaterialSnackbar::new("same message").id_salt("salt_b");
-            id_a = a.state_id(ui);
-            id_b = b.state_id(ui);
+        ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let a = MaterialSnackbar::new("same message").id_salt("salt_a");
+                let b = MaterialSnackbar::new("same message").id_salt("salt_b");
+                id_a = a.state_id(ui);
+                id_b = b.state_id(ui);
+            });
         })
         .textures_delta
         .clear();

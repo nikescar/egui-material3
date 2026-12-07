@@ -398,7 +398,7 @@ impl DrawerWindow {
                 egui::pos2(sep_x, content_rect.min.y),
                 egui::pos2(sep_x, content_rect.max.y),
             ],
-            Stroke::new(1.0, ui.visuals().window_stroke().color),
+            Stroke::new(1.0_f32, ui.visuals().window_stroke().color),
         );
 
         let list_rect =
@@ -431,7 +431,7 @@ impl DrawerWindow {
             );
             let ctx2 = ui.ctx().clone();
 
-            egui::Area::new(egui::Id::unique("nav_drawer_overlay"))
+            egui::Area::new(egui::Id::new("nav_drawer_overlay"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(content_rect.min)
                 .show(&ctx2, |ui| {
@@ -671,14 +671,14 @@ impl DrawerWindow {
                 egui::pos2(rect.min.x, rect.min.y + header_h),
                 egui::pos2(rect.max.x, rect.min.y + header_h),
             ],
-            Stroke::new(1.0, sep_color),
+            Stroke::new(1.0_f32, sep_color),
         );
         ui.painter().line_segment(
             [
                 egui::pos2(rect.min.x, rect.max.y - reply_h),
                 egui::pos2(rect.max.x, rect.max.y - reply_h),
             ],
-            Stroke::new(1.0, sep_color),
+            Stroke::new(1.0_f32, sep_color),
         );
 
         // Header zone
@@ -801,7 +801,7 @@ fn render_mail_row(ui: &mut Ui, mail: &Mail, selected: bool) -> bool {
                 egui::pos2(rect.min.x + m, rect.max.y),
                 egui::pos2(rect.max.x, rect.max.y),
             ],
-            Stroke::new(0.5, ui.visuals().widgets.noninteractive.bg_stroke.color),
+            Stroke::new(0.5_f32, ui.visuals().widgets.noninteractive.bg_stroke.color),
         );
     }
 
