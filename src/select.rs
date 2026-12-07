@@ -913,11 +913,7 @@ impl Widget for MaterialSelect<'_> {
         let visible = visible_options(&self.options, &state);
         state.menu_rect = None;
         if state.open && !visible.is_empty() {
-            let row_height = if self.compact == Some(true) {
-                32.0
-            } else {
-                MENU_ITEM_HEIGHT
-            };
+            let item_height = if self.compact { 32.0 } else { MENU_ITEM_HEIGHT };
             let menu = MenuLayout::new(
                 &ctx,
                 rect,
@@ -929,7 +925,7 @@ impl Widget for MaterialSelect<'_> {
                 self.menu_width.unwrap_or(width),
                 self.menu_max_height,
                 self.menu_alignment,
-                row_height,
+                item_height,
             );
             state.menu_rect = Some(menu.rect);
             let radius = self.border_radius.unwrap_or(MENU_CORNER_RADIUS);
@@ -970,15 +966,7 @@ impl Widget for MaterialSelect<'_> {
                                         continue;
                                     };
                                     let (item_rect, item) = ui.allocate_exact_size(
-                                        Vec2::new(
-                                            list_rect.width(),
-                                            option_height(
-                                                &ctx,
-                                                option,
-                                                self.inline_descriptions,
-                                                row_height,
-                                            ),
-                                        ),
+                                        Vec2::new(list_rect.width(), item_height),
                                         Sense::CLICK,
                                     );
                                     let item = match &option.description {
@@ -1188,7 +1176,7 @@ impl MenuLayout {
         item_height: f32,
     ) -> Self {
         let screen = ctx.content_rect().shrink(MENU_SCREEN_MARGIN);
-        let full = content_height + 2.0 * MENU_VERTICAL_PADDING;
+        let full = items as f32 * item_height + 2.0 * MENU_VERTICAL_PADDING;
         let wanted = max_height.map_or(full, |max| full.min(max.max(item_height)));
         let below = (screen.bottom() - field.bottom()).max(0.0);
         let above = (field.top() - screen.top()).max(0.0);
@@ -1469,21 +1457,13 @@ mod tests {
     fn compact_field_height() {
         let mut sel: Option<usize> = None;
         let s = select(&mut sel).compact(true);
-        assert_eq!(s.compact, Some(true), "compact flag set");
+        assert!(s.compact, "compact flag set");
         // compact item height is 32 dp (matches the compact field height)
-        let compact_item_h = if s.compact == Some(true) {
-            32.0
-        } else {
-            MENU_ITEM_HEIGHT
-        };
+        let compact_item_h = if s.compact { 32.0 } else { MENU_ITEM_HEIGHT };
         assert_eq!(compact_item_h, 32.0, "compact menu row is 32 dp");
         let mut sel2: Option<usize> = None;
         let s2 = select(&mut sel2);
-        let standard_item_h = if s2.compact == Some(true) {
-            32.0
-        } else {
-            MENU_ITEM_HEIGHT
-        };
+        let standard_item_h = if s2.compact { 32.0 } else { MENU_ITEM_HEIGHT };
         assert_eq!(
             standard_item_h, MENU_ITEM_HEIGHT,
             "standard menu row is 48 dp"
