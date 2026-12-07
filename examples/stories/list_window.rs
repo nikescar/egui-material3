@@ -2,7 +2,7 @@
 
 use crate::{dialog, MaterialButton};
 use eframe::egui::{self, Window};
-use egui_material3::{ListItem, MaterialList, VisualDensity};
+use egui_material3::{ListItem, ListTileTitleAlignment, MaterialList, VisualDensity};
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone)]
@@ -1113,6 +1113,7 @@ impl ListWindow {
             let list_item = ListItem::new(&item.title)
                 .secondary_text(&item.description)
                 .leading_icon("article".to_string())
+                .title_alignment(ListTileTitleAlignment::Center)
                 .trailing_widget(move |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
@@ -1274,12 +1275,6 @@ impl ListWindow {
         ui.label("Combines Edit/Delete buttons, expandable drawers, and 5-line layout (overline + primary + 2-line secondary + text indicator)");
 
         let list_id = "editable_drawer_list";
-        let state = ui
-            .data_mut(|d| {
-                d.get_persisted::<egui_material3::MaterialListState>(egui::Id::new(list_id))
-            })
-            .unwrap_or_default();
-
         let action_signal: Arc<Mutex<Option<ListAction>>> = Arc::new(Mutex::new(None));
 
         let mut list = MaterialList::new()
@@ -1289,12 +1284,6 @@ impl ListWindow {
         for (index, item) in self.editable_drawer_items.iter().enumerate() {
             let action_clone = Arc::clone(&action_signal);
             let idx = index;
-            let is_open = state.drawer_open_items.contains(&index);
-            let indicator = if is_open {
-                "Collapse ▼"
-            } else {
-                "Expand ▶"
-            };
 
             let team_size = item.team_size;
             let projects = item.projects;
@@ -1306,6 +1295,7 @@ impl ListWindow {
                 .secondary_text(&item.description)
                 .leading_icon("folder".to_string())
                 .leading_icon_label(&item.department)
+                .title_alignment(ListTileTitleAlignment::Center)
                 .drawer(move |ui| {
                     ui.label("Department Details:");
                     ui.label(format!("• Team Size: {} members", team_size));
@@ -1314,33 +1304,18 @@ impl ListWindow {
                     ui.label(format!("• Location: {}", location));
                 })
                 .trailing_widget(move |ui| {
-                    // Vertical layout: indicator at top, buttons at center
-                    ui.vertical(|ui| {
-                        // Indicator at top
-                        ui.add_space(2.0);
-                        ui.label(indicator);
-
-                        // Spacer to push buttons to center
-                        ui.add_space(8.0);
-
-                        // Buttons horizontally aligned
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 8.0;
-
-                            if ui.add(MaterialButton::filled("Edit").small()).clicked() {
-                                if let Ok(mut signal) = action_clone.lock() {
-                                    *signal = Some(ListAction::Edit(idx));
-                                }
-                            }
-
-                            let action_clone2 = Arc::clone(&action_clone);
-                            if ui.add(MaterialButton::filled("Delete").small()).clicked() {
-                                if let Ok(mut signal) = action_clone2.lock() {
-                                    *signal = Some(ListAction::Delete(idx));
-                                }
-                            }
-                        });
-                    });
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    if ui.add(MaterialButton::filled("Edit").small()).clicked() {
+                        if let Ok(mut signal) = action_clone.lock() {
+                            *signal = Some(ListAction::Edit(idx));
+                        }
+                    }
+                    let action_clone2 = Arc::clone(&action_clone);
+                    if ui.add(MaterialButton::filled("Delete").small()).clicked() {
+                        if let Ok(mut signal) = action_clone2.lock() {
+                            *signal = Some(ListAction::Delete(idx));
+                        }
+                    }
                 });
 
             list = list.item(list_item);
