@@ -13,7 +13,7 @@ use crate::{
     DrawerItem, DrawerVariant, MaterialButton, MaterialDrawer, NavigationBadge, NavigationItem,
     NavigationRail,
 };
-use eframe::egui::{self, Layout, RichText, ScrollArea, Stroke, Ui, Window};
+use eframe::egui::{self, RichText, ScrollArea, Stroke, Ui, Window};
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
     Arc,
@@ -317,6 +317,7 @@ fn truncate(s: &str, max_chars: usize) -> &str {
 // Navigation items
 // ---------------------------------------------------------------------------
 
+#[cfg(test)]
 const ITEMS: &[(&str, &str)] = &[
     ("inbox", "Inbox"),
     ("send", "Sent"),
@@ -430,7 +431,7 @@ impl DrawerWindow {
             );
             let ctx2 = ui.ctx().clone();
 
-            egui::Area::new(egui::Id::new("nav_drawer_overlay"))
+            egui::Area::new(egui::Id::unique("nav_drawer_overlay"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(content_rect.min)
                 .show(&ctx2, |ui| {
@@ -451,7 +452,7 @@ impl DrawerWindow {
             // Collapse on click outside the drawer rect
             let scrim_clicked = ctx2.input(|i| {
                 i.pointer.button_released(egui::PointerButton::Primary)
-                    && i.pointer.interact_pos().map_or(false, |p| {
+                    && i.pointer.interact_pos().is_some_and(|p| {
                         content_rect.contains(p) && !drawer_rect.contains(p)
                     })
             });
