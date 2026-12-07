@@ -452,9 +452,9 @@ impl DrawerWindow {
             // Collapse on click outside the drawer rect
             let scrim_clicked = ctx2.input(|i| {
                 i.pointer.button_released(egui::PointerButton::Primary)
-                    && i.pointer.interact_pos().is_some_and(|p| {
-                        content_rect.contains(p) && !drawer_rect.contains(p)
-                    })
+                    && i.pointer
+                        .interact_pos()
+                        .is_some_and(|p| content_rect.contains(p) && !drawer_rect.contains(p))
             });
             if scrim_clicked {
                 self.drawer_expanded = false;
