@@ -388,7 +388,6 @@ fn modal_rail_scrim_blocks_the_page_and_collapses() {
         "the modal rail is a 220 dp surfaceContainer sheet"
     );
     driver.click(Pos2::new(500.0, 300.0), &mut app);
-    drop(app);
     assert_eq!(page_clicks, 0, "the page under the scrim gets no click");
     assert!(!expanded, "clicking the scrim collapses the rail");
 }
@@ -491,7 +490,6 @@ fn modal_drawer_scrim_is_32_percent_and_blocks_clicks() {
         "the scrim is scrim @ 32 % over the whole page"
     );
     driver.click(Pos2::new(500.0, 300.0), &mut app);
-    drop(app);
     assert_eq!(page_clicks, 0, "the click does not reach the page");
     assert!(!open, "clicking the scrim dismisses the drawer");
 }
