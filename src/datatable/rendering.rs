@@ -1104,7 +1104,7 @@ impl<'a> MaterialDataTable<'a> {
                                 ui.scope_builder(
                                     egui::UiBuilder::new().max_rect(edit_rect),
                                     |ui| {
-                                        ui.add(
+                                        let editor = ui.add(
                                             egui::TextEdit::singleline(edit_text)
                                                 .id_salt(table_id.with((
                                                     "cell_edit",
@@ -1113,6 +1113,12 @@ impl<'a> MaterialDataTable<'a> {
                                                 )))
                                                 .desired_width(column.width - 16.0),
                                         );
+                                        // Screen readers name the editor by
+                                        // its column and row.
+                                        let name = format!("{}, row {}", column.title, row_idx + 1);
+                                        ui.ctx().accesskit_node_builder(editor.id, |node| {
+                                            node.set_label(name);
+                                        });
                                     },
                                 );
                             }
