@@ -155,6 +155,7 @@
 //! ## Examples
 //!
 //! ```bash
+//! cargo run --example quickstart                                        # the quick start above
 //! cargo run --example stories --features spreadsheet,svg,system-theme   # the component gallery
 //! cargo run --example widget_gallery_example
 //! cargo run --example nobel_prizes_example
