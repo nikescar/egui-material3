@@ -155,6 +155,7 @@
 //! ## Examples
 //!
 //! ```bash
+//! cargo run --example quickstart                                        # the quick start above
 //! cargo run --example stories --features spreadsheet,svg,system-theme   # the component gallery
 //! cargo run --example widget_gallery_example
 //! cargo run --example nobel_prizes_example
@@ -309,11 +310,13 @@ pub use {
         ListTileTitleAlignment, MaterialList, MaterialListState, VisualDensity,
     },
     loading_indicator::LoadingIndicator,
-    material_theme::{MaterialTheme, SUCCESS_SEED, WARNING_SEED},
+    material_theme::{
+        Density, MaterialTheme, MAX_TYPE_SCALE, MIN_TYPE_SCALE, SUCCESS_SEED, WARNING_SEED,
+    },
     menu::{
-        context_menu, menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData,
-        MenuButtonThemeData, MenuEntry, MenuItem, MenuResponse, MenuStyle, MenuThemeData,
-        MenuVariant, Positioning,
+        context_menu, menu, menu_item, Corner, FocusState, MaterialMenu, MaterialMenuItem,
+        MenuBarThemeData, MenuButtonThemeData, MenuEntry, MenuItem, MenuResponse, MenuStyle,
+        MenuThemeData, MenuVariant, Positioning,
     },
     navigation::{NavigationBadge, NavigationItem},
     navigation_bar::{NavigationBar, NavigationBarVariant},
@@ -328,7 +331,9 @@ pub use {
         MaterialRadioGroup, RadioListTile,
     },
     segmented_button::{Segment, SegmentedButton, SegmentedButtonResponse},
-    select::{select, MaterialSelect, MenuAlignment, SelectOption, SelectVariant},
+    select::{
+        select, MaterialSelect, MaterialValueSelect, MenuAlignment, SelectOption, SelectVariant,
+    },
     side_sheet::{SideSheet, SideSheetKind, SideSheetResponse},
     slider::{
         range_slider, slider, MaterialRangeSlider, MaterialSlider, RangeValues, SliderInteraction,

@@ -28,7 +28,7 @@ use std::sync::Arc;
 
 use super::{types::*, MaterialList};
 use crate::material_symbol::material_symbol_text;
-use crate::material_theme::MaterialTheme;
+use crate::material_theme::{Density, MaterialTheme};
 use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{ColorRole, Elevation, InteractionState, LayoutDirection, TypeRole, TypeStyle};
 use egui::{
@@ -191,11 +191,12 @@ struct ItemLayout {
 fn item_layout(ui: &Ui, item: &ListItem<'_>, width: f32, drawer: bool) -> ItemLayout {
     let styles = item_styles(item);
     let dense = item.dense.unwrap_or(false);
-    let density_adjustment = item
-        .visual_density
-        .unwrap_or_default()
-        .base_size_adjustment()
-        .y;
+    // The item's own `visual_density` wins; without one the theme's density
+    // takes 4 dp per step off the row.
+    let density_adjustment = match item.visual_density {
+        Some(density) => density.base_size_adjustment().y,
+        None => Density::new(MaterialTheme::resolve_density(ui.ctx(), None)).offset(),
+    };
     let leading = leading_size(item);
     let leading_width = leading.map_or(0.0, |s| s.x + title_gap(item));
     let text_width = (width
@@ -233,7 +234,8 @@ fn item_layout(ui: &Ui, item: &ListItem<'_>, width: f32, drawer: bool) -> ItemLa
         + secondary.as_ref().map_or(0.0, |g| g.size().y);
     // Each text line beyond three adds one supporting line
     // (`TypeScaleTokens.BodyMediumLineHeight`, 20 dp) to the three-line height.
-    let extra_lines = text_lines.saturating_sub(3) as f32 * 20.0;
+    let extra_lines = text_lines.saturating_sub(3) as f32
+        * TypeRole::BodyMedium.style().scaled(ui.ctx()).line_height;
     let base = base + extra_lines;
     let media = leading.map_or(0.0, |s| s.y) + 2.0 * MEDIA_VERTICAL_PADDING;
     let natural = (block + 2.0 * VERTICAL_SPACE).max(media);

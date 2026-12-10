@@ -943,3 +943,59 @@ fn navigation_rail_and_drawer_snapshot() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn icon_only_tabs_are_named_by_accessible_label_or_tooltip() {
+    let mut harness = support::harness_for(light(), Vec2::new(600.0, 100.0), |ui| {
+        let mut selected = 0;
+        ui.add(
+            MaterialTabs::primary(&mut selected)
+                .item(TabItem::new("").icon("home").tooltip("Home page"))
+                .item(
+                    TabItem::new("")
+                        .icon("settings")
+                        .tooltip("Preferences")
+                        .accessible_label("Settings"),
+                )
+                .tab("Plain"),
+        );
+    });
+    harness.run();
+    assert_eq!(
+        harness.get_by_label("Home page").accesskit_node().role(),
+        Role::Tab,
+        "the tooltip names an icon-only tab"
+    );
+    assert_eq!(
+        harness.get_by_label("Settings").accesskit_node().role(),
+        Role::Tab,
+        "an explicit accessible label wins over the tooltip"
+    );
+    assert!(
+        harness.query_by_label("Preferences").is_none(),
+        "the tooltip is not the name when a label is set"
+    );
+    assert!(
+        harness.query_by_label("Plain").is_some(),
+        "labelled tabs unchanged"
+    );
+}
+
+#[test]
+fn a_tab_tooltip_shows_on_hover() {
+    let mut harness = support::harness_for(light(), Vec2::new(600.0, 200.0), |ui| {
+        let mut selected = 0;
+        ui.add(
+            MaterialTabs::primary(&mut selected)
+                .item(TabItem::new("Inbox").tooltip("Unread mail"))
+                .tab("Sent"),
+        );
+    });
+    harness.run();
+    harness.get_by_label("Inbox").hover();
+    harness.run_steps(10);
+    assert!(
+        harness.query_by_label("Unread mail").is_some(),
+        "hover text appears"
+    );
+}

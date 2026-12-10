@@ -427,7 +427,17 @@ impl MenuButtonThemeData {
             pressed_overlay_opacity: self.pressed_overlay_opacity.unwrap_or(PRESSED_OPACITY),
             text_size: self.text_font.as_ref().map(|font| font.size),
             label_role,
-            min_height: self.min_height.unwrap_or(default_height).max(0.0),
+            // Without a `min_height` of its own the item follows the theme's
+            // density: 4 dp per step off the 48 dp (or 44 dp) item.
+            min_height: self
+                .min_height
+                .unwrap_or_else(|| {
+                    theme
+                        .density
+                        .shrink(default_height, crate::Density::MIN_CONTROL_HEIGHT)
+                })
+                .max(0.0),
+            type_scale: theme.scale(),
             icon_size: self.icon_size.unwrap_or(default_icon).max(0.0),
             padding_horizontal: self
                 .padding_horizontal
@@ -452,6 +462,8 @@ struct ResolvedItemTheme {
     text_size: Option<f32>,
     label_role: TypeRole,
     min_height: f32,
+    /// The theme's type scale, for the heights that add up line heights.
+    type_scale: f32,
     icon_size: f32,
     padding_horizontal: f32,
     expressive: bool,
@@ -2099,8 +2111,8 @@ fn has_trailing_icon(item: &MenuItem<'_>) -> bool {
 
 fn item_height(item: &MenuItem<'_>, items: &ResolvedItemTheme) -> f32 {
     if item.supporting_text.is_some() {
-        let label = label_style(items).line_height;
-        let supporting = TypeRole::BodyMedium.style().line_height;
+        let label = label_style(items).line_height * items.type_scale;
+        let supporting = TypeRole::BodyMedium.style().line_height * items.type_scale;
         (ITEM_VERTICAL_SPACE * 2.0 + label + supporting).max(items.min_height)
     } else {
         items.min_height
@@ -3107,6 +3119,131 @@ pub fn menu_item<'a>(text: impl Into<String>) -> MenuItem<'a> {
     MenuItem::new(text)
 }
 
+/// A full-width Material menu row for egui's own menus and popups
+/// (`ui.menu_button`, `response.context_menu`, `egui::Popup::menu`), where
+/// the surface and its closing are egui's and only the rows are ours.
+///
+/// It looks like an item of a [`MaterialMenu`]: leading icon, label,
+/// trailing text (a shortcut), state layer, ripple and focus ring, in a
+/// 48 dp row (less under a compact theme density, as
+/// [`MenuButtonThemeData::min_height`] resolves it) that fills
+/// `ui.available_width()`. It is focusable and reports AccessKit's
+/// `MenuItem` role. A disabled item paints its content at 38% opacity,
+/// has no hover or press state and cannot be clicked. A destructive item
+/// paints in the theme's error colour.
+///
+/// **It never closes the menu.** Clicking it returns a [`Response`] whose
+/// `.clicked()` is true; the caller decides, usually with `ui.close()`.
+///
+/// ```rust
+/// # egui::__run_test_ui(|ui| {
+/// use egui_material3::MaterialMenuItem;
+///
+/// ui.menu_button("Edit", |ui| {
+///     if ui
+///         .add(
+///             MaterialMenuItem::new("Delete")
+///                 .leading_icon("delete")
+///                 .trailing_text("Del")
+///                 .destructive(true),
+///         )
+///         .clicked()
+///     {
+///         // delete something
+///         ui.close();
+///     }
+/// });
+/// # });
+/// ```
+#[must_use = "Add it to a `Ui` with `ui.add(item)`"]
+pub struct MaterialMenuItem {
+    text: String,
+    leading_icon: Option<String>,
+    trailing_text: Option<String>,
+    enabled: bool,
+    destructive: bool,
+}
+
+impl MaterialMenuItem {
+    /// A menu row labelled `text`.
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            leading_icon: None,
+            trailing_text: None,
+            enabled: true,
+            destructive: false,
+        }
+    }
+
+    /// A leading icon (a Material Symbols name, e.g. `"content_copy"`).
+    pub fn leading_icon(mut self, icon: impl Into<String>) -> Self {
+        self.leading_icon = Some(icon.into());
+        self
+    }
+
+    /// Text at the trailing edge, such as a keyboard shortcut.
+    pub fn trailing_text(mut self, text: impl Into<String>) -> Self {
+        self.trailing_text = Some(text.into());
+        self
+    }
+
+    /// Whether the row can be used (default `true`). A disabled row shows
+    /// its content at 38% opacity, has no hover state and never reports a
+    /// click.
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
+    }
+
+    /// Paints the row in the theme's error colour, for an action that
+    /// destroys something (default `false`).
+    pub fn destructive(mut self, destructive: bool) -> Self {
+        self.destructive = destructive;
+        self
+    }
+}
+
+impl egui::Widget for MaterialMenuItem {
+    fn ui(self, ui: &mut Ui) -> Response {
+        let ctx = ui.ctx().clone();
+        let theme = MaterialTheme::of(&ctx);
+        let style = MenuStyle::default().resolve(&theme, MenuVariant::Baseline);
+        let mut items = MenuButtonThemeData::default().resolve(&theme, MenuVariant::Baseline);
+        if self.destructive {
+            let error = theme.color(ColorRole::Error);
+            items.foreground_color = error;
+            items.icon_color = error;
+            items.supporting_color = error;
+            let disabled = error.gamma_multiply(DISABLED_CONTENT_OPACITY);
+            items.disabled_foreground_color = disabled;
+            items.disabled_icon_color = disabled;
+        }
+        let config = LevelConfig {
+            style: &style,
+            items: &items,
+            theme: &theme,
+            segmented: false,
+            typeahead_delay: 0.0,
+            now: ctx.input(|i| i.time),
+            keys: false,
+        };
+        let mut item = MenuItem::new(self.text).enabled(self.enabled);
+        item.leading_icon = self.leading_icon;
+        item.trailing_text = self.trailing_text;
+        let text = item_text(&ctx, &item, &items);
+        let lead = has_leading(&item);
+        let width = ui.available_width().max(0.0);
+        let (id, rect) = ui.allocate_space(Vec2::new(width, item_height(&item, &items)));
+        let response = ui.interact(rect, id, crate::a11y::sense(item.enabled, Sense::click()));
+        crate::a11y::describe(&response, Role::MenuItem, item.enabled, &item.text, None);
+        paint_item(
+            ui, &item, &text, rect, &response, false, false, lead, &config,
+        );
+        response
+    }
+}
+
 /// Shows `menu` as the context menu of `response` (secondary click, or
 /// the Menu key or Shift+F10 while it has focus). Shorthand for
 /// [`MaterialMenu::show_context`].
@@ -3241,6 +3378,34 @@ mod id_tests {
             "wraps backward"
         );
         assert_eq!(next_enabled(&entries, None, -1), Some(3), "last enabled");
+    }
+
+    #[test]
+    fn item_height_follows_the_theme_density() {
+        use crate::Density;
+        for (steps, want) in [(0, 48.0), (-2, 40.0), (-4, 32.0), (-5, 28.0)] {
+            let theme = MaterialTheme::baseline(false).with_density(Density::new(steps));
+            let items = MenuButtonThemeData::default().resolve(&theme, MenuVariant::Baseline);
+            let entries: Vec<MenuEntry<'_>> = vec![menu_item("a").into()];
+            assert_eq!(
+                row_heights(&entries, &items, false),
+                vec![want],
+                "a menu item at theme density {steps}"
+            );
+        }
+        // An explicit min_height beats the theme.
+        let theme = MaterialTheme::baseline(false).with_density(Density::new(-4));
+        let data = MenuButtonThemeData {
+            min_height: Some(48.0),
+            ..Default::default()
+        };
+        let items = data.resolve(&theme, MenuVariant::Baseline);
+        let entries: Vec<MenuEntry<'_>> = vec![menu_item("a").into()];
+        assert_eq!(
+            row_heights(&entries, &items, false),
+            vec![48.0],
+            "an explicit min_height wins"
+        );
     }
 
     #[test]

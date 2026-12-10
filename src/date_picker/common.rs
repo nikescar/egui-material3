@@ -182,7 +182,7 @@ impl OutlinedField<'_> {
     /// Draws the field.
     pub(crate) fn show(self, ui: &mut Ui) -> FieldOutput {
         let theme = MaterialTheme::of(ui.ctx());
-        let support_height = TypeRole::BodySmall.style().line_height + 4.0;
+        let support_height = TypeRole::BodySmall.style().scaled(ui.ctx()).line_height + 4.0;
         let (outer, _) = ui.allocate_exact_size(
             Vec2::new(self.width, t::FIELD_HEIGHT + support_height),
             Sense::hover(),
@@ -205,7 +205,7 @@ impl OutlinedField<'_> {
         );
         let input_style = t::FIELD_INPUT_FONT.style();
         let font_id = input_style.font_id(ui.ctx());
-        let text_height = input_style.line_height;
+        let text_height = input_style.scaled(ui.ctx()).line_height;
         let edit_rect = Rect::from_center_size(
             text_rect.center(),
             Vec2::new(text_rect.width(), text_height),

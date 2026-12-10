@@ -1168,3 +1168,81 @@ fn an_action_sheet_button_runs_and_closes() -> TestResult {
     assert!(!open.get(), "the sheet closed");
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// Destructive action and kittest-stepped fade
+
+#[test]
+fn a_destructive_action_is_an_error_coloured_text_button() -> TestResult {
+    let theme = theme();
+    let error = theme.color(ColorRole::Error);
+    let mut harness = support::harness_for(theme, SIZE, |ui| {
+        let mut open = true;
+        MaterialDialog::new(egui::Id::unique("destructive"), "Delete file?", &mut open)
+            .text_action("Cancel", || {})
+            .destructive_action("Delete", || {})
+            .show(ui.ctx());
+    });
+    harness.run();
+    let colour_of = |text: &str| {
+        harness.output().shapes.iter().find_map(|clipped| {
+            if let PaintShape::Text(t) = &clipped.shape {
+                (t.galley.text() == text).then_some(t.fallback_color)
+            } else {
+                None
+            }
+        })
+    };
+    assert_eq!(colour_of("Delete"), Some(error), "label in the error role");
+    assert_ne!(colour_of("Cancel"), Some(error), "other actions unchanged");
+    Ok(())
+}
+
+#[test]
+fn destructive_marks_the_last_action_and_still_closes_with_its_index() -> TestResult {
+    let open = Cell::new(true);
+    let reason = Cell::new(None);
+    let mut harness = support::harness_for(theme(), SIZE, |ui| {
+        let mut o = open.get();
+        let r = MaterialDialog::new(egui::Id::unique("destructive_idx"), "Discard?", &mut o)
+            .text_action("Keep", || {})
+            .filled_action("Discard", || {})
+            .destructive(true)
+            .show(ui.ctx());
+        open.set(o);
+        if r.close_reason.is_some() {
+            reason.set(r.close_reason);
+        }
+    });
+    harness.run();
+    harness.get_by_label("Discard").click();
+    harness.run();
+    assert_eq!(
+        reason.get(),
+        Some(DialogCloseReason::Action(1)),
+        "index kept"
+    );
+    assert!(!open.get(), "closed");
+    Ok(())
+}
+
+#[test]
+fn the_fade_finishes_when_kittest_steps_frames() -> TestResult {
+    let mut harness = support::harness_for(theme(), SIZE, |ui| {
+        let mut open = true;
+        MaterialDialog::new(egui::Id::unique("fade"), "Title", &mut open).show(ui.ctx());
+    });
+    harness.run_steps(12);
+    let screen = Rect::from_min_size(Pos2::ZERO, SIZE);
+    let alpha = scrim_fill(&harness.output().shapes, screen).map_or(0, |c| c.a());
+    assert!(
+        alpha >= 81,
+        "stepping frames brings the scrim to its full 32 %: {alpha}"
+    );
+    let container = surface(
+        &harness.output().shapes,
+        theme().color(ColorRole::SurfaceContainerHigh),
+    );
+    assert!(container.is_some(), "the container is painted fully opaque");
+    Ok(())
+}

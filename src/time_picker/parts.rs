@@ -246,7 +246,11 @@ pub(super) fn time_field(
     strings: &TimePickerStrings,
 ) -> Option<u8> {
     let theme = MaterialTheme::of(ui.ctx());
-    let support = t::FIELD_SUPPORTING_FONT.style().line_height + t::SUPPORT_LABEL_TOP;
+    let support = t::FIELD_SUPPORTING_FONT
+        .style()
+        .scaled(ui.ctx())
+        .line_height
+        + t::SUPPORT_LABEL_TOP;
     let (outer, _) = ui.allocate_exact_size(
         Vec2::new(t::FIELD_WIDTH, t::FIELD_HEIGHT + support),
         Sense::hover(),
@@ -258,7 +262,7 @@ pub(super) fn time_field(
     let style = t::FIELD_LABEL_FONT.style();
     let edit_rect = Rect::from_center_size(
         rect.center(),
-        Vec2::new(rect.width() - 8.0, style.line_height),
+        Vec2::new(rect.width() - 8.0, style.scaled(ui.ctx()).line_height),
     );
     let focused_before = ui.memory(|m| m.has_focus(id));
     let color = if focused_before {

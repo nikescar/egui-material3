@@ -43,7 +43,7 @@ use crate::tokens::{
     animate_value_with_spring, ColorRole, Elevation, InteractionState, LayoutDirection, Shape,
     SpringSpeed, TypeRole,
 };
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 
 /// `NavigationRailCollapsedTokens.ContainerWidth`.
 pub const COLLAPSED_WIDTH: f32 = 96.0;
@@ -57,6 +57,11 @@ const TOP_SPACE: f32 = 44.0;
 const HEADER_SPACE: f32 = 40.0;
 /// `NavigationRailCollapsedTokens.ItemVerticalSpace`.
 const ITEM_VERTICAL_SPACE: f32 = 4.0;
+/// The shortest a collapsed item gets under a dense theme: the indicator, the
+/// gap and a `LabelMedium` line. Not a token.
+const DENSE_ITEM_HEIGHT: f32 = 52.0;
+/// The shortest an expanded item gets under a dense theme: not a token.
+const DENSE_EXPANDED_ITEM_HEIGHT: f32 = 32.0;
 /// `NavigationRailBaselineItemTokens.ContainerHeight`: a collapsed item.
 pub const ITEM_HEIGHT: f32 = 64.0;
 /// `NavigationRailBaselineItemTokens.IconSize`.
@@ -320,10 +325,15 @@ impl RailPass<'_> {
             .collect();
         let stop = crate::navigation::tab_stop(ui.ctx(), &group, Some(self.selected));
         for (index, item) in self.items.iter().enumerate() {
+            // The theme's density takes 4 dp per step off the item, to what
+            // still holds its content: the indicator, gap and label of a
+            // collapsed item, or the 24 dp icon and 4 dp either side of an
+            // expanded one.
+            let density = Density::new(MaterialTheme::resolve_density(ui.ctx(), None));
             let height = if self.horizontal {
-                EXPANDED_INDICATOR_HEIGHT
+                density.shrink(EXPANDED_INDICATOR_HEIGHT, DENSE_EXPANDED_ITEM_HEIGHT)
             } else {
-                ITEM_HEIGHT
+                density.shrink(ITEM_HEIGHT, DENSE_ITEM_HEIGHT)
             };
             let item_rect =
                 Rect::from_min_size(Pos2::new(rect.min.x, y), Vec2::new(rect.width(), height));
@@ -384,10 +394,8 @@ impl RailPass<'_> {
             } else {
                 rect.min.x + EXPANDED_ITEM_INSET
             };
-            let indicator = Rect::from_min_size(
-                Pos2::new(x, rect.min.y),
-                Vec2::new(width, EXPANDED_INDICATOR_HEIGHT),
-            );
+            let indicator =
+                Rect::from_min_size(Pos2::new(x, rect.min.y), Vec2::new(width, rect.height()));
             let icon_x = if self.rtl {
                 indicator.max.x - EXPANDED_EDGE_SPACE - ICON_SIZE / 2.0
             } else {

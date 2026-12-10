@@ -25,16 +25,16 @@
 //! value, its expanded state and list-box options.
 
 use crate::input::{
-    container_shape, field_colors, floated_label_pos, label_progress, notch_for, paint_icon,
-    paint_label, paint_supporting, FieldState, InputVariant, LabelGeometry, HORIZONTAL_PADDING,
-    ICON_PADDING, ICON_SIZE, TEXT_PADDING_WITH_ICON,
+    container_height_for_density, container_shape, field_colors, floated_label_pos, label_progress,
+    notch_for, paint_icon, paint_label, paint_supporting, FieldState, InputVariant, LabelGeometry,
+    HORIZONTAL_PADDING, ICON_PADDING, ICON_SIZE, TEXT_PADDING_WITH_ICON,
 };
 use crate::paint::{paint_elevation, paint_state_layer_with_ripple};
 use crate::tokens::{ColorRole, Elevation, TypeRole};
 use crate::MaterialTheme;
 use egui::{
-    self, Align2, Color32, EventFilter, Id, Key, Modifiers, Pos2, Rect, Response, RichText, Sense,
-    Ui, Vec2, Widget,
+    self, Align2, Color32, Context, EventFilter, Id, Key, Modifiers, Pos2, Rect, Response,
+    RichText, Sense, Ui, Vec2, Widget,
 };
 
 /// `MenuTokens.ContainerElevation`.
@@ -99,7 +99,7 @@ pub struct MaterialSelect<'a> {
     menu_max_height: Option<f32>,
     border_radius: Option<f32>,
     menu_alignment: MenuAlignment,
-    compact: bool,
+    compact: Option<bool>,
     fill_width: bool,
     inline_descriptions: bool,
     id_salt: Option<egui::IdSalt>,
@@ -210,6 +210,36 @@ impl<'a> MaterialSelect<'a> {
         Self::with_binding(Binding::Value(selected))
     }
 
+    /// A select bound to any value type instead of an index: `value` is
+    /// the chosen option's value, picked from the `(value, label)` pairs
+    /// added with [`MaterialValueSelect::option`] or
+    /// [`MaterialValueSelect::options`]. The index-based [`Self::new`] is
+    /// unchanged.
+    ///
+    /// The response reports `changed()` when the user picks an option whose
+    /// value differs from `*value`. A `value` that matches no option shows
+    /// the placeholder.
+    ///
+    /// ```rust
+    /// # use egui_material3::MaterialSelect;
+    /// # egui::__run_test_ui(|ui| {
+    /// #[derive(Clone, PartialEq)]
+    /// enum Blend { Add, Mix }
+    /// let mut blend = Blend::Mix;
+    /// let response = ui.add(MaterialSelect::for_value(&mut blend)
+    ///     .label("Blend")
+    ///     .options([(Blend::Add, "Add"), (Blend::Mix, "Mix")]));
+    /// if response.changed() { /* apply */ }
+    /// # });
+    /// ```
+    pub fn for_value<T: PartialEq + Clone>(value: &'a mut T) -> MaterialValueSelect<'a, T> {
+        MaterialValueSelect {
+            value,
+            options: Vec::new(),
+            config: Vec::new(),
+        }
+    }
+
     /// An editable exposed dropdown bound to free text: the field is a text
     /// field, the menu suggests the options containing the typed text, and
     /// picking one puts its text in `text`. Any text is allowed; it does not
@@ -254,7 +284,7 @@ impl<'a> MaterialSelect<'a> {
             menu_max_height: None,
             border_radius: None,
             menu_alignment: MenuAlignment::default(),
-            compact: false,
+            compact: None,
             fill_width: false,
             inline_descriptions: false,
             id_salt: None,
@@ -409,9 +439,12 @@ impl<'a> MaterialSelect<'a> {
     }
 
     /// Compact mode: a 32 dp field without a floating label, for tables and
-    /// toolbars.
+    /// toolbars. Without a call the theme's density sets the height, from
+    /// the same table as [`MaterialInput`](crate::MaterialInput)
+    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)); an
+    /// explicit call wins.
     pub fn compact(mut self, compact: bool) -> Self {
-        self.compact = compact;
+        self.compact = Some(compact);
         self
     }
 
@@ -463,9 +496,14 @@ fn step_highlight(visible: &[usize], highlighted: Option<usize>, step: isize) ->
 /// The height of an option's menu row: `row_height` (48 dp,
 /// `MenuListItemContainerHeight`, or 32 dp in a compact select), plus a
 /// BodySmall line when its description is painted inline.
-fn option_height(option: &SelectOption, inline_descriptions: bool, row_height: f32) -> f32 {
+fn option_height(
+    ctx: &Context,
+    option: &SelectOption,
+    inline_descriptions: bool,
+    row_height: f32,
+) -> f32 {
     if inline_descriptions && option.description.is_some() {
-        row_height + TypeRole::BodySmall.style().line_height
+        row_height + TypeRole::BodySmall.style().scaled(ctx).line_height
     } else {
         row_height
     }
@@ -503,10 +541,16 @@ impl Widget for MaterialSelect<'_> {
         } else {
             self.width.unwrap_or_else(|| ui.available_width())
         };
-        let height = if self.compact { 32.0 } else { 56.0 };
+        let height = match self.compact {
+            Some(true) => 32.0,
+            Some(false) => 56.0,
+            None => container_height_for_density(MaterialTheme::resolve_density(&ctx, None)),
+        };
+        let dense = height < 56.0;
+        let body_line_height = body.scaled(&ctx).line_height;
         let supporting = self.error_text.as_deref().or(self.helper_text.as_deref());
         let supporting_height = if supporting.is_some() {
-            4.0 + TypeRole::BodySmall.style().line_height
+            4.0 + TypeRole::BodySmall.style().scaled(&ctx).line_height
         } else {
             0.0
         };
@@ -697,15 +741,15 @@ impl Widget for MaterialSelect<'_> {
         };
         let text_end = TEXT_PADDING_WITH_ICON;
         let container_slot = ui.painter().add(egui::Shape::Noop);
-        let has_label = self.label.is_some() && !self.compact;
+        let has_label = self.label.is_some() && !dense;
         let input_top = if variant == InputVariant::Filled && has_label {
             rect.top() + 24.0
         } else {
-            rect.center().y - body.line_height / 2.0
+            rect.center().y - body_line_height / 2.0
         };
         let input_rect = Rect::from_min_size(
             Pos2::new(rect.left() + text_start, input_top),
-            Vec2::new((width - text_start - text_end).max(1.0), body.line_height),
+            Vec2::new((width - text_start - text_end).max(1.0), body_line_height),
         );
 
         // The field's text: an editable filter, or the selected option.
@@ -869,14 +913,18 @@ impl Widget for MaterialSelect<'_> {
         let visible = visible_options(&self.options, &state);
         state.menu_rect = None;
         if state.open && !visible.is_empty() {
-            let row_height = if self.compact { 32.0 } else { MENU_ITEM_HEIGHT };
+            let row_height = if self.compact == Some(true) {
+                32.0
+            } else {
+                MENU_ITEM_HEIGHT
+            };
             let menu = MenuLayout::new(
                 &ctx,
                 rect,
                 visible
                     .iter()
                     .filter_map(|&i| self.options.get(i))
-                    .map(|o| option_height(o, self.inline_descriptions, row_height))
+                    .map(|o| option_height(&ctx, o, self.inline_descriptions, row_height))
                     .sum(),
                 self.menu_width.unwrap_or(width),
                 self.menu_max_height,
@@ -925,6 +973,7 @@ impl Widget for MaterialSelect<'_> {
                                         Vec2::new(
                                             list_rect.width(),
                                             option_height(
+                                                &ctx,
                                                 option,
                                                 self.inline_descriptions,
                                                 row_height,
@@ -988,10 +1037,14 @@ impl Widget for MaterialSelect<'_> {
                                         Some(description) => {
                                             // Two lines centred as a block:
                                             // LabelLarge over BodySmall.
-                                            let label_line =
-                                                TypeRole::LabelLarge.style().line_height;
-                                            let small_line =
-                                                TypeRole::BodySmall.style().line_height;
+                                            let label_line = TypeRole::LabelLarge
+                                                .style()
+                                                .scaled(&ctx)
+                                                .line_height;
+                                            let small_line = TypeRole::BodySmall
+                                                .style()
+                                                .scaled(&ctx)
+                                                .line_height;
                                             let top = text_rect.center().y
                                                 - (label_line + small_line) / 2.0;
                                             clipped.text(
@@ -1192,6 +1245,147 @@ pub fn select<'a>(selected: &'a mut Option<usize>) -> MaterialSelect<'a> {
     MaterialSelect::new(selected)
 }
 
+/// A change applied to the inner index-based select.
+type SelectConfig<'a> = Box<dyn for<'b> FnOnce(MaterialSelect<'b>) -> MaterialSelect<'b> + 'a>;
+
+/// A [`MaterialSelect`] bound to any `T: PartialEq + Clone` instead of an
+/// option index, made with [`MaterialSelect::for_value`].
+///
+/// It keeps the options as `(T, label)` pairs, draws an ordinary
+/// [`MaterialSelect`] over their positions, and writes the picked option's
+/// value back, so the look, keyboard and AccessKit behaviour are the same.
+#[must_use = "You should put this widget in a ui with `ui.add(widget);`"]
+pub struct MaterialValueSelect<'a, T: PartialEq + Clone> {
+    value: &'a mut T,
+    options: Vec<(T, SelectOption)>,
+    config: Vec<SelectConfig<'a>>,
+}
+
+/// Forwards builder methods to the inner [`MaterialSelect`].
+macro_rules! forward_to_select {
+    ($($(#[$doc:meta])* $name:ident($($arg:ident: $ty:ty),*) => $inner:ident;)*) => {
+        $(
+            $(#[$doc])*
+            pub fn $name(mut self, $($arg: $ty),*) -> Self {
+                self.config.push(Box::new(move |s| s.$inner($($arg),*)));
+                self
+            }
+        )*
+    };
+}
+
+impl<'a, T: PartialEq + Clone> MaterialValueSelect<'a, T> {
+    /// Add an option: choosing it sets the bound value to `value`.
+    pub fn option(mut self, value: T, text: impl Into<String>) -> Self {
+        let position = self.options.len();
+        self.options
+            .push((value, SelectOption::new(position, text)));
+        self
+    }
+
+    /// Add an option with a description (see
+    /// [`MaterialSelect::option_with_description`]).
+    pub fn option_with_description(
+        mut self,
+        value: T,
+        text: impl Into<String>,
+        description: impl Into<String>,
+    ) -> Self {
+        let position = self.options.len();
+        self.options.push((
+            value,
+            SelectOption::new(position, text).description(description),
+        ));
+        self
+    }
+
+    /// Add every `(value, label)` pair, in order.
+    pub fn options<S: Into<String>>(mut self, options: impl IntoIterator<Item = (T, S)>) -> Self {
+        for (value, text) in options {
+            self = self.option(value, text);
+        }
+        self
+    }
+
+    /// Derive the select's id from `salt` instead of its position.
+    pub fn id_salt(mut self, salt: impl egui::AsIdSalt + 'a) -> Self {
+        self.config.push(Box::new(move |s| s.id_salt(salt)));
+        self
+    }
+
+    forward_to_select! {
+        /// Text shown when the value matches no option.
+        placeholder(placeholder: impl Into<String> + 'a) => placeholder;
+        /// The floating label.
+        label(label: impl Into<String> + 'a) => label;
+        /// Filled or outlined.
+        variant(variant: SelectVariant) => variant;
+        /// Whether the select can be changed.
+        enabled(enabled: bool) => enabled;
+        /// A fixed width.
+        width(width: f32) => width;
+        /// Fill the available width.
+        fill_width(fill: bool) => fill_width;
+        /// Compact (36 dp) or standard height.
+        compact(compact: bool) => compact;
+        /// Error text under the field (also marks it as an error).
+        error_text(text: impl Into<String> + 'a) => error_text;
+        /// Helper text under the field.
+        helper_text(text: impl Into<String> + 'a) => helper_text;
+        /// A leading icon.
+        leading_icon(icon: impl Into<String> + 'a) => leading_icon;
+        /// A trailing icon.
+        trailing_icon(icon: impl Into<String> + 'a) => trailing_icon;
+        /// Keep the menu open after a pick.
+        keep_open_on_select(keep_open: bool) => keep_open_on_select;
+        /// Filter the options by the typed text.
+        enable_filter(enable: bool) => enable_filter;
+        /// Jump to an option by typing its first letters.
+        enable_search(enable: bool) => enable_search;
+        /// Mark the field as required.
+        required(required: bool) => required;
+        /// A fixed menu width.
+        menu_width(width: f32) => menu_width;
+        /// The tallest the menu grows before it scrolls.
+        menu_max_height(height: f32) => menu_max_height;
+        /// Corner radius of the field.
+        border_radius(radius: f32) => border_radius;
+        /// Where the menu opens relative to the field.
+        menu_alignment(alignment: MenuAlignment) => menu_alignment;
+        /// Paint descriptions as a second line in the menu.
+        inline_descriptions(inline: bool) => inline_descriptions;
+    }
+}
+
+impl<T: PartialEq + Clone> Widget for MaterialValueSelect<'_, T> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        let Self {
+            value,
+            options,
+            config,
+        } = self;
+        let mut index = options.iter().position(|(v, _)| v == value);
+        let before = index;
+        let mut select = MaterialSelect::new(&mut index);
+        for (_, option) in &options {
+            select = select.option_item(option.clone());
+        }
+        for apply in config {
+            select = apply(select);
+        }
+        let mut response = ui.add(select);
+        if index != before {
+            if let Some((picked, _)) = index.and_then(|i| options.get(i)) {
+                if picked != value {
+                    value.clone_from(picked);
+                    response.mark_changed();
+                }
+            }
+        }
+        response
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1275,13 +1469,21 @@ mod tests {
     fn compact_field_height() {
         let mut sel: Option<usize> = None;
         let s = select(&mut sel).compact(true);
-        assert!(s.compact, "compact flag set");
+        assert_eq!(s.compact, Some(true), "compact flag set");
         // compact item height is 32 dp (matches the compact field height)
-        let compact_item_h = if s.compact { 32.0 } else { MENU_ITEM_HEIGHT };
+        let compact_item_h = if s.compact == Some(true) {
+            32.0
+        } else {
+            MENU_ITEM_HEIGHT
+        };
         assert_eq!(compact_item_h, 32.0, "compact menu row is 32 dp");
         let mut sel2: Option<usize> = None;
         let s2 = select(&mut sel2);
-        let standard_item_h = if s2.compact { 32.0 } else { MENU_ITEM_HEIGHT };
+        let standard_item_h = if s2.compact == Some(true) {
+            32.0
+        } else {
+            MENU_ITEM_HEIGHT
+        };
         assert_eq!(
             standard_item_h, MENU_ITEM_HEIGHT,
             "standard menu row is 48 dp"

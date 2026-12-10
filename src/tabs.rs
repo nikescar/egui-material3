@@ -38,7 +38,7 @@ use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpeed, TypeRole,
 };
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 use egui::epaint::CornerRadius;
 use egui::{self, Color32, Id, Pos2, Rect, Response, Sense, Ui, Vec2, Widget};
 
@@ -65,6 +65,8 @@ pub const SCROLLABLE_MIN_TAB_WIDTH: f32 = 90.0;
 pub const SCROLLABLE_EDGE_PADDING: f32 = 52.0;
 /// `HorizontalDivider`'s default thickness (`DividerTokens.Thickness`).
 const DIVIDER_HEIGHT: f32 = 1.0;
+/// The shortest a one-line tab bar gets under a dense theme: not a token.
+const DENSE_TAB_HEIGHT: f32 = 32.0;
 /// Space between a stacked icon and label.
 const ICON_LABEL_SPACE: f32 = 2.0;
 
@@ -152,6 +154,10 @@ pub struct TabItem {
     enabled: bool,
     /// Optional badge on the icon, or on the label when there is no icon
     badge: Option<NavigationBadge>,
+    /// Optional hover text
+    tooltip: Option<String>,
+    /// Optional name for assistive technology
+    accessible_label: Option<String>,
 }
 
 impl TabItem {
@@ -163,6 +169,8 @@ impl TabItem {
             color: None,
             enabled: true,
             badge: None,
+            tooltip: None,
+            accessible_label: None,
         }
     }
 
@@ -190,6 +198,34 @@ impl TabItem {
     pub fn badge(mut self, badge: NavigationBadge) -> Self {
         self.badge = Some(badge);
         self
+    }
+
+    /// Text shown when the pointer rests on the tab (even a disabled one).
+    /// An icon-only tab (empty label) with no
+    /// [`accessible_label`](Self::accessible_label) also uses it as its
+    /// accessible name.
+    pub fn tooltip(mut self, text: impl Into<String>) -> Self {
+        self.tooltip = Some(text.into());
+        self
+    }
+
+    /// The name assistive technology reports for the tab. Without one the
+    /// tab is named by its label, or, when the label is empty (an
+    /// icon-only tab), by its [`tooltip`](Self::tooltip). A tab with none
+    /// of the three has no name.
+    pub fn accessible_label(mut self, label: impl Into<String>) -> Self {
+        self.accessible_label = Some(label.into());
+        self
+    }
+
+    /// The name reported to AccessKit.
+    fn name(&self) -> &str {
+        match (&self.accessible_label, self.label.is_empty(), &self.tooltip) {
+            (Some(label), _, _) => label,
+            (None, false, _) => &self.label,
+            (None, true, Some(tooltip)) => tooltip,
+            (None, true, None) => &self.label,
+        }
     }
 }
 
@@ -404,7 +440,10 @@ impl<'a> MaterialTabs<'a> {
 
     /// Set a custom height for the tab bar.
     ///
-    /// Default height is 48 dp, or 64 dp for tabs with both icons and labels.
+    /// Default height is 48 dp, or 64 dp for tabs with both icons and labels,
+    /// less 4 dp per step of the theme's density
+    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)); an explicit
+    /// height wins.
     pub fn height(mut self, height: f32) -> Self {
         self.height = Some(height);
         self
@@ -470,10 +509,16 @@ impl<'a> Widget for MaterialTabs<'a> {
         let theme = MaterialTheme::of(ui.ctx());
         let has_icons = self.tabs.iter().any(|t| t.icon.is_some());
         let has_labels = self.tabs.iter().any(|t| !t.label.is_empty());
-        let tab_height = self.height.unwrap_or(if has_icons && has_labels {
-            TAB_HEIGHT_WITH_ICON_AND_LABEL
-        } else {
-            TAB_HEIGHT
+        // The theme's density takes 4 dp per step off the default height, to
+        // a floor that still holds the content: 32 dp for one line, 48 dp for
+        // an icon over a label.
+        let density = Density::new(MaterialTheme::resolve_density(ui.ctx(), None));
+        let tab_height = self.height.unwrap_or_else(|| {
+            if has_icons && has_labels {
+                density.shrink(TAB_HEIGHT_WITH_ICON_AND_LABEL, TAB_HEIGHT)
+            } else {
+                density.shrink(TAB_HEIGHT, DENSE_TAB_HEIGHT)
+            }
         });
 
         let measured: Vec<Measured> = self
@@ -640,7 +685,10 @@ impl MaterialTabs<'_> {
                 ui.scroll_to_rect(tab_rect, None);
             }
             let is_selected = *self.selected == index;
-            describe_item(&tab_response, enabled, &tab.label, is_selected);
+            describe_item(&tab_response, enabled, tab.name(), is_selected);
+            if let Some(tooltip) = &tab.tooltip {
+                tab_response.clone().on_hover_text(tooltip);
+            }
             ids.push((tab_id, enabled));
             tab_rects.push(tab_rect);
 
