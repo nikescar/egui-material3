@@ -162,6 +162,7 @@ pub struct MaterialDialog<'a, R = ()> {
     max_width: Option<f32>,
     min_width: Option<f32>,
     max_height: Option<f32>,
+    min_height: Option<f32>,
     title_padding: Option<[f32; 4]>,
     content_padding: Option<[f32; 4]>,
     actions_padding: Option<[f32; 4]>,
@@ -209,6 +210,7 @@ impl<'a> MaterialDialog<'a, ()> {
             max_width: None,
             min_width: None,
             max_height: None,
+            min_height: None,
             title_padding: None,
             content_padding: None,
             actions_padding: None,
@@ -260,6 +262,7 @@ impl<'a, R> MaterialDialog<'a, R> {
             max_width: self.max_width,
             min_width: self.min_width,
             max_height: self.max_height,
+            min_height: self.min_height,
             title_padding: self.title_padding,
             content_padding: self.content_padding,
             actions_padding: self.actions_padding,
@@ -320,6 +323,15 @@ impl<'a, R> MaterialDialog<'a, R> {
     /// (default 90 % of the window, at most 800).
     pub fn max_height(mut self, height: f32) -> Self {
         self.max_height = Some(height);
+        self
+    }
+
+    /// Minimum height of the dialog. When set, the dialog fills at least this
+    /// height even when its content is smaller. Combine with
+    /// [`max_height`](Self::max_height) set to the same value to get a
+    /// fixed-height dialog.
+    pub fn min_height(mut self, height: f32) -> Self {
+        self.min_height = Some(height);
         self
     }
 
@@ -435,6 +447,7 @@ impl<'a, R> MaterialDialog<'a, R> {
             max_width,
             min_width,
             max_height,
+            min_height,
             title_padding,
             content_padding,
             actions_padding,
@@ -498,6 +511,9 @@ impl<'a, R> MaterialDialog<'a, R> {
                 |ui| {
                     ui.set_min_width(min_width);
                     ui.set_max_width(max_width);
+                    if let Some(h) = min_height {
+                        ui.set_min_height(h);
+                    }
                     ui.spacing_mut().item_spacing.y = 0.0;
 
                     if let Some(icon) = &icon {
@@ -564,9 +580,14 @@ impl<'a, R> MaterialDialog<'a, R> {
                                 Some(theme.color(ColorRole::OnSurfaceVariant));
                             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
                             if scrollable {
-                                egui::ScrollArea::vertical()
+                                let scroll_max = (max_height - 160.0).max(48.0);
+                                let mut scroll = egui::ScrollArea::vertical()
                                     .id_salt("dialog_content_scroll")
-                                    .max_height((max_height - 160.0).max(48.0))
+                                    .max_height(scroll_max);
+                                if min_height.is_some() {
+                                    scroll = scroll.auto_shrink([false, false]);
+                                }
+                                scroll
                                     .show(ui, |ui| content(ui, &mut local_open))
                                     .inner
                             } else {
@@ -679,6 +700,44 @@ impl<'a, R> MaterialDialog<'a, R> {
             close_reason,
             response: Some(surface_response),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_min_height_defaults_to_none() {
+        let mut open = true;
+        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open);
+        assert_eq!(dlg.min_height, None);
+    }
+
+    #[test]
+    fn test_min_height_builder() {
+        let mut open = true;
+        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open).min_height(400.0);
+        assert_eq!(dlg.min_height, Some(400.0));
+    }
+
+    #[test]
+    fn test_min_height_propagates_through_content() {
+        let mut open = true;
+        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open)
+            .min_height(500.0)
+            .content(|_, _| ());
+        assert_eq!(dlg.min_height, Some(500.0));
+    }
+
+    #[test]
+    fn test_max_height_unaffected() {
+        let mut open = true;
+        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open)
+            .max_height(600.0)
+            .min_height(400.0);
+        assert_eq!(dlg.max_height, Some(600.0));
+        assert_eq!(dlg.min_height, Some(400.0));
     }
 }
 
