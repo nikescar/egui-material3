@@ -27,6 +27,8 @@ impl<'a> MaterialList<'a> {
             fill_width: false,
             segmented: false,
             row_sense: egui::Sense::hover(),
+            row_sense_exact: false,
+            row_gap: None,
         }
     }
 
@@ -45,6 +47,46 @@ impl<'a> MaterialList<'a> {
     /// ```
     pub fn row_sense(mut self, sense: egui::Sense) -> Self {
         self.row_sense = sense;
+        self.row_sense_exact = false;
+        self
+    }
+
+    /// What every row senses, replacing the default click sense instead of
+    /// adding to it as [`row_sense`](Self::row_sense) does.
+    /// `Sense::hover()` makes status rows: they show the hover state layer
+    /// but cannot be clicked or focused (no Tab stop, no `on_click`, no
+    /// click action for assistive technology) and report a plain list item.
+    ///
+    /// # Example
+    /// ```rust
+    /// # use egui_material3::*;
+    /// let status = MaterialList::new()
+    ///     .row_sense_exact(egui::Sense::hover())
+    ///     .item(ListItem::new("Indexing: 42 %"))
+    ///     .item(ListItem::new("Captions: done"));
+    /// ```
+    pub fn row_sense_exact(mut self, sense: egui::Sense) -> Self {
+        self.row_sense = sense;
+        self.row_sense_exact = true;
+        self
+    }
+
+    /// Space between the rows of a non-segmented list, e.g. to separate
+    /// rounded rows (see [`ListItem::corner_radius`]). Without dividers
+    /// the default is none; with dividers it is at least the 1 dp divider,
+    /// which sits in the middle of the gap. Segmented lists keep their
+    /// 2 dp `ListTokens.SegmentedGap`.
+    ///
+    /// # Example
+    /// ```rust
+    /// # use egui_material3::*;
+    /// let list = MaterialList::new()
+    ///     .dividers(false)
+    ///     .row_gap(4.0)
+    ///     .item(ListItem::new("Inbox").corner_radius(12.0));
+    /// ```
+    pub fn row_gap(mut self, gap: f32) -> Self {
+        self.row_gap = Some(gap);
         self
     }
 
@@ -192,6 +234,7 @@ impl<'a> ListItem<'a> {
             min_vertical_padding: None,
             min_leading_width: None,
             min_tile_height: None,
+            row_height: None,
             tile_color: None,
             selected_tile_color: None,
             selected_color: None,
@@ -203,7 +246,22 @@ impl<'a> ListItem<'a> {
             drawer: None,
             leading_ui: None,
             content_ui: None,
+            corner_radius: None,
         }
+    }
+
+    /// The corners of the item's container, state layer and focus ring in
+    /// every state, replacing the defaults (square, `CornerLarge` when
+    /// selected, the segmented outer and inner corners).
+    ///
+    /// # Example
+    /// ```rust
+    /// # use egui_material3::*;
+    /// let item = ListItem::new("Rounded").selected(true).corner_radius(8.0);
+    /// ```
+    pub fn corner_radius(mut self, corner_radius: impl Into<egui::CornerRadius>) -> Self {
+        self.corner_radius = Some(corner_radius.into());
+        self
     }
 
     /// A round avatar with a short text (initials) at the start.
@@ -654,6 +712,32 @@ impl<'a> ListItem<'a> {
     /// ```
     pub fn min_tile_height(mut self, height: f32) -> Self {
         self.min_tile_height = Some(height);
+        self
+    }
+
+    /// An exact row height in points, overriding both the token heights
+    /// (56/72/88 dp, set with [`min_tile_height`](Self::min_tile_height))
+    /// and the floor the text and leading media would otherwise impose, so
+    /// rows can be shorter than the primary text's default: 28 dp desktop
+    /// rows, say. This is not a Material 3 token value; pick a
+    /// [`dense`](Self::dense) item (`BodyMedium`, a 20 dp line) for rows
+    /// under 44 dp. The text stays vertically centred and is clipped to the
+    /// row; leading and trailing elements stay centred. Non-finite values
+    /// are ignored and the height is at least 1.
+    ///
+    /// ```rust
+    /// # use egui_material3::*;
+    /// # egui::__run_test_ui(|ui| {
+    /// ui.add(
+    ///     MaterialList::new()
+    ///         .dividers(false)
+    ///         .item(ListItem::new("clip-01.mp4").dense(true).row_height(28.0))
+    ///         .item(ListItem::new("clip-02.mp4").dense(true).row_height(28.0)),
+    /// );
+    /// # });
+    /// ```
+    pub fn row_height(mut self, height: f32) -> Self {
+        self.row_height = height.is_finite().then(|| height.max(1.0));
         self
     }
 
