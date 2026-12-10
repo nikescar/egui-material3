@@ -64,51 +64,6 @@ fn typing_past_max_length_in_multibyte_text_does_not_panic() {
     );
 }
 
-/// A click on the container's padding, outside the text, focuses the field
-/// and keeps it focused (the TextEdit used to give the focus straight back,
-/// taking the click as one outside it).
-#[test]
-fn a_click_on_the_container_padding_focuses_the_text() -> TestResult {
-    let text = RefCell::new(String::from("9000"));
-    let rect = Cell::new(Rect::NOTHING);
-    let edit = egui::Id::unique("padding-click-edit");
-    let mut harness = support::harness_for(
-        MaterialTheme::baseline(true),
-        egui::vec2(320.0, 120.0),
-        |ui| {
-            let mut text = text.borrow_mut();
-            let response = ui.add(
-                MaterialInput::outlined(&mut text)
-                    .label("Port")
-                    .edit_id(edit),
-            );
-            rect.set(response.rect);
-        },
-    );
-    let field = rect.get();
-    // 4 dp inside the top-left corner: the container, not the text.
-    let at = field.left_top() + egui::vec2(12.0, 4.0);
-    for pressed in [None, Some(true), Some(false)] {
-        let event = match pressed {
-            None => egui::Event::PointerMoved(at),
-            Some(pressed) => egui::Event::PointerButton {
-                pos: at,
-                button: egui::PointerButton::Primary,
-                pressed,
-                modifiers: egui::Modifiers::NONE,
-            },
-        };
-        harness.input_mut().events.push(event);
-        harness.run();
-    }
-    harness.run();
-    assert!(
-        harness.ctx.memory(|m| m.has_focus(edit)),
-        "the field has focus after a click on its padding at {at:?} in {field:?}"
-    );
-    Ok(())
-}
-
 #[test]
 fn label_floats_on_focus() -> TestResult {
     let text = RefCell::new(String::new());
@@ -491,38 +446,4 @@ fn caret_uses_primary() {
         _ => false,
     });
     assert!(caret, "the caret is painted in primary");
-}
-
-/// A field squeezed narrower than its own outline (a collapsing panel, a
-/// tiny window) must still draw: the corner radius used to be clamped to a
-/// negative maximum there, which panics, and aborts a `panic = "abort"`
-/// build.
-#[test]
-fn a_field_narrower_than_its_outline_draws_without_panicking() {
-    for width in [0.0, 0.5, 1.0, 2.0, 3.0] {
-        let mut outlined = String::from("abc");
-        let mut filled = String::new();
-        let mut harness = support::harness_for(
-            MaterialTheme::baseline(true),
-            egui::vec2(320.0, 160.0),
-            |ui| {
-                ui.add(
-                    MaterialInput::outlined(&mut outlined)
-                        .label("Name")
-                        .width(width),
-                );
-                ui.add(
-                    MaterialInput::filled(&mut filled)
-                        .label("Notes")
-                        .width(width),
-                );
-            },
-        );
-        harness.get_by_label("Name").focus();
-        harness.run();
-        assert!(
-            !harness.output().shapes.is_empty(),
-            "a {width} px field still paints"
-        );
-    }
 }

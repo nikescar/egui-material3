@@ -148,10 +148,6 @@ name = "svg_icon_demo"
 path = "examples/svg_icon_demo.rs"
 required-features = ["eframe-backend", "svg_emoji"]
 
-[[example]]
-name = "quickstart"
-path = "examples/quickstart.rs"
-required-features = ["eframe-backend"]
 
 [package.metadata.docs.rs]
 all-features = true

@@ -8,23 +8,17 @@
 )]
 //! Tests for Material Design 3 color role compliance across components
 
-use egui_material3::theme::MaterialThemeContext;
-
-/// The colour named `name` in the default theme (the scheme the process-wide
-/// default starts with), read without touching any shared state.
-fn default_color(name: &str) -> egui::Color32 {
-    MaterialThemeContext::default().get_color_by_name(name)
-}
+use egui_material3::theme::get_global_color;
 
 /// Test that M3 color roles are available in the theme system
 #[test]
 fn test_m3_surface_hierarchy_colors_exist() {
     // Arrange & Act - verify all M3 surface container levels exist
-    let surface_container_lowest = default_color("surfaceContainerLowest");
-    let surface_container_low = default_color("surfaceContainerLow");
-    let surface_container = default_color("surfaceContainer");
-    let surface_container_high = default_color("surfaceContainerHigh");
-    let surface_container_highest = default_color("surfaceContainerHighest");
+    let surface_container_lowest = get_global_color("surfaceContainerLowest");
+    let surface_container_low = get_global_color("surfaceContainerLow");
+    let surface_container = get_global_color("surfaceContainer");
+    let surface_container_high = get_global_color("surfaceContainerHigh");
+    let surface_container_highest = get_global_color("surfaceContainerHighest");
 
     // Assert - should not panic, colors should be valid
     assert!(surface_container_lowest.a() > 0);
@@ -37,15 +31,15 @@ fn test_m3_surface_hierarchy_colors_exist() {
 #[test]
 fn test_m3_accent_colors_exist() {
     // Arrange & Act
-    let primary = default_color("primary");
-    let on_primary = default_color("onPrimary");
-    let primary_container = default_color("primaryContainer");
-    let on_primary_container = default_color("onPrimaryContainer");
+    let primary = get_global_color("primary");
+    let on_primary = get_global_color("onPrimary");
+    let primary_container = get_global_color("primaryContainer");
+    let on_primary_container = get_global_color("onPrimaryContainer");
 
-    let secondary = default_color("secondary");
-    let on_secondary = default_color("onSecondary");
-    let secondary_container = default_color("secondaryContainer");
-    let on_secondary_container = default_color("onSecondaryContainer");
+    let secondary = get_global_color("secondary");
+    let on_secondary = get_global_color("onSecondary");
+    let secondary_container = get_global_color("secondaryContainer");
+    let on_secondary_container = get_global_color("onSecondaryContainer");
 
     // Assert
     assert!(primary.a() > 0);
@@ -61,8 +55,8 @@ fn test_m3_accent_colors_exist() {
 #[test]
 fn test_m3_outline_colors_exist() {
     // Arrange & Act
-    let outline = default_color("outline");
-    let outline_variant = default_color("outlineVariant");
+    let outline = get_global_color("outline");
+    let outline_variant = get_global_color("outlineVariant");
 
     // Assert
     assert!(outline.a() > 0);
@@ -72,8 +66,8 @@ fn test_m3_outline_colors_exist() {
 #[test]
 fn test_m3_on_surface_colors_exist() {
     // Arrange & Act
-    let on_surface = default_color("onSurface");
-    let on_surface_variant = default_color("onSurfaceVariant");
+    let on_surface = get_global_color("onSurface");
+    let on_surface_variant = get_global_color("onSurfaceVariant");
 
     // Assert
     assert!(on_surface.a() > 0);
@@ -83,10 +77,10 @@ fn test_m3_on_surface_colors_exist() {
 #[test]
 fn test_m3_fixed_colors_exist() {
     // Arrange & Act - M3 fixed colors don't change between light/dark mode
-    let primary_fixed = default_color("primaryFixed");
-    let on_primary_fixed = default_color("onPrimaryFixed");
-    let secondary_fixed = default_color("secondaryFixed");
-    let on_secondary_fixed = default_color("onSecondaryFixed");
+    let primary_fixed = get_global_color("primaryFixed");
+    let on_primary_fixed = get_global_color("onPrimaryFixed");
+    let secondary_fixed = get_global_color("secondaryFixed");
+    let on_secondary_fixed = get_global_color("onSecondaryFixed");
 
     // Assert
     assert!(primary_fixed.a() > 0);
@@ -98,9 +92,9 @@ fn test_m3_fixed_colors_exist() {
 #[test]
 fn test_m3_inverse_colors_exist() {
     // Arrange & Act - Inverse colors for high-contrast elements
-    let inverse_surface = default_color("inverseSurface");
-    let inverse_on_surface = default_color("inverseOnSurface");
-    let inverse_primary = default_color("inversePrimary");
+    let inverse_surface = get_global_color("inverseSurface");
+    let inverse_on_surface = get_global_color("inverseOnSurface");
+    let inverse_primary = get_global_color("inversePrimary");
 
     // Assert
     assert!(inverse_surface.a() > 0);
