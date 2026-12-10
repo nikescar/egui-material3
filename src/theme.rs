@@ -1754,10 +1754,6 @@ where
     let shadow = theme.get_color_by_name("shadow");
 
     // === Selection colors ===
-    // CRITICAL: egui's selection rendering doesn't support alpha transparency!
-    // We MUST use a solid color that contrasts with on_surface text.
-    // Use inverse_surface which is specifically designed to contrast with
-    // on_surface in Material 3 color system (light bg in dark theme, dark bg in light theme).
     visuals.selection.bg_fill = inverse_surface;
     visuals.selection.stroke.color = inverse_primary;
 
