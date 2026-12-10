@@ -382,10 +382,6 @@ pub(crate) struct State {
     focus_request: Option<Date>,
     /// The day cell that had focus when last drawn.
     focused: Option<Date>,
-    /// The year to give keyboard focus to when its cell is drawn.
-    year_focus_request: Option<i32>,
-    /// The rows of the year list shown last frame.
-    years_visible: std::ops::Range<usize>,
     start_text: String,
     end_text: String,
     /// The value the input texts were last filled from.
