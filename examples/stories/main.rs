@@ -380,7 +380,6 @@ impl MaterialApp {
         visuals.panel_fill = surface_container;
         visuals.faint_bg_color = surface_container_low;
         visuals.extreme_bg_color = surface_container_lowest;
-        visuals.code.bg_color = surface_container_highest;
 
         // --- Windows & popups ---
         visuals.window_stroke = egui::Stroke::new(1.0, outline_variant);
