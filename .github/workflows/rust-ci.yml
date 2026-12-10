@@ -53,8 +53,8 @@ jobs:
           sudo apt-get install --no-install-recommends libxkbcommon-x11-0 xvfb
           sudo add-apt-repository ppa:kisak/turtle -y
           sudo apt-get install --no-install-recommends libgl1-mesa-dri mesa-vulkan-drivers
-      - name: Compile doc tests
-        run: cargo test --doc --no-run
+      - name: Run doc tests
+        run: cargo test --doc
       - name: Run unit and integration tests
         env:
           WGPU_BACKEND: gl
