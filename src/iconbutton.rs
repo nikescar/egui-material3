@@ -27,11 +27,7 @@
 //!
 //! Buttons smaller than 48 dp keep a 48 dp touch target (Compose's
 //! `minimumInteractiveComponentSize`): the response, and the space taken in
-//! the layout, is at least 48 x 48 with the container centred in it. Dense
-//! desktop rows can turn that off with
-//! [`MaterialIconButton::min_touch_target`] and shrink the glyph with
-//! [`MaterialIconButton::icon_size`] (16 dp in a 24 dp button, say); both
-//! are pointer-only desktop choices outside the M3 tokens.
+//! the layout, is at least 48 x 48 with the container centred in it.
 //!
 //! An icon-only button has nothing for a screen reader to announce but its
 //! label: give every button a [`MaterialIconButton::label`]. When there is
@@ -48,7 +44,7 @@ use crate::tokens::{
     animate_value_with_spring, state, ColorRole, CornerSize, InteractionState, LayoutDirection,
     SpringSpeed,
 };
-use crate::{Density, MaterialTheme};
+use crate::MaterialTheme;
 
 /// `minimumInteractiveComponentSize`: the smallest touch target, 48 dp.
 pub const MIN_TOUCH_TARGET: f32 = 48.0;
@@ -423,7 +419,7 @@ fn is_symbol_codepoint(text: &str) -> bool {
 pub(crate) fn icon_label(icon: &Icon) -> &str {
     match icon {
         Icon::Symbol(name) if get_material_symbol(name).is_some() => name,
-        Icon::Symbol(_) | Icon::Svg(_) | Icon::Texture(_) | Icon::Glyph { .. } => "",
+        Icon::Symbol(_) | Icon::Svg(_) | Icon::Texture(_) => "",
     }
 }
 
@@ -453,12 +449,10 @@ pub struct MaterialIconButton<'a> {
     selected: Option<&'a mut bool>,
     label: Option<String>,
     enabled: bool,
-    size: Option<IconButtonSize>,
+    size: IconButtonSize,
     width: IconButtonWidth,
     shape: IconButtonShape,
     icon_color_override: Option<Color32>,
-    icon_size: Option<f32>,
-    min_touch_target: Option<bool>,
     action: Option<Box<dyn Fn() + 'a>>,
 }
 
@@ -472,12 +466,10 @@ impl<'a> MaterialIconButton<'a> {
             selected: None,
             label: None,
             enabled: true,
-            size: None,
+            size: IconButtonSize::Small,
             width: IconButtonWidth::Default,
             shape: IconButtonShape::Round,
             icon_color_override: None,
-            icon_size: None,
-            min_touch_target: None,
             action: None,
         }
     }
@@ -516,12 +508,9 @@ impl<'a> MaterialIconButton<'a> {
         self
     }
 
-    /// The size: an [`IconButtonSize`], or a side in points. Without a call
-    /// the button is [`IconButtonSize::Small`] (40 dp), less 4 dp per step of
-    /// the theme's density
-    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)), to 24 dp.
+    /// The size: an [`IconButtonSize`], or a side in points.
     pub fn size(mut self, size: impl Into<IconButtonSize>) -> Self {
-        self.size = Some(size.into());
+        self.size = size.into();
         self
     }
 
@@ -580,41 +569,6 @@ impl<'a> MaterialIconButton<'a> {
         self
     }
 
-    /// The glyph size in points, overriding the size's `IconSize` token
-    /// (20, 24, 32 or 40 dp), such as 16 for a dense toolbar. The
-    /// container keeps its size; the icon is never drawn larger than the
-    /// container. Non-finite or negative values are ignored.
-    ///
-    /// ```
-    /// # egui::__run_test_ui(|ui| {
-    /// use egui_material3::MaterialIconButton;
-    ///
-    /// ui.add(
-    ///     MaterialIconButton::standard("play_arrow")
-    ///         .size(24.0)
-    ///         .icon_size(16.0)
-    ///         .min_touch_target(false)
-    ///         .label("Play"),
-    /// );
-    /// # });
-    /// ```
-    pub fn icon_size(mut self, size: f32) -> Self {
-        self.icon_size = (size.is_finite() && size >= 0.0).then_some(size);
-        self
-    }
-
-    /// Whether a button smaller than [`MIN_TOUCH_TARGET`] (48 dp) still
-    /// takes a 48 x 48 response and layout slot around its container
-    /// (`minimumInteractiveComponentSize`; default `true`). Turn it off in
-    /// dense desktop rows driven by a mouse, where the target would overlap
-    /// its neighbours: the button then takes exactly its container's size.
-    /// Keep it on for touch. Without a call the target is on at the theme's
-    /// density `0` and off below it.
-    pub fn min_touch_target(mut self, enabled: bool) -> Self {
-        self.min_touch_target = Some(enabled);
-        self
-    }
-
     /// Runs `f` when the button is clicked.
     pub fn on_click<F>(mut self, f: F) -> Self
     where
@@ -627,30 +581,9 @@ impl<'a> MaterialIconButton<'a> {
 
 impl Widget for MaterialIconButton<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        let density = MaterialTheme::resolve_density(ui.ctx(), None);
-        let metrics = match self.size {
-            Some(size) => size.metrics(),
-            None if density < 0 => {
-                // The 40 dp button less the density; its 24 dp glyph stays
-                // until the container has under 4 dp above and below it.
-                let small = IconButtonSize::Small.metrics();
-                let height =
-                    Density::new(density).shrink(small.height, Density::MIN_CONTROL_HEIGHT);
-                let icon_size = small.icon_size.min((height - 8.0).max(16.0));
-                IconButtonMetrics {
-                    icon_size,
-                    default_space: (height - icon_size) / 2.0,
-                    ..IconButtonSize::Custom(height).metrics()
-                }
-            }
-            None => IconButtonSize::Small.metrics(),
-        };
+        let metrics = self.size.metrics();
         let visual = Vec2::new(metrics.width(self.width), metrics.height);
-        let target = if self.min_touch_target.unwrap_or(density == 0) {
-            visual.max(Vec2::splat(MIN_TOUCH_TARGET))
-        } else {
-            visual
-        };
+        let target = visual.max(Vec2::splat(MIN_TOUCH_TARGET));
         let (outer, mut response) =
             ui.allocate_exact_size(target, crate::a11y::sense(self.enabled, Sense::click()));
         let rect = Rect::from_center_size(outer.center(), visual);
@@ -732,20 +665,9 @@ impl Widget for MaterialIconButton<'_> {
                 StrokeKind::Inside,
             );
         }
-        crate::paint::paint_state_layer_with_ripple(
-            painter,
-            &response,
-            rect,
-            corner_radius,
-            colors.content,
-            interaction,
-        );
+        crate::paint::paint_state_layer(painter, rect, corner_radius, colors.content, interaction);
 
-        let icon_size = self
-            .icon_size
-            .unwrap_or(metrics.icon_size)
-            .min(rect.width().min(rect.height()));
-        let icon_rect = Rect::from_center_size(rect.center(), Vec2::splat(icon_size));
+        let icon_rect = Rect::from_center_size(rect.center(), Vec2::splat(metrics.icon_size));
         paint_widget_icon(
             painter,
             icon_rect,

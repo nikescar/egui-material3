@@ -7,7 +7,7 @@ use crate::{button::MaterialButton, MaterialTheme};
 use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Stroke},
-    EventFilter, FontId, Id, Key, Modifiers, Rect, Response, Role, Sense, Ui, Vec2, Widget,
+    FontId, Id, Rect, Response, Sense, Ui, Vec2, Widget,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -444,28 +444,8 @@ impl<'a> MaterialDataTable<'a> {
         style.visuals.faint_bg_color = stripe_color;
         ui.set_style(style);
 
-        // Keyboard: the table is one Tab stop over its header controls and
-        // its rows (see `table_keyboard`).
-        let header_checkbox_id = table_id.with("header_checkbox");
-        let mut header_ids = Vec::new();
-        if allow_selection && theme.show_checkbox_column {
-            header_ids.push(header_checkbox_id);
-        }
-        for (col_idx, column) in columns.iter().enumerate() {
-            if column.sortable {
-                header_ids.push(table_id.with(format!("column_header_{}", col_idx)));
-            }
-        }
-        let row_ids: Vec<Id> = (0..rows.len())
-            .map(|row_idx| table_id.with(("keyboard_row", row_idx)))
-            .collect();
-        let keys = table_keyboard(ui, table_id, &header_ids, &row_ids);
-        let control_sense =
-            |id: Id| crate::navigation::roving_sense(Sense::click(), keys.stop == Some(id));
-
         let desired_size = Vec2::new(total_width, total_height);
-        // Clickable, but no Tab stop: the keyboard reaches the rows instead.
-        let (rect, response) = ui.allocate_exact_size(desired_size, Sense::CLICK);
+        let (rect, response) = ui.allocate_exact_size(desired_size, Sense::click());
         // Ensure the allocated rect is marked as used to advance the cursor properly
         ui.advance_cursor_after_rect(rect);
 
@@ -539,23 +519,9 @@ impl<'a> MaterialDataTable<'a> {
                 }
 
                 // Handle header checkbox click
-                let checkbox_response = ui.interact(
-                    checkbox_inner_rect,
-                    header_checkbox_id,
-                    control_sense(header_checkbox_id),
-                );
-                crate::a11y::toggle(
-                    &checkbox_response,
-                    Role::CheckBox,
-                    true,
-                    "Select all rows",
-                    state.header_checkbox,
-                );
-                crate::paint::paint_focus_ring_if_focused(
-                    ui.painter(),
-                    &checkbox_response,
-                    CornerRadius::same(2),
-                );
+                let header_checkbox_id = table_id.with("header_checkbox");
+                let checkbox_response =
+                    ui.interact(checkbox_inner_rect, header_checkbox_id, Sense::click());
                 if checkbox_response.clicked() {
                     state.header_checkbox = !state.header_checkbox;
                     // Only update non-readonly rows
@@ -631,13 +597,7 @@ impl<'a> MaterialDataTable<'a> {
                 if column.sortable {
                     let header_click_id = table_id.with(format!("column_header_{}", col_idx));
                     let mut header_response =
-                        ui.interact(col_rect, header_click_id, control_sense(header_click_id));
-                    crate::a11y::button(&header_response, true, &column.title);
-                    crate::paint::paint_focus_ring_if_focused(
-                        ui.painter(),
-                        &header_response,
-                        CornerRadius::ZERO,
-                    );
+                        ui.interact(col_rect, header_click_id, Sense::click());
 
                     // Show tooltip if available
                     if let Some(ref tooltip) = column.tooltip {
@@ -810,36 +770,6 @@ impl<'a> MaterialDataTable<'a> {
                 ui.painter()
                     .rect_filled(row_rect, CornerRadius::ZERO, row_bg);
 
-                // The row's keyboard target: focusable when it is the
-                // table's Tab stop, and never clicked (the cells take the
-                // pointer).
-                if let Some(&row_id) = row_ids.get(row_idx) {
-                    let sense = if keys.stop == Some(row_id) {
-                        Sense::FOCUSABLE
-                    } else {
-                        Sense::hover()
-                    };
-                    let row_response = ui.interact(row_rect, row_id, sense);
-                    let label = row
-                        .cells
-                        .iter()
-                        .filter_map(|cell| match &cell.content {
-                            CellContent::Text(t) => Some(t.text()),
-                            CellContent::Widget(_) => None,
-                        })
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    crate::a11y::describe(&row_response, Role::Row, true, &label, None);
-                    ui.ctx().accesskit_node_builder(row_id, |node| {
-                        node.set_selected(row_selected);
-                    });
-                    crate::paint::paint_focus_ring_if_focused(
-                        ui.painter(),
-                        &row_response,
-                        CornerRadius::ZERO,
-                    );
-                }
-
                 // Draw divider below row — skip when a drawer immediately follows
                 let row_has_open_drawer = allow_drawer
                     && row.drawer.is_some()
@@ -920,12 +850,9 @@ impl<'a> MaterialDataTable<'a> {
 
                     // Handle row checkbox click
                     let row_checkbox_id = table_id.with(format!("row_checkbox_{}", row_idx));
-                    // Pointer only: Space on the focused row toggles it.
                     let checkbox_response =
-                        ui.interact(checkbox_inner_rect, row_checkbox_id, Sense::CLICK);
-                    let toggled =
-                        checkbox_response.clicked() || keys.toggle_selection == Some(row_idx);
-                    if toggled && !row.readonly {
+                        ui.interact(checkbox_inner_rect, row_checkbox_id, Sense::click());
+                    if checkbox_response.clicked() && !row.readonly {
                         if let Some(selected) = state.selected_rows.get_mut(row_idx) {
                             *selected = !*selected;
                         }
@@ -992,13 +919,8 @@ impl<'a> MaterialDataTable<'a> {
                         }
 
                         let arrow_id = table_id.with(format!("drawer_arrow_{}", row_idx));
-                        // Pointer only: Right and Left on the focused row
-                        // open and close the drawer.
-                        let arrow_response = ui.interact(arrow_area_rect, arrow_id, Sense::CLICK);
-                        let keyed = keys
-                            .drawer
-                            .is_some_and(|(r, open)| r == row_idx && open != is_open);
-                        if arrow_response.clicked() || keyed {
+                        let arrow_response = ui.interact(arrow_area_rect, arrow_id, Sense::click());
+                        if arrow_response.clicked() {
                             if is_open {
                                 state.drawer_open_rows.remove(&row_idx);
                             } else {
@@ -1094,7 +1016,7 @@ impl<'a> MaterialDataTable<'a> {
                                 ui.scope_builder(
                                     egui::UiBuilder::new().max_rect(edit_rect),
                                     |ui| {
-                                        let editor = ui.add(
+                                        ui.add(
                                             egui::TextEdit::singleline(edit_text)
                                                 .id_salt(table_id.with((
                                                     "cell_edit",
@@ -1103,12 +1025,6 @@ impl<'a> MaterialDataTable<'a> {
                                                 )))
                                                 .desired_width(column.width - 16.0),
                                         );
-                                        // Screen readers name the editor by
-                                        // its column and row.
-                                        let name = format!("{}, row {}", column.title, row_idx + 1);
-                                        ui.ctx().accesskit_node_builder(editor.id, |node| {
-                                            node.set_label(name);
-                                        });
                                     },
                                 );
                             }
@@ -1558,90 +1474,4 @@ mod style_tests {
             "widgets after the table must keep the caller's style"
         );
     }
-}
-
-/// What the keyboard asked a data table to do this frame.
-#[derive(Debug, Default)]
-struct TableKeys {
-    /// The table's one Tab stop: a header control or a row.
-    stop: Option<Id>,
-    /// The row whose selection Space toggled.
-    toggle_selection: Option<usize>,
-    /// The row whose drawer Right (`true`) or Left (`false`) opens or
-    /// closes.
-    drawer: Option<(usize, bool)>,
-}
-
-/// The data table's keyboard model, a WAI-ARIA grid with one Tab stop: the
-/// control or row that last had focus (at first the first row). The header
-/// row holds the select-all checkbox and the sortable column headers, with
-/// Left/Right (and Home/End) between them and Down to the first row; Enter
-/// or Space activates one. Among the rows Up/Down move (Up from the first
-/// row goes to the header), Home/End go to the first and last row, Space
-/// toggles the row's selection and Right/Left open and close its drawer.
-fn table_keyboard(ui: &Ui, table_id: Id, header: &[Id], rows: &[Id]) -> TableKeys {
-    let stop_key = table_id.with("keyboard_stop");
-    let all: Vec<(Id, bool)> = header.iter().chain(rows).map(|id| (*id, true)).collect();
-    let mut keys = TableKeys::default();
-    let focused = ui
-        .memory(|m| m.focused())
-        .filter(|f| all.iter().any(|(id, _)| id == f));
-    if let Some(focused) = focused {
-        ui.memory_mut(|m| {
-            m.set_focus_lock_filter(
-                focused,
-                EventFilter {
-                    horizontal_arrows: true,
-                    vertical_arrows: true,
-                    ..Default::default()
-                },
-            );
-        });
-        let pressed = |key| ui.ctx().input_mut(|i| i.consume_key(Modifiers::NONE, key));
-        let mut target = None;
-        if let Some(h) = header.iter().position(|id| *id == focused) {
-            if pressed(Key::ArrowRight) {
-                target = header.get(h + 1);
-            } else if pressed(Key::ArrowLeft) {
-                target = h.checked_sub(1).and_then(|p| header.get(p));
-            } else if pressed(Key::Home) {
-                target = header.first();
-            } else if pressed(Key::End) {
-                target = header.last();
-            } else if pressed(Key::ArrowDown) {
-                target = rows.first();
-            }
-        } else if let Some(r) = rows.iter().position(|id| *id == focused) {
-            if pressed(Key::ArrowDown) {
-                target = rows.get(r + 1);
-            } else if pressed(Key::ArrowUp) {
-                target = match r.checked_sub(1) {
-                    Some(p) => rows.get(p),
-                    None => header.first(),
-                };
-            } else if pressed(Key::Home) {
-                target = rows.first();
-            } else if pressed(Key::End) {
-                target = rows.last();
-            } else if pressed(Key::Space) {
-                keys.toggle_selection = Some(r);
-            } else if pressed(Key::ArrowRight) {
-                keys.drawer = Some((r, true));
-            } else if pressed(Key::ArrowLeft) {
-                keys.drawer = Some((r, false));
-            }
-        }
-        if let Some(&target) = target {
-            ui.memory_mut(|m| m.request_focus(target));
-        }
-        let now = target.copied().unwrap_or(focused);
-        ui.data_mut(|d| d.insert_temp(stop_key, now));
-    }
-    let remembered = ui
-        .data(|d| d.get_temp::<Id>(stop_key))
-        .and_then(|stop| all.iter().position(|(id, _)| *id == stop));
-    let first_row = if rows.is_empty() { 0 } else { header.len() };
-    let stop = crate::navigation::tab_stop(ui.ctx(), &all, remembered.or(Some(first_row)));
-    keys.stop = stop.and_then(|i| all.get(i)).map(|(id, _)| *id);
-    keys
 }

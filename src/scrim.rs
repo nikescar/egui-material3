@@ -143,15 +143,6 @@ impl Transition {
     pub fn animate(&self, ctx: &Context, id: Id, shown: bool) -> f32 {
         let now = ctx.input(|i| i.time);
         let target = if shown { 1.0 } else { 0.0 };
-        if crate::tokens::motion::reduce_motion(ctx) {
-            let rest = TransitionState {
-                shown,
-                start_time: now,
-                from: target,
-            };
-            ctx.data_mut(|d| d.insert_temp(id, rest));
-            return target;
-        }
         let previous = ctx.data(|d| d.get_temp::<TransitionState>(id));
         let state = match previous {
             Some(s) if s.shown == shown => s,
@@ -211,20 +202,14 @@ pub(crate) struct FocusReturn {
     /// the app is still behind the modal layer, and egui drops focus from
     /// widgets there.
     pending: Option<Id>,
-    /// The modal was opened from the keyboard and its first focusable
-    /// control has not taken focus yet.
-    focus_first: bool,
 }
 
 impl FocusReturn {
-    /// Call once per frame, before showing the modal, with whether it is
-    /// open. On opening, the focused widget outside the modal is
-    /// remembered and loses focus, so Tab starts inside the modal; when
-    /// one had focus (the modal was opened from the keyboard), the first
-    /// focusable control of the modal's layer (the foreground layer `id`,
-    /// as [`modal_area`] makes it) takes focus once it is laid out. On
-    /// closing (and again on the next frame, once the app is out from under
-    /// the modal layer), focus goes back to the remembered widget.
+    /// Call once per frame with whether the modal is open. On opening, the
+    /// focused widget outside the modal is remembered and loses focus, so
+    /// Tab starts inside the modal; on closing (and again on the next
+    /// frame, once the app is out from under the modal layer), focus goes
+    /// back to it.
     pub(crate) fn update(ctx: &Context, id: Id, open: bool) {
         let state_id = id.with("focus_return");
         let state = ctx
@@ -240,12 +225,11 @@ impl FocusReturn {
                     was_open: true,
                     previous,
                     pending: None,
-                    focus_first: previous.is_some(),
                 }
             }
             (true, false) => {
                 if let Some(previous) = state.previous {
-                    crate::a11y::refocus_next_frame(ctx, previous);
+                    ctx.memory_mut(|m| m.request_focus(previous));
                 }
                 FocusReturn {
                     pending: state.previous,
@@ -257,28 +241,6 @@ impl FocusReturn {
                     ctx.memory_mut(|m| m.request_focus(pending));
                 }
                 FocusReturn::default()
-            }
-            (true, true) if state.focus_first => {
-                let layer = egui::LayerId::new(egui::Order::Foreground, id);
-                let focused = ctx.memory(|m| m.focused());
-                let first = crate::a11y::first_focusable(ctx, layer, false);
-                match (focused, first) {
-                    // Something took focus first (a click): leave it.
-                    (Some(_), _) => FocusReturn {
-                        focus_first: false,
-                        ..state
-                    },
-                    (None, Some(first)) => {
-                        ctx.memory_mut(|m| m.request_focus(first));
-                        FocusReturn {
-                            focus_first: false,
-                            ..state
-                        }
-                    }
-                    // Not laid out (enabled) yet: an area's first frame is
-                    // an invisible sizing pass.
-                    (None, None) => state,
-                }
             }
             (true, true) => state,
         };

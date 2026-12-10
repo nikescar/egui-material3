@@ -115,11 +115,6 @@ pub enum ImageListVariant {
 /// Image lists display a collection of images in an organized grid.
 /// They're commonly used to display a collection of photos or other images.
 ///
-/// The grid is one Tab stop (the tile that last had focus, at first the
-/// first): Left and Right move through the tiles in reading order, Up and
-/// Down to the tile above or below, Home and End to the first and last,
-/// and Space or Enter clicks the focused tile.
-///
 /// ```rust,no_run
 /// # use egui_material3::MaterialImageList;
 /// # egui::__run_test_ui(|ui| {
@@ -630,26 +625,6 @@ impl Widget for MaterialImageList<'_> {
         ui.painter()
             .rect_filled(rect, corner_radius, m3.color(ColorRole::Surface));
 
-        let item_id_of = |index: usize, item: &ImageListItem<'_>| {
-            if let Some(ref salt) = id_salt {
-                egui::Id::unique((salt, "image_item", index))
-            } else {
-                egui::Id::unique(("image_item", index, &item.label))
-            }
-        };
-        // One Tab stop for the grid (the tile that last had focus, at first
-        // the first); the arrow keys move between tiles.
-        let group: Vec<(egui::Id, bool)> = items
-            .iter()
-            .enumerate()
-            .map(|(index, item)| (item_id_of(index, item), true))
-            .collect();
-        let stop_key = response.id.with("image_list_stop");
-        let remembered = ui
-            .data(|d| d.get_temp::<egui::Id>(stop_key))
-            .and_then(|stop| group.iter().position(|(id, _)| *id == stop));
-        let stop = crate::navigation::tab_stop(ui.ctx(), &group, remembered);
-
         for (index, item) in items.iter().enumerate() {
             let row = index / columns;
             let col = index % columns;
@@ -734,16 +709,13 @@ impl Widget for MaterialImageList<'_> {
             }
 
             // M3 state layer (StateTokens) of onSurface over the tile.
-            crate::paint::paint_state_layer_animated(
+            crate::paint::paint_state_layer(
                 ui.painter(),
-                item_response.id,
                 item_rect,
                 corner_radius,
                 on_surface,
                 InteractionState::from_response(&item_response),
             );
-
-            crate::paint::paint_focus_ring_if_focused(ui.painter(), &item_response, corner_radius);
 
             if text_protected {
                 // A dark band keeps white text readable over any image.
@@ -802,19 +774,6 @@ impl Widget for MaterialImageList<'_> {
                     );
                 }
             }
-        }
-
-        // Tiles are laid out left to right in every layout direction, so
-        // Left and Right are not mirrored.
-        let moved = crate::navigation::rove_grid(ui, &group, columns, false);
-        let focused = moved.or_else(|| {
-            group
-                .iter()
-                .position(|(id, _)| ui.memory(|m| m.has_focus(*id)))
-        });
-        if let Some((id, _)) = focused.and_then(|index| group.get(index)) {
-            let id = *id;
-            ui.data_mut(|d| d.insert_temp(stop_key, id));
         }
 
         response

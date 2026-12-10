@@ -19,20 +19,8 @@
 //! - **Disabled**: content in `onSurface` at 38%; the filled container at
 //!   4%, the outline at 12%.
 //! - **Caret**: `primary`, `error` in error.
-//! - **Density**: [`MaterialInput::density`] (`0` to `-3`) or
-//!   [`MaterialInput::compact`] shorten the container to as little as 32 dp
-//!   for tables and toolbars, and the desktop steps `-4` and `-5` to 28 and
-//!   24 dp (non-token values for dense desktop panels; see
-//!   [`MIN_DESKTOP_DENSITY`]). [`MaterialInput::height`] sets the container
-//!   height directly and [`MaterialInput::font`] the text font. A dense
-//!   field paints no floating label (the label becomes the placeholder)
-//!   but keeps it as the accessible name, and its icons shrink to fit.
-//! - **Icons**: the leading and trailing slots take any [`Icon`]: a
-//!   Material Symbol name, an SVG, a texture, or a glyph from the app's
-//!   own icon font ([`Icon::glyph`]).
 
-use crate::icon::Icon;
-use crate::paint::paint_state_layer_with_ripple;
+use crate::paint::paint_state_layer;
 use crate::tokens::motion::DURATION_SHORT3;
 use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{ColorRole, CubicBezier, InteractionState, LayoutDirection, TypeRole};
@@ -74,48 +62,6 @@ const NOTCH_PADDING: f32 = 4.0;
 const SUPPORTING_TOP_PADDING: f32 = 4.0;
 /// Space between a prefix or suffix and the text.
 const PREFIX_SUFFIX_PADDING: f32 = 2.0;
-/// The densest step of the 8 dp density scale (32 dp), the one
-/// [`MaterialInput::compact`] and the number field's `compact` use.
-pub const MIN_DENSITY: i8 = -3;
-/// The densest density [`MaterialInput::density`] accepts. Below
-/// [`MIN_DENSITY`] come two desktop steps, `-4` (28 dp) and `-5` (24 dp),
-/// for dense desktop panels and inspectors driven by a mouse. They are
-/// not Material 3 token values (no M3 text field is shorter than the
-/// 32 dp compact one) and are too small for touch.
-pub const MIN_DESKTOP_DENSITY: i8 = -5;
-/// The container height at density `-4`: a desktop value, not a token.
-pub const DESKTOP_DENSITY_28: f32 = 28.0;
-/// The container height at density `-5`: a desktop value, not a token.
-pub const DESKTOP_DENSITY_24: f32 = 24.0;
-/// The space a dense field's icon leaves above and below it: the icon
-/// shrinks from 24 dp once the container is shorter than 32 dp (20 dp in
-/// a 28 dp field, 16 dp in a 24 dp one).
-const DENSE_ICON_INSET: f32 = 4.0;
-/// How much each density step below zero takes off the container height:
-/// 56 dp at 0, 48, 40, and 32 dp at -3 (the 32 dp of
-/// `MaterialSelect::compact`). Compose's text fields have no density
-/// parameter; the step is chosen so the densest field matches the compact
-/// select and the 32 dp minimum touch-free desktop control.
-pub const DENSITY_STEP: f32 = 8.0;
-
-/// The container height of a one-line field at `density` (clamped to
-/// [`MIN_DESKTOP_DENSITY`]`..=0`): 56, 48, 40 and 32 dp for `0` to `-3`,
-/// then the desktop values 28 and 24 dp for `-4` and `-5`.
-pub fn container_height_for_density(density: i8) -> f32 {
-    match density.clamp(MIN_DESKTOP_DENSITY, 0) {
-        -5 => DESKTOP_DENSITY_24,
-        -4 => DESKTOP_DENSITY_28,
-        density => CONTAINER_HEIGHT + DENSITY_STEP * f32::from(density),
-    }
-}
-
-/// The icon size in a field whose container is `container_height` tall:
-/// the 24 dp `LeadingIconSize`, less in a container under 32 dp.
-fn icon_size_for(container_height: f32) -> f32 {
-    ICON_SIZE
-        .min(container_height - 2.0 * DENSE_ICON_INSET)
-        .max(0.0)
-}
 
 /// Material Design text input field following Material Design 3 specifications
 ///
@@ -164,8 +110,8 @@ pub struct MaterialInput<'a> {
     placeholder: Option<String>,
     helper_text: Option<String>,
     error_text: Option<String>,
-    leading_icon: Option<Icon>,
-    trailing_icon: Option<Icon>,
+    leading_icon: Option<String>,
+    trailing_icon: Option<String>,
     trailing_icon_label: Option<String>,
     prefix: Option<String>,
     suffix: Option<String>,
@@ -234,12 +180,7 @@ impl<'a> MaterialInput<'a> {
             multiline: false,
             min_lines: 1,
             width: None,
-            fill_width: false,
-            density: None,
-            height: None,
-            font: None,
             id_salt: None,
-            edit_id: None,
         }
     }
 
@@ -275,28 +216,14 @@ impl<'a> MaterialInput<'a> {
         self
     }
 
-    /// Set the leading icon: a Material Symbol name, or any [`Icon`] (an
-    /// SVG, a texture, or a glyph from the app's own icon font).
-    ///
-    /// ```rust
-    /// # egui::__run_test_ui(|ui| {
-    /// use egui_material3::{Icon, MaterialInput};
-    ///
-    /// let mut filter = String::new();
-    /// // A glyph from a font the app registered as "app-icons".
-    /// let funnel = Icon::glyph('\u{e900}', egui::FontFamily::Name("app-icons".into()));
-    /// # let funnel = Icon::from("filter_list");
-    /// ui.add(MaterialInput::outlined(&mut filter).density(-4).leading_icon(funnel));
-    /// # });
-    /// ```
-    pub fn leading_icon(mut self, icon: impl Into<Icon>) -> Self {
+    /// Set the leading icon (Material Symbol name)
+    pub fn leading_icon(mut self, icon: impl Into<String>) -> Self {
         self.leading_icon = Some(icon.into());
         self
     }
 
-    /// Set the trailing icon (a Material Symbol name, or any [`Icon`]),
-    /// drawn as decoration.
-    pub fn trailing_icon(mut self, icon: impl Into<Icon>) -> Self {
+    /// Set the trailing icon (Material Symbol name), drawn as decoration.
+    pub fn trailing_icon(mut self, icon: impl Into<String>) -> Self {
         self.trailing_icon = Some(icon.into());
         self
     }
@@ -304,7 +231,11 @@ impl<'a> MaterialInput<'a> {
     /// Set a clickable trailing icon: a button named `label` for screen
     /// readers. [`TextFieldResponse::trailing_icon_clicked`] reports clicks
     /// (use [`Self::show`] instead of `ui.add`).
-    pub fn trailing_icon_button(mut self, icon: impl Into<Icon>, label: impl Into<String>) -> Self {
+    pub fn trailing_icon_button(
+        mut self,
+        icon: impl Into<String>,
+        label: impl Into<String>,
+    ) -> Self {
         self.trailing_icon = Some(icon.into());
         self.trailing_icon_label = Some(label.into());
         self
@@ -385,100 +316,12 @@ impl<'a> MaterialInput<'a> {
         self
     }
 
-    /// Fill the available width, overriding [`Self::width`] (the default
-    /// when no width is set).
-    pub fn fill_width(mut self, fill: bool) -> Self {
-        self.fill_width = fill;
-        self
-    }
-
-    /// Density from `0` (the 56 dp default) down to `-3` (32 dp), each step
-    /// 8 dp shorter, then the desktop steps `-4` (28 dp) and `-5` (24 dp),
-    /// which are not Material 3 token values (see [`MIN_DESKTOP_DENSITY`]);
-    /// values outside the range are clamped. Below zero the label is not
-    /// painted: it becomes the placeholder (unless one is set) and stays
-    /// the field's accessible name. Focus, error and disabled colours are
-    /// unchanged. Under 32 dp the icons shrink to leave 4 dp above and
-    /// below; pair the desktop steps with a smaller [`font`](Self::font)
-    /// if the 24 dp `BodyLarge` line is too tall.
-    ///
-    /// Without a call the theme's density applies
-    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)), through
-    /// this same table; an explicit call, `compact` included, wins.
-    pub fn density(mut self, density: i8) -> Self {
-        self.density = Some(density.clamp(MIN_DESKTOP_DENSITY, 0));
-        self
-    }
-
-    /// An explicit container height in points, overriding
-    /// [`density`](Self::density). Below 56 dp the field is dense (no
-    /// floating label, as with a negative density). A one-line field is
-    /// exactly this tall, with the text centred and clipped to it; a
-    /// multi-line field grows with its text from here. Like the desktop
-    /// densities this is not a token value. Non-finite values are ignored
-    /// and the height is at least 1.
-    ///
-    /// ```rust
-    /// # egui::__run_test_ui(|ui| {
-    /// use egui_material3::MaterialInput;
-    ///
-    /// let mut name = String::from("Track 1");
-    /// ui.add(
-    ///     MaterialInput::filled(&mut name)
-    ///         .height(22.0)
-    ///         .font(egui::FontId::proportional(12.0))
-    ///         .label("Track name"),
-    /// );
-    /// # });
-    /// ```
-    pub fn height(mut self, height: f32) -> Self {
-        self.height = height.is_finite().then(|| height.max(1.0));
-        self
-    }
-
-    /// The font of the text, placeholder, prefix and suffix, instead of
-    /// `BodyLarge` (16 / 24 dp). The line height follows the font, so a
-    /// smaller font centres in a dense container. The floating label keeps
-    /// its `BodyLarge`/`BodySmall` sizes.
-    pub fn font(mut self, font: FontId) -> Self {
-        self.font = Some(font);
-        self
-    }
-
-    /// Compact mode: a 32 dp field without a floating label, for tables and
-    /// toolbars (density `-3`, like `MaterialSelect::compact`). `false`
-    /// returns to the default density.
-    pub fn compact(mut self, compact: bool) -> Self {
-        self.density = Some(if compact { MIN_DENSITY } else { 0 });
-        self
-    }
-
     /// Derive the field's ids from `salt` instead of its position in the
     /// layout, so its focus and animation state follow it when other
     /// widgets are added or removed before it.
     pub fn id_salt(mut self, salt: impl crate::a11y::AsIdSalt) -> Self {
         self.id_salt = Some(crate::a11y::IdSalt::new(salt));
         self
-    }
-
-    /// Use `id` as the id of the inner `TextEdit`, so the app can find it:
-    /// `ctx.memory_mut(|m| m.request_focus(id))` focuses the field (a
-    /// Ctrl+F search box) and `ctx.memory(|m| m.has_focus(id))` asks.
-    /// The response's `id` is this id too. Without it the id is derived
-    /// from [`Self::id_salt`] (see [`Self::edit_id_for_salt`]) or, with
-    /// neither, from the field's position in the layout.
-    pub fn edit_id(mut self, id: egui::Id) -> Self {
-        self.edit_id = Some(id);
-        self
-    }
-
-    /// The id of the inner `TextEdit` of a field built with
-    /// `.id_salt(salt)` in `ui`, without a call to [`Self::edit_id`]. It
-    /// depends on `ui`'s own id, so ask from the same parent `ui` that adds
-    /// the field.
-    pub fn edit_id_for_salt(ui: &Ui, salt: impl egui::AsIdSalt) -> egui::Id {
-        ui.make_persistent_id(egui::IdSalt::new(salt))
-            .with("text_edit")
     }
 
     /// Show the field, returning its response and whether the trailing icon
@@ -505,54 +348,24 @@ impl<'a> MaterialInput<'a> {
             multiline,
             min_lines,
             width,
-            fill_width,
-            density,
-            height,
-            font,
             id_salt,
-            edit_id,
         } = self;
 
         let ctx = ui.ctx().clone();
         let theme = MaterialTheme::of(&ctx);
         let enabled = enabled && ui.is_enabled();
-        let density = MaterialTheme::resolve_density(&ctx, density);
         let body = TypeRole::BodyLarge.style();
-        let body_line_height = body.scaled(&ctx).line_height;
-        let (font, line_height) = match font {
-            Some(font) => {
-                let line_height = ctx.fonts_mut(|f| f.row_height(&font));
-                (font, line_height)
-            }
-            None => (body.font_id(&ctx), body_line_height),
-        };
-
-        // A dense field has no room for a floating label: the label is the
-        // placeholder instead, and the accessible name either way.
-        let min_container_height = height.unwrap_or_else(|| container_height_for_density(density));
-        let dense = density < 0 || min_container_height < CONTAINER_HEIGHT;
-        let accessible_name = label.clone();
-        let (label, placeholder) = if dense {
-            (None, placeholder.or(label))
-        } else {
-            (label, placeholder)
-        };
+        let font = body.font_id(&ctx);
 
         // Horizontal layout: icons push the text in to 52 dp.
-        let width = match width {
-            Some(width) if !fill_width => width,
-            Some(_) | None => ui.available_width(),
-        };
-        let icon_size = icon_size_for(min_container_height);
-        // 52 dp at the full icon size; less beside a shrunken one.
-        let text_padding_with_icon = TEXT_PADDING_WITH_ICON - (ICON_SIZE - icon_size);
+        let width = width.unwrap_or_else(|| ui.available_width());
         let text_start = if leading_icon.is_some() {
-            text_padding_with_icon
+            TEXT_PADDING_WITH_ICON
         } else {
             HORIZONTAL_PADDING
         };
         let text_end = if trailing_icon.is_some() {
-            text_padding_with_icon
+            TEXT_PADDING_WITH_ICON
         } else {
             HORIZONTAL_PADDING
         };
@@ -574,19 +387,8 @@ impl<'a> MaterialInput<'a> {
         // the floated label (8 dp + 16 dp label line); otherwise it is
         // centred with 16 dp above and below.
         let has_label = label.is_some();
-        // A dense field centres one line in its shorter container.
-        // A one-line field of an explicit height is exactly that tall: its
-        // line shrinks to fit when the font's line is taller.
-        let fixed_height = height.filter(|_| !multiline);
-        let line_height = match fixed_height {
-            Some(height) => line_height.min(height),
-            None => line_height,
-        };
         let (top_padding, bottom_padding) = if variant == InputVariant::Filled && has_label {
             (24.0, 8.0)
-        } else if dense {
-            let padding = ((min_container_height - line_height) / 2.0).max(0.0);
-            (padding, padding)
         } else {
             (16.0, 16.0)
         };
@@ -598,14 +400,11 @@ impl<'a> MaterialInput<'a> {
                 .painter()
                 .layout_no_wrap("A".into(), font.clone(), Color32::WHITE);
             let rows = galley.rows.len().max(min_lines) as f32;
-            (rows * row.size().y).max(line_height)
+            (rows * row.size().y).max(body.line_height)
         } else {
-            line_height
+            body.line_height
         };
-        let container_height = match fixed_height {
-            Some(height) => height,
-            None => (top_padding + input_height + bottom_padding).max(min_container_height),
-        };
+        let container_height = (top_padding + input_height + bottom_padding).max(CONTAINER_HEIGHT);
 
         let supporting = if is_error {
             error_text.or(helper_text)
@@ -620,7 +419,7 @@ impl<'a> MaterialInput<'a> {
             }
         });
         let supporting_height = if supporting.is_some() || counter.is_some() {
-            SUPPORTING_TOP_PADDING + TypeRole::BodySmall.style().scaled(&ctx).line_height
+            SUPPORTING_TOP_PADDING + TypeRole::BodySmall.style().line_height
         } else {
             0.0
         };
@@ -630,7 +429,7 @@ impl<'a> MaterialInput<'a> {
             Sense::hover(),
         );
         let id = id_salt.map_or(allocated.id, |salt| ui.make_persistent_id(salt));
-        let edit_id = edit_id.unwrap_or_else(|| id.with("text_edit"));
+        let edit_id = id.with("text_edit");
         let container_rect =
             Rect::from_min_size(total_rect.min, Vec2::new(width, container_height));
         // Clicks on the container outside the text focus the text. Not
@@ -644,6 +443,9 @@ impl<'a> MaterialInput<'a> {
                 Sense::hover()
             },
         );
+        if container.clicked() {
+            ctx.memory_mut(|m| m.request_focus(edit_id));
+        }
         let was_focused = ctx.memory(|m| m.has_focus(edit_id));
 
         // Colours that do not depend on this frame's focus or hover.
@@ -673,14 +475,6 @@ impl<'a> MaterialInput<'a> {
         let text_response = {
             // A child that does not allocate: the field already holds its space.
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(input_rect));
-            if fixed_height.is_some() {
-                // A fixed-height field clips text taller than its container.
-                child.set_clip_rect(container_rect.intersect(child.clip_rect()));
-            }
-            // A one-line TextEdit is at least `interact_size.y` (20) tall;
-            // a line shorter than that must not push past the container.
-            let interact = &mut child.spacing_mut().interact_size.y;
-            *interact = interact.min(input_rect.height());
             let ui = &mut child;
             let visuals = ui.visuals_mut();
             visuals.text_cursor.stroke.color = base.caret;
@@ -708,15 +502,6 @@ impl<'a> MaterialInput<'a> {
                 ui.add(options.build(text))
             }
         };
-        // A click on the container outside the text focuses the text. Asked
-        // only after the TextEdit is laid out: a TextEdit gives its focus up
-        // on a click outside its own rect (`clicked_elsewhere`), so a request
-        // made before it ran was surrendered in the same frame and the field
-        // never took focus.
-        if container.clicked() {
-            ctx.memory_mut(|m| m.request_focus(edit_id));
-            ctx.request_repaint();
-        }
 
         // Text set from outside can be longer than the limit; cut it on a
         // character boundary (a byte index could split a character).
@@ -728,11 +513,11 @@ impl<'a> MaterialInput<'a> {
 
         let painter = ui.painter().clone();
         let leading_center = Pos2::new(
-            container_rect.left() + ICON_PADDING + icon_size / 2.0,
+            container_rect.left() + ICON_PADDING + ICON_SIZE / 2.0,
             container_rect.center().y,
         );
         let trailing_center = Pos2::new(
-            container_rect.right() - ICON_PADDING - icon_size / 2.0,
+            container_rect.right() - ICON_PADDING - ICON_SIZE / 2.0,
             container_rect.center().y,
         );
 
@@ -740,11 +525,7 @@ impl<'a> MaterialInput<'a> {
         let mut trailing_hovered = false;
         let trailing_button = match (&trailing_icon, &trailing_icon_label) {
             (Some(_), Some(button_label)) => {
-                // The 40 dp icon-button state layer, no taller than the field.
-                let rect = Rect::from_center_size(
-                    trailing_center,
-                    Vec2::splat(40.0_f32.min(container_height)),
-                );
+                let rect = Rect::from_center_size(trailing_center, Vec2::splat(40.0));
                 let response = ui.interact(
                     rect,
                     id.with("trailing_icon"),
@@ -810,7 +591,7 @@ impl<'a> MaterialInput<'a> {
         // Prefix and suffix fade in with the label.
         let affix_color = colors.affix.gamma_multiply(progress);
         let affix_y = if multiline {
-            input_rect.top() + body_line_height / 2.0
+            input_rect.top() + body.line_height / 2.0
         } else {
             input_rect.center().y
         };
@@ -833,38 +614,20 @@ impl<'a> MaterialInput<'a> {
             );
         }
 
-        let direction = theme.layout_direction;
-        let icon_rect = |center: Pos2| Rect::from_center_size(center, Vec2::splat(icon_size));
         if let Some(icon) = &leading_icon {
-            crate::iconbutton::paint_widget_icon(
-                &painter,
-                icon_rect(leading_center),
-                icon,
-                false,
-                colors.leading_icon,
-                direction,
-            );
+            paint_icon(&painter, leading_center, icon, colors.leading_icon);
         }
         if let Some(icon) = &trailing_icon {
             if let Some(button) = &trailing_button {
-                let radius = (button.rect.height() / 2.0).round().clamp(0.0, 255.0) as u8;
-                paint_state_layer_with_ripple(
+                paint_state_layer(
                     &painter,
-                    button,
                     button.rect,
-                    radius,
+                    20,
                     colors.trailing_icon,
                     InteractionState::from_response(button),
                 );
             }
-            crate::iconbutton::paint_widget_icon(
-                &painter,
-                icon_rect(trailing_center),
-                icon,
-                false,
-                colors.trailing_icon,
-                direction,
-            );
+            paint_icon(&painter, trailing_center, icon, colors.trailing_icon);
         }
 
         if supporting_height > 0.0 {
@@ -1110,13 +873,7 @@ fn emphasized(t: f32) -> f32 {
 /// The label float progress (0 resting, 1 floated), animated over 150 ms on
 /// the emphasized easing curve.
 pub(crate) fn label_progress(ctx: &egui::Context, id: Id, floated: bool) -> f32 {
-    crate::tokens::motion::animate_bool_with_time_and_easing(
-        ctx,
-        id,
-        floated,
-        LABEL_ANIMATION_SECONDS,
-        emphasized,
-    )
+    ctx.animate_bool_with_time_and_easing(id, floated, LABEL_ANIMATION_SECONDS, emphasized)
 }
 
 /// The label font size at `progress`: BodyLarge resting, BodySmall floated.
@@ -1141,10 +898,7 @@ pub(crate) fn paint_label(
         pos,
         Align2::LEFT_CENTER,
         label,
-        FontId::new(
-            label_size(progress) * MaterialTheme::type_scale_of(ctx),
-            family,
-        ),
+        FontId::new(label_size(progress), family),
         color,
     );
 }
@@ -1165,7 +919,7 @@ pub(crate) fn notch_for(
     let width = painter
         .layout_no_wrap(
             label.to_owned(),
-            FontId::new(label_size(1.0) * MaterialTheme::type_scale_of(ctx), family),
+            FontId::new(label_size(1.0), family),
             Color32::WHITE,
         )
         .size()
@@ -1219,10 +973,7 @@ fn outline_shape(
 ) -> egui::Shape {
     const ARC_SEGMENTS: usize = 6;
     let inner = rect.shrink(stroke.width / 2.0);
-    // A field narrower (or shorter) than its stroke shrinks to a negative
-    // size, and `clamp` panics on a negative maximum: floor it at zero.
-    let fits = (inner.height().min(inner.width()) / 2.0).max(0.0);
-    let r = (radius - stroke.width / 2.0).clamp(0.0, fits);
+    let r = (radius - stroke.width / 2.0).clamp(0.0, inner.height().min(inner.width()) / 2.0);
     let arc = |points: &mut Vec<Pos2>, center: Pos2, from_deg: f32| {
         for i in 0..=ARC_SEGMENTS {
             let angle = (from_deg + 90.0 * i as f32 / ARC_SEGMENTS as f32).to_radians();

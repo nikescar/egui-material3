@@ -11,21 +11,15 @@
 //! 40 dp circular state layer, the FAB slot, the overflow menu and the
 //! exit-always scroll offset.
 //!
-//! Values come from the Jetpack Compose material3 sources on androidx-main:
+//! Values come from the Jetpack Compose material3 token files:
 //! `IconButtonTokens` (StateLayerSize 40, IconSize 24, 48 dp touch target
-//! from `minimumInteractiveComponentSize`); `FabBaselineTokens`
-//! (ContainerHeight/Width 56, ContainerShape CornerLarge) for the FAB;
-//! `MenuTokens` (ContainerShape CornerExtraSmall, ContainerColor
-//! SurfaceContainer, ContainerElevation Level2) and `StandardMenuTokens`
-//! (ItemLabelTextColor OnSurface, ItemLeadingIconColor OnSurfaceVariant)
-//! for the overflow menu, whose dimensions are not tokens but `Menu.kt`
-//! constants (`MenuListItemContainerHeight` 48,
-//! `DropdownMenuItemHorizontalPadding` 12, `DropdownMenuItemDefaultMinWidth`
-//! 112, `DropdownMenuItemDefaultMaxWidth` 280, `DropdownMenuVerticalPadding`
-//! 8, LabelLarge text); and the Expressive `DockedToolbarTokens`
-//! (ContainerHeight 64, ContainerLeadingSpace and ContainerTrailingSpace 16,
-//! ContainerMinSpacing 4, ContainerMaxSpacing 32) with
-//! `StandardToolbarTokens.ContainerColor` SurfaceContainer.
+//! from `minimumInteractiveComponentSize`), `FabPrimaryContainerTokens`
+//! (ContainerHeight/Width 56, ContainerShape CornerLarge), `MenuTokens`
+//! (ContainerShape CornerExtraSmall, ContainerColor SurfaceContainer,
+//! ContainerElevation Level2, ListItemContainerHeight 48, ListItemLabelTextFont
+//! LabelLarge) and the Expressive `DockedToolbarTokens` (ContainerHeight 64,
+//! ContainerColor SurfaceContainer, ContainerLeadingSpace and
+//! ContainerTrailingSpace 16).
 
 use crate::a11y::Role;
 use egui::{
@@ -34,7 +28,7 @@ use egui::{
 };
 
 use crate::icon::{paint_icon, Icon, SymbolOptions, AUTO_MIRRORED};
-use crate::paint::{paint_elevation, paint_focus_ring, paint_state_layer_with_ripple};
+use crate::paint::{paint_elevation, paint_focus_ring, paint_state_layer};
 use crate::tokens::{ColorRole, Elevation, InteractionState, LayoutDirection, Shape, TypeRole};
 use crate::MaterialTheme;
 
@@ -45,9 +39,7 @@ pub(crate) const ACTION_TARGET: f32 = 48.0;
 pub(crate) const ACTION_STATE_LAYER: f32 = 40.0;
 /// `IconButtonTokens.IconSize`: 24 dp.
 pub(crate) const ICON_SIZE: f32 = 24.0;
-/// `FabBaselineTokens.ContainerHeight` and `ContainerWidth` (and, for the
-/// floating toolbar's FAB, `FloatingToolbarFabTokens.ContainerHeight` and
-/// `ContainerWidth`): 56 dp.
+/// `FabPrimaryContainerTokens.ContainerHeight` and `ContainerWidth`: 56 dp.
 pub(crate) const FAB_SIZE: f32 = 56.0;
 
 /// Symbol options for `icon` in the current layout direction: the icons
@@ -55,7 +47,7 @@ pub(crate) const FAB_SIZE: f32 = 56.0;
 pub(crate) fn symbol_options(theme: &MaterialTheme, icon: &Icon) -> SymbolOptions {
     let directional = match icon {
         Icon::Symbol(name) => AUTO_MIRRORED.contains(&name.as_str()),
-        Icon::Svg(_) | Icon::Texture(_) | Icon::Glyph { .. } => false,
+        Icon::Svg(_) | Icon::Texture(_) => false,
     };
     SymbolOptions {
         mirrored: directional && theme.layout_direction == LayoutDirection::Rtl,
@@ -118,14 +110,11 @@ pub(crate) fn icon_action(
     } else {
         colors.content
     };
-    paint_state_layer_with_ripple(
-        painter,
-        &response,
-        circle,
-        CornerRadius::same(radius.round().clamp(0.0, 255.0) as u8),
-        content,
-        InteractionState::from_response(&response),
-    );
+    let state = InteractionState::from_response(&response);
+    let opacity = state.opacity();
+    if opacity > 0.0 {
+        painter.circle_filled(circle.center(), radius, content.gamma_multiply(opacity));
+    }
     let icon_rect = Rect::from_center_size(target.center(), Vec2::splat(ICON_SIZE));
     paint_icon(
         painter,
@@ -154,8 +143,7 @@ pub(crate) struct FabColors {
     pub(crate) content: Color32,
 }
 
-/// A 56 dp FAB in `rect`: a `FabBaselineTokens.ContainerShape` (CornerLarge)
-/// container at `elevation`, a state
+/// A 56 dp FAB in `rect`: CornerLarge container at `elevation`, a state
 /// layer, the icon, a focus ring, and an AccessKit button named `label`.
 pub(crate) fn fab(
     ui: &mut Ui,
@@ -182,9 +170,8 @@ pub(crate) fn fab(
         theme.color(ColorRole::Shadow),
     );
     painter.rect_filled(rect, corners, colors.container);
-    paint_state_layer_with_ripple(
+    paint_state_layer(
         painter,
-        &response,
         rect,
         corners,
         colors.content,
@@ -208,21 +195,19 @@ pub(crate) fn fab(
 /// per item (icon and label). Returns the index of the item clicked this
 /// frame; the menu closes on any click.
 pub(crate) fn overflow_menu(button: &Response, items: &[(&Icon, &str)]) -> Option<usize> {
-    // `Menu.kt` `MenuListItemContainerHeight` (not a token).
+    // `MenuTokens.ListItemContainerHeight`.
     const ITEM_HEIGHT: f32 = 48.0;
-    // `Menu.kt` `DropdownMenuItemHorizontalPadding` (not a token): the
-    // item's start and end padding (`MenuDefaults.DropdownMenuItemContentPadding`)
-    // and the gap between the leading icon and the label, 12 dp each.
+    // `MenuTokens` ListItemLeadingSpace / ListItemTrailingSpace and the gap
+    // between the leading icon and the label: 12 dp each.
     const SPACE: f32 = 12.0;
-    // `Menu.kt` (not tokens): `DropdownMenuItemDefaultMinWidth` 112,
-    // `DropdownMenuItemDefaultMaxWidth` 280, `DropdownMenuVerticalPadding` 8.
+    // Compose `DropdownMenuItemDefaults`: DropdownMenuItemMinWidth 112,
+    // DropdownMenuItemMaxWidth 280; DropdownMenuVerticalPadding 8.
     const MIN_WIDTH: f32 = 112.0;
     const MAX_WIDTH: f32 = 280.0;
     const VERTICAL_PADDING: i8 = 8;
 
     let ctx = button.ctx.clone();
     let theme = MaterialTheme::of(&ctx);
-    // `MenuTokens.ContainerColor` and `ContainerElevation`.
     let container = theme.color(ColorRole::SurfaceContainer);
     let [_ambient, key] = Elevation::Level2.shadows(theme.color(ColorRole::Shadow));
     let frame = Frame::new()
@@ -232,7 +217,6 @@ pub(crate) fn overflow_menu(button: &Response, items: &[(&Icon, &str)]) -> Optio
         .shadow(key)
         .inner_margin(Margin::symmetric(0, VERTICAL_PADDING));
     let style = TypeRole::LabelLarge.style();
-    // `StandardMenuTokens.ItemLabelTextColor` / `ItemLeadingIconColor`.
     let label_color = theme.color(ColorRole::OnSurface);
     let icon_color = theme.color(ColorRole::OnSurfaceVariant);
 
@@ -253,9 +237,8 @@ pub(crate) fn overflow_menu(button: &Response, items: &[(&Icon, &str)]) -> Optio
                 ui.allocate_exact_size(Vec2::new(width, ITEM_HEIGHT), Sense::click());
             crate::a11y::describe(&response, Role::MenuItem, true, label, None);
             let painter = ui.painter();
-            paint_state_layer_with_ripple(
+            paint_state_layer(
                 painter,
-                &response,
                 rect,
                 0,
                 label_color,
@@ -374,16 +357,10 @@ pub enum ToolbarElevation {
 /// `surfaceContainer` holding buttons and icon buttons, docked to the top
 /// or bottom of a screen.
 ///
-/// `DockedToolbarTokens`: ContainerHeight 64, ContainerShape CornerNone,
-/// ContainerLeadingSpace and ContainerTrailingSpace 16, ContainerMinSpacing
-/// 4 between items; the colour is `StandardToolbarTokens.ContainerColor`
-/// (SurfaceContainer). Items before a [`spacer`](Self::spacer) are
+/// `DockedToolbarTokens`: ContainerHeight 64, ContainerColor
+/// SurfaceContainer, ContainerShape CornerNone, ContainerLeadingSpace and
+/// ContainerTrailingSpace 16. Items before a [`spacer`](Self::spacer) are
 /// laid out from the start, items after it from the end.
-///
-/// The items are one Tab stop (the one that last had focus, at first the
-/// first): Left and Right (and Home/End) move between them in the order
-/// they appear, and Tab leaves the toolbar. A text field among them keeps
-/// its arrow keys.
 ///
 /// For the M3 bottom app bar with a FAB slot, see
 /// [`crate::MaterialBottomAppBar`]; for the floating toolbar, see
@@ -432,11 +409,8 @@ impl Default for MaterialToolbar<'_> {
             elevation: None,
             // `DockedToolbarTokens.ContainerHeight`.
             min_height: 64.0,
-            // `DockedToolbarTokens.ContainerMinSpacing`: 4 dp between
-            // neighbouring items. Compose's fixed arrangement
-            // (`FlexibleFixedHorizontalArrangement`) spaces them by
-            // `ContainerMaxSpacing`, 32 dp; pass that to `item_spacing`.
-            item_spacing: 4.0,
+            // Not a token: egui's gap between neighbouring items.
+            item_spacing: 8.0,
             // `DockedToolbarTokens.ContainerLeadingSpace` / `TrailingSpace`
             // 16; 8 above and below centres a 48 dp item in 64.
             padding: Vec2::new(16.0, 8.0),
@@ -564,8 +538,7 @@ impl<'a> MaterialToolbar<'a> {
         self
     }
 
-    /// Sets the gap between items (default 4, `DockedToolbarTokens`
-    /// ContainerMinSpacing; ContainerMaxSpacing is 32).
+    /// Sets the gap between items (default 8).
     pub fn item_spacing(mut self, spacing: f32) -> Self {
         self.item_spacing = spacing;
         self
@@ -621,76 +594,56 @@ impl Widget for MaterialToolbar<'_> {
         let inner = rect.shrink2(self.padding);
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(start));
         child.spacing_mut().item_spacing.x = self.item_spacing;
-        let item_spacing = self.item_spacing;
-        let items = self.items;
-        let tabbar = self.tabbar;
-        // One Tab stop for the items; the arrows move between them.
-        crate::navigation::focus_group(
-            &mut child,
-            response.id,
-            crate::navigation::RoveAxis::Horizontal,
-            |child| lay_out_items(child, items, tabbar, item_spacing, inner, end),
-        );
-        response
-    }
-}
 
-/// Lays out a toolbar's items: equal shares of the width (`tabbar`), or
-/// from the start up to the spacer and from the end after it.
-fn lay_out_items(
-    child: &mut Ui,
-    items: Vec<ToolbarItem<'_>>,
-    tabbar: bool,
-    item_spacing: f32,
-    inner: Rect,
-    end: Layout,
-) {
-    if tabbar {
-        let widgets: Vec<_> = items
-            .into_iter()
-            .filter_map(|item| match item {
-                ToolbarItem::Widget(f) => Some(f),
-                ToolbarItem::Spacer => None,
-            })
-            .collect();
-        if !widgets.is_empty() {
-            let count = widgets.len() as f32;
-            let gaps = item_spacing * (count - 1.0);
-            let width = ((inner.width() - gaps) / count).max(0.0);
-            for widget in widgets {
-                child.allocate_ui_with_layout(
-                    Vec2::new(width, inner.height()),
-                    Layout::centered_and_justified(egui::Direction::TopDown),
-                    |ui| {
-                        widget(ui);
-                    },
-                );
+        if self.tabbar {
+            let widgets: Vec<_> = self
+                .items
+                .into_iter()
+                .filter_map(|item| match item {
+                    ToolbarItem::Widget(f) => Some(f),
+                    ToolbarItem::Spacer => None,
+                })
+                .collect();
+            if !widgets.is_empty() {
+                let count = widgets.len() as f32;
+                let gaps = self.item_spacing * (count - 1.0);
+                let width = ((inner.width() - gaps) / count).max(0.0);
+                for widget in widgets {
+                    child.allocate_ui_with_layout(
+                        Vec2::new(width, inner.height()),
+                        Layout::centered_and_justified(egui::Direction::TopDown),
+                        |ui| {
+                            widget(ui);
+                        },
+                    );
+                }
+            }
+        } else {
+            let mut before = Vec::new();
+            let mut after = Vec::new();
+            let mut past_spacer = false;
+            for item in self.items {
+                match item {
+                    ToolbarItem::Widget(f) if past_spacer => after.push(f),
+                    ToolbarItem::Widget(f) => before.push(f),
+                    ToolbarItem::Spacer => past_spacer = true,
+                }
+            }
+            for widget in before {
+                widget(&mut child);
+            }
+            if !after.is_empty() {
+                let rest = child.available_rect_before_wrap();
+                let mut end_ui = child.new_child(egui::UiBuilder::new().max_rect(rest).layout(end));
+                end_ui.spacing_mut().item_spacing.x = self.item_spacing;
+                // An end-to-start layout places the first item at the edge;
+                // reverse so they read in the order they were added.
+                for widget in after.into_iter().rev() {
+                    widget(&mut end_ui);
+                }
             }
         }
-    } else {
-        let mut before = Vec::new();
-        let mut after = Vec::new();
-        let mut past_spacer = false;
-        for item in items {
-            match item {
-                ToolbarItem::Widget(f) if past_spacer => after.push(f),
-                ToolbarItem::Widget(f) => before.push(f),
-                ToolbarItem::Spacer => past_spacer = true,
-            }
-        }
-        for widget in before {
-            widget(child);
-        }
-        if !after.is_empty() {
-            let rest = child.available_rect_before_wrap();
-            let mut end_ui = child.new_child(egui::UiBuilder::new().max_rect(rest).layout(end));
-            end_ui.spacing_mut().item_spacing.x = item_spacing;
-            // An end-to-start layout places the first item at the edge;
-            // reverse so they read in the order they were added.
-            for widget in after.into_iter().rev() {
-                widget(&mut end_ui);
-            }
-        }
+        response
     }
 }
 

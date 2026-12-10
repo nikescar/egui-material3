@@ -26,26 +26,9 @@
 //! - disabled: active track and handle `OnSurface` at 0.38, inactive track
 //!   `OnSurface` at 0.12.
 //!
-//! Two sets of values are not in Compose and come from the M3 Expressive
-//! slider spec on m3.material.io instead (a stated exception to the
-//! Compose-token rule, checked against androidx-main): the track sizes S to
-//! XL ([`SliderSize`]), since `SliderTokens` has only the XS
-//! `ActiveTrackHeight` / `InactiveTrackHeight` 16 and `HandleHeight` 44;
-//! and the value indicator's 48 x 44 dp container, since `Slider.kt` draws
-//! no value indicator (`SliderTokens` has only its colours, label font and
-//! `ValueIndicatorActiveBottomSpace`).
-//!
-//! # Motion
-//!
-//! `Slider.kt` lays the thumb out at the value and swaps the handle width
-//! with no animation, and draws no value indicator, so there are no
-//! Compose slider timings to follow. Here the handle springs to a new
-//! value (a tap on the track, a key, a value set by the app, a step while
-//! dragging a stepped slider) and follows the pointer exactly while it
-//! drags a continuous one; its width springs between 4 and 2 dp; both on
-//! the motion scheme's fast spatial spring. The value indicator fades in
-//! and out on the fast effects spring. All of it snaps under
-//! [reduced motion](crate::tokens::motion#reduced-motion).
+//! The track sizes S to XL ([`SliderSize`]) are not in the Compose token
+//! files on androidx-main; they come from the M3 Expressive slider spec on
+//! m3.material.io (a stated exception to the Compose-token rule).
 //!
 //! # Keyboard
 //!
@@ -60,12 +43,7 @@ use egui::{
     Sense, Ui, Vec2, Widget,
 };
 
-use crate::tokens::motion::snap_value_with_spring;
-use crate::tokens::state::animate_state_layer_to;
-use crate::tokens::{
-    animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpec,
-    SpringSpeed, TypeRole,
-};
+use crate::tokens::{ColorRole, LayoutDirection, TypeRole};
 use crate::MaterialTheme;
 
 /// `SliderTokens.HandleWidth`: 4 dp.
@@ -81,8 +59,7 @@ pub const TRACK_INSIDE_CORNER: f32 = 2.0;
 pub const STOP_INDICATOR_SIZE: f32 = 4.0;
 /// `SliderTokens.ValueIndicatorActiveBottomSpace` (`Space150`): 12 dp.
 pub const VALUE_INDICATOR_BOTTOM_SPACE: f32 = 12.0;
-/// The value indicator container: 48 x 44 dp (m3.material.io slider spec;
-/// androidx-main's `SliderTokens` and `Slider.kt` have no size for it).
+/// The value indicator container: 48 x 44 dp (m3.material.io slider spec).
 const VALUE_INDICATOR_SIZE: Vec2 = Vec2::new(48.0, 44.0);
 /// Width reserved to the right of a horizontal slider for its label and
 /// value text.
@@ -622,28 +599,16 @@ fn paint_handle(ui: &Ui, track: &Track, handle: Handle, shape: ThumbShape, color
 }
 
 /// Paints the value indicator bubble above (or beside, when vertical) the
-/// handle, on the tooltip layer so it is not clipped, at `opacity` while it
-/// fades in or out ([`value_indicator_opacity`]).
-fn paint_value_indicator(
-    ui: &Ui,
-    id: Id,
-    track: &Track,
-    handle_rect: Rect,
-    text: &str,
-    opacity: f32,
-) {
+/// handle, on the tooltip layer so it is not clipped.
+fn paint_value_indicator(ui: &Ui, id: Id, track: &Track, handle_rect: Rect, text: &str) {
     let theme = MaterialTheme::of(ui.ctx());
-    let opacity = opacity.clamp(0.0, 1.0);
-    let text_color = theme
-        .color(ColorRole::InverseOnSurface)
-        .gamma_multiply(opacity);
     let painter = ui
         .ctx()
         .layer_painter(LayerId::new(Order::Tooltip, id.with("value_indicator")));
     let galley = painter.layout_job(TypeRole::LabelLarge.style().layout_job(
         ui.ctx(),
         text,
-        text_color,
+        theme.color(ColorRole::InverseOnSurface),
     ));
     let size = Vec2::new(
         VALUE_INDICATOR_SIZE.x.max(galley.size().x + 16.0),
@@ -666,63 +631,9 @@ fn paint_value_indicator(
             size,
         )
     };
-    painter.rect_filled(
-        rect,
-        size.y / 2.0,
-        theme
-            .color(ColorRole::InverseSurface)
-            .gamma_multiply(opacity),
-    );
+    painter.rect_filled(rect, size.y / 2.0, theme.color(ColorRole::InverseSurface));
     let pos = rect.center() - galley.size() / 2.0;
-    painter.galley(pos, galley, text_color);
-}
-
-/// How far the value indicator of the slider `id` has faded in, heading
-/// for `shown`. `Slider.kt` draws no value indicator, so there is no
-/// Compose timing for it; it fades with the motion scheme's fast effects
-/// spring (`StandardMotionTokens.SpringFastEffects*`, critically damped,
-/// stiffness 3800), the spring Compose uses for small opacity changes.
-/// Snaps under [reduced motion](crate::tokens::motion#reduced-motion).
-fn value_indicator_opacity(ctx: &egui::Context, id: Id, shown: bool) -> f32 {
-    let spring = MaterialTheme::of(ctx).motion.effects(SpringSpeed::Fast);
-    let target = if shown { 1.0 } else { 0.0 };
-    animate_value_with_spring(ctx, id.with("value_indicator_opacity"), target, spring)
-        .clamp(0.0, 1.0)
-}
-
-/// The spring for the handle's position and width: the motion scheme's
-/// fast spatial spring (`StandardMotionTokens.SpringFastSpatial*`, or the
-/// Expressive one), as the switch thumb and the button shapes use.
-/// Compose's `Slider.kt` has no timing to follow here: the thumb is laid
-/// out at the value with no animation, and `SliderDefaults.Thumb` swaps to
-/// `thumbSize.width / 2` (the 2 dp pressed handle) unanimated while any
-/// press, drag or focus interaction is active.
-fn handle_spring(ctx: &egui::Context) -> SpringSpec {
-    MaterialTheme::of(ctx).motion.spatial(SpringSpeed::Fast)
-}
-
-/// The handle's position along `track` heading for `target`, springing
-/// when the value jumps (a tap on the track, a key, a new value from the
-/// app, a step while dragging) and following the pointer exactly while it
-/// drags a continuous slider (`follow`). Kept as a fraction of the track,
-/// so resizing the slider does not animate it.
-fn animate_along(ctx: &egui::Context, id: Id, track: &Track, target: f32, follow: bool) -> f32 {
-    let length = track.length().max(1.0);
-    let id = id.with("handle_position");
-    let fraction = target / length;
-    let fraction = if follow {
-        snap_value_with_spring(ctx, id, fraction)
-    } else {
-        animate_value_with_spring(ctx, id, fraction, handle_spring(ctx))
-    };
-    fraction.clamp(0.0, 1.0) * length
-}
-
-/// The handle's width heading for `target` (4 dp at rest, 2 dp pressed or
-/// focused), on [`handle_spring`].
-fn animate_handle_width(ctx: &egui::Context, id: Id, target: f32) -> f32 {
-    animate_value_with_spring(ctx, id.with("handle_width"), target, handle_spring(ctx))
-        .max(HANDLE_PRESSED_WIDTH.min(target))
+    painter.galley(pos, galley, theme.color(ColorRole::InverseOnSurface));
 }
 
 /// Paints the label and value text to the right of a horizontal slider.
@@ -1024,18 +935,8 @@ impl Widget for MaterialSlider<'_> {
         let value = scale.snap(*self.value);
         let pressed = response.is_pointer_button_down_on() || response.dragged();
         let handle = Handle {
-            along: animate_along(
-                ui.ctx(),
-                response.id,
-                &track,
-                track.along(scale.fraction(value), stepped),
-                response.dragged() && !stepped,
-            ),
-            width: animate_handle_width(
-                ui.ctx(),
-                response.id,
-                handle_width(pressed, response.has_focus(), self.thumb_shape),
-            ),
+            along: track.along(scale.fraction(value), stepped),
+            width: handle_width(pressed, response.has_focus(), self.thumb_shape),
         };
         let layout = if self.centered {
             Layout::Centered(handle)
@@ -1067,30 +968,15 @@ impl Widget for MaterialSlider<'_> {
             paint_inset_icon(ui, &track, handle, icon, icon_size, icon_colors);
         }
 
-        if let Some(color) = self.overlay_color {
-            // The hover overlay fades as a hover state layer does.
-            let hovered = InteractionState {
-                hovered: response.hovered() && self.enabled,
-                ..Default::default()
-            };
-            let shown = animate_state_layer_to(ui.ctx(), response.id, hovered, 1.0);
-            if shown > 0.0 {
-                ui.painter().circle_filled(
-                    track.pos(handle.along),
-                    metrics.handle_height / 2.0,
-                    color.gamma_multiply(shown),
-                );
-            }
+        if let (Some(color), true) = (self.overlay_color, response.hovered() && self.enabled) {
+            ui.painter()
+                .circle_filled(track.pos(handle.along), metrics.handle_height / 2.0, color);
         }
         let handle_rect = paint_handle(ui, &track, handle, self.thumb_shape, palette.handle);
 
-        let shown = self.show_value_indicator
-            && self.enabled
-            && (response.dragged() || response.has_focus());
-        let opacity = value_indicator_opacity(ui.ctx(), response.id, shown);
-        if opacity > 0.0 {
-            let text = scale.format(value);
-            paint_value_indicator(ui, response.id, &track, handle_rect, &text, opacity);
+        if self.show_value_indicator && self.enabled && (response.dragged() || response.has_focus())
+        {
+            paint_value_indicator(ui, response.id, &track, handle_rect, &scale.format(value));
         }
         if side_text {
             let value_text = self.show_value.then(|| scale.format(value));
@@ -1406,30 +1292,16 @@ impl Widget for MaterialRangeSlider<'_> {
         }
         let theme = MaterialTheme::of(ui.ctx());
         let palette = Palette::new(&theme, self.enabled, None);
-        // Which thumb a drag on the track (not on a thumb) is moving.
-        let by_track = if response.dragged() {
-            ui.data(|d| d.get_temp::<bool>(active_id))
-        } else {
-            None
+        let handle_for = |r: &Response, value: f32| Handle {
+            along: along_of(value),
+            width: handle_width(
+                r.is_pointer_button_down_on() || r.dragged(),
+                r.has_focus(),
+                self.thumb_shape,
+            ),
         };
-        let ctx = ui.ctx().clone();
-        let handle_for = |thumb: Thumb, r: &Response, value: f32| {
-            let dragged = r.dragged() || by_track == Some(thumb == Thumb::Start);
-            Handle {
-                along: animate_along(&ctx, r.id, &track, along_of(value), dragged && !stepped),
-                width: animate_handle_width(
-                    &ctx,
-                    r.id,
-                    handle_width(
-                        r.is_pointer_button_down_on() || dragged,
-                        r.has_focus(),
-                        self.thumb_shape,
-                    ),
-                ),
-            }
-        };
-        let start = handle_for(Thumb::Start, &start_response, self.values.start);
-        let end = handle_for(Thumb::End, &end_response, self.values.end);
+        let start = handle_for(&start_response, self.values.start);
+        let end = handle_for(&end_response, self.values.end);
         paint_track(
             ui,
             &track,
@@ -1440,18 +1312,21 @@ impl Widget for MaterialRangeSlider<'_> {
         let start_rect = paint_handle(ui, &track, start, self.thumb_shape, palette.handle);
         let end_rect = paint_handle(ui, &track, end, self.thumb_shape, palette.handle);
 
-        for (thumb, r, handle_rect) in [
-            (Thumb::Start, &start_response, start_rect),
-            (Thumb::End, &end_response, end_rect),
-        ] {
-            let dragged_by_track = by_track == Some(thumb == Thumb::Start);
-            let shown = self.show_value_indicator
-                && self.enabled
-                && (r.dragged() || r.has_focus() || dragged_by_track);
-            let opacity = value_indicator_opacity(ui.ctx(), r.id, shown);
-            if opacity > 0.0 {
-                let text = scale.format(scale.snap(self.value(thumb)));
-                paint_value_indicator(ui, r.id, &track, handle_rect, &text, opacity);
+        if self.show_value_indicator && self.enabled {
+            let by_track = if response.dragged() {
+                ui.data(|d| d.get_temp::<bool>(active_id))
+            } else {
+                None
+            };
+            for (thumb, r, handle_rect) in [
+                (Thumb::Start, &start_response, start_rect),
+                (Thumb::End, &end_response, end_rect),
+            ] {
+                let dragged_by_track = by_track == Some(thumb == Thumb::Start);
+                if r.dragged() || r.has_focus() || dragged_by_track {
+                    let text = scale.format(scale.snap(self.value(thumb)));
+                    paint_value_indicator(ui, r.id, &track, handle_rect, &text);
+                }
             }
         }
         if side_text {

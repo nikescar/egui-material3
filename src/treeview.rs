@@ -12,11 +12,9 @@
 //! `ItemSelectedContainerColor` `secondaryContainer`).
 //!
 //! Every row is one AccessKit `TreeItem` node (with its selected state)
-//! inside a `Tree`. The tree is one Tab stop: the row that last had focus,
-//! else the first selected row, else the first row. Keyboard: Up/Down move
-//! between visible rows, Home/End to the first and last, Right expands a
-//! row (or moves to its first child), Left collapses it (or moves to its
-//! parent), mirrored in right-to-left layouts; Space or Enter selects. The
+//! inside a `Tree`, and is a Tab stop. Keyboard: Up/Down move between
+//! visible rows, Right expands a row (or moves to its first child), Left
+//! collapses it (or moves to its parent), Space or Enter selects. The
 //! widget's response is the union of its rows: `clicked()` when a row was
 //! clicked, `changed()` when selection or expansion changed.
 
@@ -291,14 +289,12 @@ impl<'a> Widget for MaterialTreeView<'a> {
                 LayoutDirection::Ltr => (Key::ArrowRight, Key::ArrowLeft),
                 LayoutDirection::Rtl => (Key::ArrowLeft, Key::ArrowRight),
             };
-            let (down, up, expand, collapse, home, end) = ui.input_mut(|i| {
+            let (down, up, expand, collapse) = ui.input_mut(|i| {
                 (
                     i.consume_key(none, Key::ArrowDown),
                     i.consume_key(none, Key::ArrowUp),
                     i.consume_key(none, expand_key),
                     i.consume_key(none, collapse_key),
-                    i.consume_key(none, Key::Home),
-                    i.consume_key(none, Key::End),
                 )
             });
             let mut focus_to: Option<Id> = None;
@@ -309,10 +305,6 @@ impl<'a> Widget for MaterialTreeView<'a> {
                     focus_to = rows.get(current + 1).map(|r| row_id(r.item));
                 } else if up && current > 0 {
                     focus_to = rows.get(current - 1).map(|r| row_id(r.item));
-                } else if home {
-                    focus_to = rows.first().map(|r| row_id(r.item));
-                } else if end {
-                    focus_to = rows.last().map(|r| row_id(r.item));
                 } else if expand && item.has_children() && item.toggleable {
                     if expanded {
                         focus_to = item.children.first().map(row_id);
@@ -336,20 +328,6 @@ impl<'a> Widget for MaterialTreeView<'a> {
                 rows.clear();
                 visible_rows(self.items, self.state, 0, None, &mut rows);
             }
-        }
-
-        // One Tab stop: the focused row, else the row that last had focus,
-        // else the first selected row, else the first row.
-        let stop_key = base_id.with("tree_stop");
-        let group: Vec<(Id, bool)> = rows.iter().map(|r| (row_id(r.item), true)).collect();
-        let remembered = ui
-            .data(|d| d.get_temp::<Id>(stop_key))
-            .and_then(|stop| group.iter().position(|(id, _)| *id == stop))
-            .or_else(|| rows.iter().position(|r| self.state.is_selected(&r.item.id)));
-        let stop = crate::navigation::tab_stop(ui.ctx(), &group, remembered);
-        let pending = ui.memory(|m| m.focused());
-        if let Some(id) = pending.filter(|f| group.iter().any(|(id, _)| id == f)) {
-            ui.data_mut(|d| d.insert_temp(stop_key, id));
         }
 
         let width = ui.available_width();
@@ -431,11 +409,7 @@ impl<'a> Widget for MaterialTreeView<'a> {
                     theme.color(ColorRole::SecondaryContainer),
                 );
             }
-            let layer = crate::tokens::state::animate_state_layer(
-                ui.ctx(),
-                row_response.id,
-                InteractionState::from_response(&row_response),
-            );
+            let layer = InteractionState::from_response(&row_response).opacity();
             if layer > 0.0 {
                 painter.rect_filled(fill_rect, corner, content.gamma_multiply(layer));
             }

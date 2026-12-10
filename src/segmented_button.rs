@@ -28,12 +28,6 @@
 //! the selected segment is a Tab stop, like a radio group. AccessKit sees a
 //! radio group of radio buttons (single) or a group of checkboxes (multi).
 //!
-//! Compact layouts use [`SegmentedButton::density`] (or an explicit
-//! [`SegmentedButton::height`]); [`SegmentedButton::show_check`]`(false)`
-//! drops the check mark and the width it would take. [`Segment::hover_text`]
-//! explains a segment, including why a disabled one is off, and
-//! [`SegmentedButton::show`] returns every segment's [`Response`].
-//!
 //! ```rust
 //! # egui::__run_test_ui(|ui| {
 //! use egui_material3::{Segment, SegmentedButton};
@@ -61,10 +55,9 @@ use egui::{
     Stroke, StrokeKind, Ui, Vec2, Widget,
 };
 
-use crate::icon::{paint_icon, Icon, SymbolOptions};
 use crate::material_symbol::material_symbol_text;
-use crate::material_theme::{Density, MaterialTheme};
-use crate::tokens::state::DISABLED_CONTENT_OPACITY;
+use crate::material_theme::MaterialTheme;
+use crate::tokens::state::{DISABLED_CONTENT_OPACITY, PRESSED_OPACITY};
 use crate::tokens::{ColorRole, InteractionState, LayoutDirection, TypeRole};
 
 /// `OutlinedSegmentedButtonTokens.ContainerHeight`: 40 dp.
@@ -81,22 +74,14 @@ const CONTENT_PADDING: f32 = 12.0;
 const MIN_SEGMENT_WIDTH: f32 = 58.0;
 /// `OutlinedSegmentedButtonTokens.DisabledOutlineOpacity`.
 const DISABLED_OUTLINE_OPACITY: f32 = 0.12;
-/// Height lost per density step. Compose has no density token for
-/// segmented buttons (an app shrinks one with `Modifier.height`); the 4 dp
-/// step and the -3 floor are the Material 3 density scale, so density -3
-/// gives a 28 dp group.
-const DENSITY_STEP: f32 = 4.0;
-/// The most compact density, -3 (28 dp).
-pub const SEGMENTED_BUTTON_MIN_DENSITY: i8 = -3;
 
 /// One segment of a [`SegmentedButton`].
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Segment {
     label: String,
-    icon: Option<Icon>,
+    icon: Option<String>,
     enabled: bool,
     accessible_label: Option<String>,
-    hover_text: Option<String>,
 }
 
 impl Segment {
@@ -107,26 +92,23 @@ impl Segment {
             icon: None,
             enabled: true,
             accessible_label: None,
-            hover_text: None,
         }
     }
 
-    /// A segment showing only an icon (a Material Symbols name, or any
-    /// [`Icon`], such as an app-font [`Icon::glyph`]). Screen
+    /// A segment showing only an icon (a Material Symbols name). Screen
     /// readers announce `accessible_label`.
-    pub fn icon_only(icon: impl Into<Icon>, accessible_label: impl Into<String>) -> Self {
+    pub fn icon_only(icon: impl Into<String>, accessible_label: impl Into<String>) -> Self {
         Self {
             label: String::new(),
             icon: Some(icon.into()),
             enabled: true,
             accessible_label: Some(accessible_label.into()),
-            hover_text: None,
         }
     }
 
-    /// An icon (a Material Symbols name, or any [`Icon`]) before the label. A selected
+    /// An icon (a Material Symbols name) before the label. A selected
     /// segment shows the check mark in its place.
-    pub fn icon(mut self, icon: impl Into<Icon>) -> Self {
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
         self.icon = Some(icon.into());
         self
     }
@@ -141,13 +123,6 @@ impl Segment {
     /// visible label.
     pub fn accessible_label(mut self, label: impl Into<String>) -> Self {
         self.accessible_label = Some(label.into());
-        self
-    }
-
-    /// Text shown while the pointer rests on this segment. It is shown on
-    /// a disabled segment too, so it can say why the option is off.
-    pub fn hover_text(mut self, text: impl Into<String>) -> Self {
-        self.hover_text = Some(text.into());
         self
     }
 
@@ -238,19 +213,8 @@ pub struct SegmentedButton<'a> {
     enabled: bool,
     show_check: bool,
     full_width: bool,
-    height: Option<f32>,
     label: Option<String>,
     id_salt: Option<crate::a11y::IdSalt>,
-}
-
-/// What [`SegmentedButton::show`] returns: the group's response and one
-/// response per segment, in the order the segments were added.
-pub struct SegmentedButtonResponse {
-    /// The whole group. `changed()` is set when the selection changed.
-    pub response: Response,
-    /// Each segment's response, index-aligned with the segments. A disabled
-    /// segment's response senses hover only, so hover text still works.
-    pub segments: Vec<Response>,
 }
 
 impl<'a> SegmentedButton<'a> {
@@ -279,7 +243,6 @@ impl<'a> SegmentedButton<'a> {
             enabled: true,
             show_check: true,
             full_width: false,
-            height: None,
             label: None,
             id_salt: None,
         }
@@ -308,9 +271,6 @@ impl<'a> SegmentedButton<'a> {
     }
 
     /// Whether a selected segment shows the check mark. Default `true`.
-    ///
-    /// With `false` no segment reserves room for the mark: a segment
-    /// without an icon is sized and centred on its label alone.
     pub fn show_check(mut self, show: bool) -> Self {
         self.show_check = show;
         self
@@ -320,30 +280,6 @@ impl<'a> SegmentedButton<'a> {
     /// Otherwise every segment is as wide as the widest one needs.
     pub fn full_width(mut self, full_width: bool) -> Self {
         self.full_width = full_width;
-        self
-    }
-
-    /// Material 3 density: `0` is the 40 dp default, and each step down
-    /// takes 4 dp off, to 28 dp at `-3`. Values outside `-3..=0` are
-    /// clamped. Overrides an earlier [`height`](Self::height). Without
-    /// either call the theme's density applies
-    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)), down to
-    /// 24 dp at `-4` and `-5`.
-    pub fn density(mut self, density: i8) -> Self {
-        let density = density.clamp(SEGMENTED_BUTTON_MIN_DENSITY, 0);
-        self.height = Some(SEGMENTED_BUTTON_HEIGHT + DENSITY_STEP * f32::from(density));
-        self
-    }
-
-    /// An explicit group height in points (default 40). Non-finite or
-    /// non-positive values keep the default. Overrides an earlier
-    /// [`density`](Self::density).
-    pub fn height(mut self, height: f32) -> Self {
-        self.height = Some(if height.is_finite() && height > 0.0 {
-            height
-        } else {
-            SEGMENTED_BUTTON_HEIGHT
-        });
         self
     }
 
@@ -407,28 +343,6 @@ fn segment_corners(visual_index: usize, count: usize, height: f32) -> CornerRadi
     }
 }
 
-/// `SegmentedButtonDefaults.Icon`'s enter: `fadeIn` and `scaleIn` from 0
-/// about `TransformOrigin(0, 1)`, both `tween(DurationMedium3,
-/// EasingEmphasizedDecelerate)`; the exit is `ExitTransition.None`.
-const CHECK_ENTER_SECONDS: f32 = 0.35;
-
-fn emphasized_decelerate(t: f32) -> f32 {
-    crate::tokens::CubicBezier::EMPHASIZED_DECELERATE.transform(t)
-}
-
-/// How far the check mark of a segment keyed by `id` is into its enter
-/// transition (1 at once with reduced motion, 0 at once when deselected).
-fn check_progress(ctx: &egui::Context, id: egui::Id, selected: bool) -> f32 {
-    let seconds = if selected { CHECK_ENTER_SECONDS } else { 0.0 };
-    crate::tokens::motion::animate_bool_with_time_and_easing(
-        ctx,
-        id,
-        selected,
-        seconds,
-        emphasized_decelerate,
-    )
-}
-
 /// Paints a check mark (the Material `check` glyph's geometry) in `rect`.
 pub(crate) fn paint_check(painter: &egui::Painter, rect: Rect, color: Color32) {
     // The `check` symbol in its 24-unit grid: (4.5, 12.5) -> (9, 17) -> (19.5, 6.5).
@@ -446,22 +360,9 @@ pub(crate) fn paint_check(painter: &egui::Painter, rect: Rect, color: Color32) {
 }
 
 impl Widget for SegmentedButton<'_> {
-    fn ui(self, ui: &mut Ui) -> Response {
-        self.show(ui).response
-    }
-}
-
-impl SegmentedButton<'_> {
-    /// Adds the group to `ui`, returning the group's response and each
-    /// segment's. Use this instead of `ui.add` to attach a context menu or
-    /// read a segment's hover state.
-    pub fn show(mut self, ui: &mut Ui) -> SegmentedButtonResponse {
+    fn ui(mut self, ui: &mut Ui) -> Response {
         let theme = MaterialTheme::of(ui.ctx());
         let ctx = ui.ctx().clone();
-        let height = self.height.unwrap_or_else(|| {
-            Density::new(MaterialTheme::resolve_density(&ctx, None))
-                .shrink(SEGMENTED_BUTTON_HEIGHT, Density::MIN_CONTROL_HEIGHT)
-        });
         let count = self.segments.len();
         let base_id = match self.id_salt {
             Some(salt) => ui.make_persistent_id(salt),
@@ -570,8 +471,10 @@ impl SegmentedButton<'_> {
         };
         let segment_width = (total_width + overlap * (n - 1.0)) / n;
 
-        let (rect, mut response) =
-            ui.allocate_exact_size(Vec2::new(total_width, height), Sense::hover());
+        let (rect, mut response) = ui.allocate_exact_size(
+            Vec2::new(total_width, SEGMENTED_BUTTON_HEIGHT),
+            Sense::hover(),
+        );
         let group_role = if self.selection.is_single() {
             Role::RadioGroup
         } else {
@@ -583,7 +486,6 @@ impl SegmentedButton<'_> {
         let selected_index = self.selection.selected_index();
         let mut clicked_segment = None;
         let mut focused_rect = None;
-        let mut segment_responses = Vec::with_capacity(count);
         for (index, (segment, galley)) in self.segments.iter().zip(galleys).enumerate() {
             let visual_index = match theme.layout_direction {
                 LayoutDirection::Ltr => index,
@@ -594,7 +496,7 @@ impl SegmentedButton<'_> {
                     rect.min.x + visual_index as f32 * (segment_width - overlap),
                     rect.min.y,
                 ),
-                Vec2::new(segment_width, height),
+                Vec2::new(segment_width, SEGMENTED_BUTTON_HEIGHT),
             );
             let enabled = segment_enabled(&self.segments, index, self.enabled)
                 && self.selection.can_hold(index);
@@ -627,7 +529,7 @@ impl SegmentedButton<'_> {
                 ctx.memory_mut(|m| m.request_focus(segment_id(index)));
             }
 
-            let corners = segment_corners(visual_index, count, height);
+            let corners = segment_corners(visual_index, count, SEGMENTED_BUTTON_HEIGHT);
             let colors = segment_colors(&theme, selected, enabled);
             let painter = ui.painter();
             if colors.container != Color32::TRANSPARENT {
@@ -638,11 +540,11 @@ impl SegmentedButton<'_> {
             if seg_response.clicked() && !seg_response.hovered() {
                 state.pressed = true;
             }
-            let opacity = crate::tokens::state::animate_state_layer(
-                &ctx,
-                seg_response.id,
-                crate::paint::state_beside_ripple(&ctx, state),
-            );
+            let opacity = if state.pressed {
+                PRESSED_OPACITY
+            } else {
+                state.opacity()
+            };
             if opacity > 0.0 {
                 painter.rect_filled(
                     segment_rect,
@@ -650,15 +552,6 @@ impl SegmentedButton<'_> {
                     colors.content.gamma_multiply(opacity),
                 );
             }
-            crate::paint::paint_ripple(
-                painter,
-                seg_response.id,
-                segment_rect,
-                corners,
-                colors.content,
-                state.pressed,
-                seg_response.interact_pointer_pos(),
-            );
             painter.rect_stroke(
                 segment_rect,
                 corners,
@@ -671,8 +564,7 @@ impl SegmentedButton<'_> {
 
             // Content, centred: [check or icon] [label].
             let show_lead_check = selected && self.show_check;
-            let check_in = check_progress(&ctx, segment_id(index).with("check"), selected);
-            let lead_icon = segment.icon.as_ref();
+            let lead_icon = segment.icon.as_deref();
             let center = segment_rect.center();
             let icon_rect_at = |x: f32| {
                 Rect::from_min_size(
@@ -683,27 +575,13 @@ impl SegmentedButton<'_> {
             let paint_lead = |x: f32| {
                 let icon_rect = icon_rect_at(x);
                 if show_lead_check {
-                    // Scales up from the bottom-left corner as it fades in.
-                    let size = icon_rect.size() * check_in;
-                    let grown = Rect::from_min_size(
-                        Pos2::new(icon_rect.min.x, icon_rect.max.y - size.y),
-                        size,
-                    );
-                    paint_check(painter, grown, colors.content.gamma_multiply(check_in));
-                } else if let Some(Icon::Symbol(icon)) = lead_icon {
+                    paint_check(painter, icon_rect, colors.content);
+                } else if let Some(icon) = lead_icon {
                     painter.text(
                         icon_rect.center(),
                         egui::Align2::CENTER_CENTER,
                         material_symbol_text(icon),
                         egui::FontId::proportional(SEGMENTED_BUTTON_ICON_SIZE),
-                        colors.content,
-                    );
-                } else if let Some(icon) = lead_icon {
-                    paint_icon(
-                        painter,
-                        icon_rect,
-                        icon,
-                        &SymbolOptions::default(),
                         colors.content,
                     );
                 }
@@ -732,17 +610,6 @@ impl SegmentedButton<'_> {
                 }
                 None => paint_lead(center.x - SEGMENTED_BUTTON_ICON_SIZE / 2.0),
             }
-
-            let seg_response = match &segment.hover_text {
-                // A disabled segment senses hover only, so its response is
-                // still enabled in egui's sense and `on_hover_text` shows;
-                // inside a disabled `Ui` the disabled variant does.
-                Some(text) => seg_response
-                    .on_hover_text(text.as_str())
-                    .on_disabled_hover_text(text.as_str()),
-                None => seg_response,
-            };
-            segment_responses.push(seg_response);
         }
         if let Some((focus_rect, corners)) = focused_rect {
             crate::paint::paint_focus_ring(
@@ -759,10 +626,7 @@ impl SegmentedButton<'_> {
         if changed {
             response.mark_changed();
         }
-        SegmentedButtonResponse {
-            response,
-            segments: segment_responses,
-        }
+        response
     }
 }
 

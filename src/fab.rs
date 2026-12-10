@@ -58,14 +58,7 @@ pub enum FabVariant {
     /// (`FabSecondaryContainerTokens`).
     SecondaryContainer,
     /// `tertiaryContainer` / `onTertiaryContainer`, the tertiary member of
-    /// the same container family. androidx-main has no
-    /// `FabTertiaryContainerTokens`; the pair is the one the Compose tokens
-    /// give a tertiary-container FAB elsewhere:
-    /// `FloatingToolbarFabTokens.VibrantContainerColor` / `VibrantIconColor`
-    /// and `FabMenuTertiaryContainerTokens.ListItemContainerColor` /
-    /// `ListItemIconColor`. The elevation is the `Fab*ContainerTokens` one
-    /// (`Level3`, `Level4` hovered), as in
-    /// `FabMenuTertiaryContainerTokens.ListItem*ContainerElevation`.
+    /// the same container family.
     TertiaryContainer,
     /// A hard-coded brand blue (#4285F4) with white content, outside the
     /// theme.
@@ -515,27 +508,16 @@ impl Widget for MaterialFab<'_> {
         let painter = ui.painter();
 
         if self.enabled {
-            crate::paint::paint_elevation_dp(
+            crate::paint::paint_elevation(
                 painter,
                 rect,
                 corner_radius,
-                crate::tokens::elevation::animate_elevation(
-                    ui.ctx(),
-                    response.id.with("elevation"),
-                    fab_elevation(interaction, self.lowered),
-                ),
+                fab_elevation(interaction, self.lowered),
                 theme.color(ColorRole::Shadow),
             );
         }
         painter.rect_filled(rect, corner_radius, container);
-        crate::paint::paint_state_layer_with_ripple(
-            painter,
-            &response,
-            rect,
-            corner_radius,
-            content,
-            interaction,
-        );
+        crate::paint::paint_state_layer(painter, rect, corner_radius, content, interaction);
 
         match (extended, label_galley) {
             (Some(m), Some(galley)) => {

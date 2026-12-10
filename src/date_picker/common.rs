@@ -136,14 +136,7 @@ pub(crate) fn icon_button(
         let painter = ui.painter();
         let layer = Rect::from_center_size(rect.center(), Vec2::splat(40.0));
         let state = InteractionState::from_response(&response);
-        crate::paint::paint_state_layer_animated(
-            painter,
-            response.id,
-            layer,
-            CornerRadius::same(20),
-            color,
-            state,
-        );
+        crate::paint::paint_state_layer(painter, layer, CornerRadius::same(20), color, state);
         let color = if enabled {
             color
         } else {
@@ -183,7 +176,7 @@ impl OutlinedField<'_> {
     /// Draws the field.
     pub(crate) fn show(self, ui: &mut Ui) -> FieldOutput {
         let theme = MaterialTheme::of(ui.ctx());
-        let support_height = TypeRole::BodySmall.style().scaled(ui.ctx()).line_height + 4.0;
+        let support_height = TypeRole::BodySmall.style().line_height + 4.0;
         let (outer, _) = ui.allocate_exact_size(
             Vec2::new(self.width, t::FIELD_HEIGHT + support_height),
             Sense::hover(),
@@ -206,7 +199,7 @@ impl OutlinedField<'_> {
         );
         let input_style = t::FIELD_INPUT_FONT.style();
         let font_id = input_style.font_id(ui.ctx());
-        let text_height = input_style.scaled(ui.ctx()).line_height;
+        let text_height = input_style.line_height;
         let edit_rect = Rect::from_center_size(
             text_rect.center(),
             Vec2::new(text_rect.width(), text_height),
@@ -376,19 +369,15 @@ pub(crate) fn dialog_buttons(
 
 /// A selectable pill or circle (days, years, period buttons): reports a
 /// role, label and selected state, and paints the state layer.
-///
-/// Only the grid's one Tab stop (`tab_stop`) is focusable; the arrow keys
-/// reach the other cells.
 pub(crate) fn selectable_cell(
     ui: &mut Ui,
     rect: Rect,
     id: Id,
     enabled: bool,
     label: &str,
-    (selected, tab_stop): (bool, bool),
+    selected: bool,
 ) -> Response {
-    let sense = crate::navigation::roving_sense(Sense::click(), tab_stop);
-    let response = ui.interact(rect, id, crate::a11y::sense(enabled, sense));
+    let response = ui.interact(rect, id, crate::a11y::sense(enabled, Sense::click()));
     crate::a11y::describe(&response, Role::Button, enabled, label, Some(selected));
     response
 }

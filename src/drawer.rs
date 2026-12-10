@@ -25,6 +25,7 @@
 use crate::navigation::{
     describe_item, modal_scrim, paint_icon, rove_focus, scrim_color, text_galley, RoveAxis,
 };
+use crate::theme::get_global_color;
 use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, Shape, SpringSpeed,
@@ -100,23 +101,10 @@ impl DrawerThemeData {
         }
     }
 
-    /// Create Material 2 defaults for drawer theming, with the `surface`
-    /// colour of the process-wide default theme.
-    ///
-    /// Deprecated: it cannot see the theme set on a context. Use
-    /// [`material2_defaults_with`](Self::material2_defaults_with).
-    #[deprecated(
-        note = "reads the process-wide theme; use material2_defaults_with(&MaterialTheme::of(ctx))"
-    )]
+    /// Create Material 2 defaults for drawer theming.
     pub fn material2_defaults() -> Self {
-        Self::material2_defaults_with(&MaterialTheme::process_default())
-    }
-
-    /// Create Material 2 defaults for drawer theming, with `theme`'s
-    /// `surface` as the background.
-    pub fn material2_defaults_with(theme: &MaterialTheme) -> Self {
         Self {
-            background_color: Some(theme.color(ColorRole::Surface)),
+            background_color: Some(get_global_color("surface")),
             scrim_color: Some(Color32::from_rgba_unmultiplied(0, 0, 0, 138)),
             elevation: Some(16.0),
             shadow_color: None,
@@ -753,32 +741,6 @@ impl<'a> MaterialDrawer<'a> {
             }
         }
         let group_count = groups.len();
-        let item_id_of = |salt: &str, group_index: usize, index: usize| {
-            if salt == "section" {
-                self.id.with("section").with(group_index).with(index)
-            } else {
-                self.id.with("item").with(index)
-            }
-        };
-        // One Tab stop for every destination (the active one); the arrows
-        // move between them.
-        let all: Vec<(Id, bool, bool)> = groups
-            .iter()
-            .enumerate()
-            .flat_map(|(group_index, (_, items, salt))| {
-                items.iter().enumerate().map(move |(index, item)| {
-                    (
-                        item_id_of(salt, group_index, index),
-                        item.enabled,
-                        item.active,
-                    )
-                })
-            })
-            .collect();
-        let group: Vec<(Id, bool)> = all.iter().map(|(id, enabled, _)| (*id, *enabled)).collect();
-        let active = all.iter().position(|(_, _, active)| *active);
-        let stop = crate::navigation::tab_stop(ui.ctx(), &group, active);
-        let mut flat = 0_usize;
         for (group_index, (label, items, salt)) in groups.into_iter().enumerate() {
             if let Some(label) = label {
                 // `NavigationDrawerTokens.HeadlineFont` / `HeadlineColor`.
@@ -790,22 +752,18 @@ impl<'a> MaterialDrawer<'a> {
                 current_y += 20.0;
             }
             for (index, item) in items.iter().enumerate() {
-                let item_id = item_id_of(salt, group_index, index);
-                let is_tab_stop = stop == Some(flat);
-                flat += 1;
+                let item_id = if salt == "section" {
+                    self.id.with("section").with(group_index).with(index)
+                } else {
+                    self.id.with("item").with(index)
+                };
                 let (min_x, max_x) = span(ITEM_INSET, self.width - ITEM_INSET * 2.0);
                 let item_rect = Rect::from_min_max(
                     pos2(min_x, current_y),
                     pos2(max_x, current_y + ITEM_HEIGHT),
                 );
-                let item_response = self.render_navigation_item(
-                    ui,
-                    &theme,
-                    item,
-                    item_rect,
-                    (item_id, is_tab_stop),
-                    interactive,
-                );
+                let item_response =
+                    self.render_navigation_item(ui, &theme, item, item_rect, item_id, interactive);
                 if interactive {
                     ids.push((item_id, item.enabled));
                 }
@@ -837,15 +795,12 @@ impl<'a> MaterialDrawer<'a> {
         theme: &MaterialTheme,
         item: &DrawerItem,
         item_rect: Rect,
-        (item_id, is_tab_stop): (Id, bool),
+        item_id: Id,
         interactive: bool,
     ) -> Response {
         let rtl = theme.layout_direction == LayoutDirection::Rtl;
         let sense = if interactive {
-            crate::a11y::sense(
-                item.enabled,
-                crate::navigation::roving_sense(Sense::click(), is_tab_stop),
-            )
+            crate::a11y::sense(item.enabled, Sense::click())
         } else {
             Sense::hover()
         };
@@ -871,9 +826,8 @@ impl<'a> MaterialDrawer<'a> {
         } else {
             theme.color(ColorRole::OnSurface)
         };
-        crate::paint::paint_state_layer_with_ripple(
+        crate::paint::paint_state_layer(
             painter,
-            &item_response,
             item_rect,
             pill,
             layer_color,

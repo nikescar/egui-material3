@@ -91,7 +91,6 @@ pub struct LoadingIndicator {
     color: Option<Color32>,
     container_color: Option<Color32>,
     label: Option<String>,
-    size: Option<f32>,
 }
 
 impl LoadingIndicator {
@@ -129,18 +128,6 @@ impl LoadingIndicator {
     /// Overrides the container colour (contained style only).
     pub fn container_color(mut self, color: Color32) -> Self {
         self.container_color = Some(color);
-        self
-    }
-
-    /// The container's side in points (default 48,
-    /// `LoadingIndicatorTokens.ContainerWidth`). The active indicator
-    /// scales with it, keeping Compose's 38/48 ratio.
-    pub fn size(mut self, size: f32) -> Self {
-        self.size = Some(if size.is_finite() {
-            size.max(0.0)
-        } else {
-            CONTAINER_SIZE
-        });
         self
     }
 
@@ -234,7 +221,7 @@ fn determinate_scale() -> f32 {
 /// Paints `morph` at `progress` in `rect`, scaled by `scale` of the square's
 /// side, centred, and turned `rotation_degrees` clockwise.
 fn paint_morph(
-    painter: &Painter,
+    ui: &Ui,
     rect: Rect,
     morph: &Morph,
     progress: f32,
@@ -255,7 +242,7 @@ fn paint_morph(
     let (sin, cos) = rotation_degrees.to_radians().sin_cos();
     let origin = rect.center();
     fill(
-        painter,
+        ui.painter(),
         &cubics,
         center,
         |p: Vec2| {
@@ -272,29 +259,7 @@ impl Widget for LoadingIndicator {
         if !ui.is_rect_visible(rect) {
             return response;
         }
-        response
-    }
-}
-
-impl LoadingIndicator {
-    /// Paints the indicator into `rect` (the largest centred square in it)
-    /// without allocating space or adding a widget, for drawing inside
-    /// another widget. [`size`](Self::size) is ignored in favour of
-    /// `rect`. Nothing is added to the AccessKit tree; label the host
-    /// widget instead. An indeterminate indicator requests a repaint.
-    ///
-    /// ```
-    /// # egui::__run_test_ui(|ui| {
-    /// use egui_material3::LoadingIndicator;
-    ///
-    /// let (rect, _) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::hover());
-    /// LoadingIndicator::new().paint_at(ui.painter(), rect);
-    /// # });
-    /// ```
-    pub fn paint_at(&self, painter: &Painter, rect: Rect) {
-        let rect =
-            Rect::from_center_size(rect.center(), Vec2::splat(rect.width().min(rect.height())));
-        let theme = MaterialTheme::of(painter.ctx());
+        let theme = MaterialTheme::of(ui.ctx());
         let (indicator_role, container) = match self.style {
             Style::Plain => (ColorRole::Primary, None),
             Style::Contained => (
@@ -308,7 +273,8 @@ impl LoadingIndicator {
         let color = self.color.unwrap_or_else(|| theme.color(indicator_role));
         if let Some(container) = container {
             // `ContainerShape = CornerFull`.
-            painter.rect_filled(rect, rect.width() / 2.0, container);
+            ui.painter()
+                .rect_filled(rect, CONTAINER_SIZE / 2.0, container);
         }
         // `ActiveIndicatorScale`: 38 / 48.
         let active_scale = ACTIVE_SIZE / CONTAINER_SIZE;
@@ -317,7 +283,7 @@ impl LoadingIndicator {
                 if let Some(morph) = determinate_morph() {
                     // One morph; turns counter-clockwise by half a turn.
                     paint_morph(
-                        painter,
+                        ui,
                         rect,
                         morph,
                         progress,
@@ -328,10 +294,10 @@ impl LoadingIndicator {
                 }
             }
             None => {
-                let frame = Self::frame_at(painter.ctx().input(|i| i.time));
+                let frame = Self::frame_at(ui.input(|i| i.time));
                 if let Some(Some(morph)) = indeterminate_morphs().get(frame.morph_index) {
                     paint_morph(
-                        painter,
+                        ui,
                         rect,
                         morph,
                         frame.progress,
@@ -340,9 +306,10 @@ impl LoadingIndicator {
                         color,
                     );
                 }
-                painter.ctx().request_repaint();
+                ui.ctx().request_repaint();
             }
         }
+        response
     }
 }
 
