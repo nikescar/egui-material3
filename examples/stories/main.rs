@@ -315,6 +315,11 @@ impl MaterialApp {
         let outline_variant = m3.color(ColorRole::OutlineVariant);
         let shadow = m3.color(ColorRole::Shadow);
 
+        // === 3. BORDERS & SHADOWS ===
+        let outline = egui_material3::get_global_color("outline");
+        let outline_variant = egui_material3::get_global_color("outlineVariant");
+        let shadow = egui_material3::get_global_color("shadow");
+
         // ============================================================================
         // APPLY COLORS TO EGUI VISUALS (grouped by UI element type)
         // ============================================================================
@@ -365,6 +370,16 @@ impl MaterialApp {
         visuals.panel_fill = surface_container;
         visuals.faint_bg_color = surface_container_low;
         visuals.extreme_bg_color = surface_container_lowest;
+        visuals.code.bg_color = surface_container_highest;
+
+        // --- Windows & popups ---
+        visuals.window_stroke = egui::Stroke::new(1.0, outline_variant);
+        visuals.window_shadow.color = shadow;
+        visuals.popup_shadow.color = shadow;
+
+        // --- Cursor & input ---
+        visuals.text_cursor.stroke = egui::Stroke::new(2.0, primary);
+        visuals.slider_trailing_fill = true;
 
         // --- Windows & popups ---
         visuals.window_stroke = egui::Stroke::new(1.0, outline_variant);
