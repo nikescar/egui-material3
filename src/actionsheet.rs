@@ -269,8 +269,9 @@ fn render_groups<'a>(
             );
             crate::a11y::button(&response, button.enabled, &button.text);
             let on_surface = theme.color(ColorRole::OnSurface);
-            crate::paint::paint_state_layer(
+            crate::paint::paint_state_layer_with_ripple(
                 ui.painter(),
+                &response,
                 rect,
                 CornerRadius::ZERO,
                 on_surface,

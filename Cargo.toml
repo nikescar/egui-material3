@@ -5,7 +5,10 @@
 name = "egui-material3"
 version = "0.0.0"
 edition = "2021"
-license = "MIT OR Apache-2.0"
+# The code is MIT OR Apache-2.0. The embedded fonts add their own: Roboto
+# is OFL-1.1 and Material Symbols Apache-2.0 (resources/fonts/), so an app
+# that ships this crate credits them too.
+license = "(MIT OR Apache-2.0) AND Apache-2.0 AND OFL-1.1"
 authors = ["Woojae Park <nikescar@gmail.com>"]
 description = "Material Design 3 components for egui with comprehensive theming support"
 repository = "https://github.com/nikescar/egui-material3"
@@ -81,7 +84,7 @@ eframe = { version = "0.33", optional = true, default-features = false, features
 
 # For spreadsheet feature - SQLite (desktop/native)
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-rusqlite = { version = "0.38", default-features = false, features = ["bundled"], optional = true }
+rusqlite = { version = "0.41", default-features = false, features = ["bundled"], optional = true }
 smol = { version = "2.0", optional = true } # for spreadsheet feature
 async-channel = { version = "2.3", optional = true } # for spreadsheet feature
 # diesel = { version = "2.3", default-features = false, features = ["sqlite"], optional = true }
@@ -144,6 +147,11 @@ required-features = ["eframe-backend"]
 name = "svg_icon_demo"
 path = "examples/svg_icon_demo.rs"
 required-features = ["eframe-backend", "svg_emoji"]
+
+[[example]]
+name = "quickstart"
+path = "examples/quickstart.rs"
+required-features = ["eframe-backend"]
 
 [package.metadata.docs.rs]
 all-features = true

@@ -119,11 +119,21 @@ fn arrow_keys_move_the_day_focus() -> TestResult {
 fn arrow_keys_cross_into_the_next_month() -> TestResult {
     let value = Rc::new(RefCell::new(None));
     let mut harness = single(value.clone(), DisplayMode::Picker)?;
+    // The grid is one Tab stop (today, with nothing selected); the arrows
+    // move from there: two weeks down and one day right is March 30.
     harness
-        .query_by_label("Saturday, March 30, 2024")
-        .ok_or("March 30 is drawn")?
+        .query_by_label("Friday, March 15, 2024, Today")
+        .ok_or("today is drawn")?
         .focus();
     harness.run();
+    for key in [Key::ArrowDown, Key::ArrowDown, Key::ArrowRight] {
+        harness.key_press(key);
+        harness.run();
+    }
+    assert!(
+        focused(&harness, "Saturday, March 30, 2024")?,
+        "the arrows reach March 30"
+    );
     harness.key_press(Key::ArrowDown);
     harness.run();
     assert!(

@@ -22,6 +22,7 @@ use egui::{
     Painter, Pos2, Rect, Response, Sense, Ui, Vec2,
 };
 
+use crate::icon::{Icon, SymbolOptions};
 use crate::tokens::{ColorRole, TypeRole};
 use crate::MaterialTheme;
 
@@ -56,17 +57,18 @@ pub enum NavigationBadge {
 /// One destination in a [`crate::NavigationBar`] or [`crate::NavigationRail`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct NavigationItem {
-    pub(crate) icon: String,
-    pub(crate) selected_icon: Option<String>,
+    pub(crate) icon: Icon,
+    pub(crate) selected_icon: Option<Icon>,
     pub(crate) label: String,
     pub(crate) enabled: bool,
     pub(crate) badge: Option<NavigationBadge>,
 }
 
 impl NavigationItem {
-    /// A destination with a Material Symbols icon name (such as `"home"`) or
-    /// a literal glyph, and a label.
-    pub fn new(icon: impl Into<String>, label: impl Into<String>) -> Self {
+    /// A destination with a Material Symbols icon name (such as `"home"`),
+    /// a literal glyph, or any [`Icon`] (an app-font [`Icon::glyph`], an
+    /// SVG, a texture), and a label.
+    pub fn new(icon: impl Into<Icon>, label: impl Into<String>) -> Self {
         Self {
             icon: icon.into(),
             selected_icon: None,
@@ -78,7 +80,7 @@ impl NavigationItem {
 
     /// A different icon while selected. Without one, the icon is drawn
     /// filled (the Material Symbols `FILL` axis at 1) when selected.
-    pub fn selected_icon(mut self, icon: impl Into<String>) -> Self {
+    pub fn selected_icon(mut self, icon: impl Into<Icon>) -> Self {
         self.selected_icon = Some(icon.into());
         self
     }
@@ -102,11 +104,11 @@ impl NavigationItem {
     }
 
     /// The icon and whether to fill it, for the selected or unselected state.
-    pub(crate) fn icon_for(&self, selected: bool) -> (&str, bool) {
+    pub(crate) fn icon_for(&self, selected: bool) -> (&Icon, bool) {
         match (&self.selected_icon, selected) {
-            (Some(icon), true) => (icon.as_str(), false),
-            (None, true) => (self.icon.as_str(), true),
-            (Some(_) | None, false) => (self.icon.as_str(), false),
+            (Some(icon), true) => (icon, false),
+            (None, true) => (&self.icon, true),
+            (Some(_) | None, false) => (&self.icon, false),
         }
     }
 }
@@ -141,6 +143,32 @@ pub(crate) fn paint_icon(
     let rect = Align2::CENTER_CENTER.anchor_size(center, galley.size());
     painter.galley(rect.min, galley, color);
     Rect::from_center_size(center, Vec2::splat(size))
+}
+
+/// Paints any [`Icon`] centred at `center` in a `size` square: a symbol
+/// string as [`paint_icon`] does (names, codepoints and emoji), anything
+/// else through [`crate::icon::paint_icon`]. `filled` selects the filled
+/// face of a Material Symbol.
+pub(crate) fn paint_item_icon(
+    painter: &Painter,
+    center: Pos2,
+    icon: &Icon,
+    size: f32,
+    color: Color32,
+    filled: bool,
+) -> Rect {
+    match icon {
+        Icon::Symbol(name) => paint_icon(painter, center, name, size, color, filled),
+        Icon::Svg(_) | Icon::Texture(_) | Icon::Glyph { .. } => {
+            let rect = Rect::from_center_size(center, Vec2::splat(size));
+            let options = SymbolOptions {
+                filled,
+                ..SymbolOptions::default()
+            };
+            crate::icon::paint_icon(painter, rect, icon, &options, color);
+            rect
+        }
+    }
 }
 
 /// Lays out `text` in `role`.
@@ -226,6 +254,35 @@ pub(crate) enum RoveAxis {
     Vertical,
 }
 
+/// The one Tab stop of a group of items (roving tabindex), given in order
+/// with their enabled state: the item that has keyboard focus, else
+/// `preferred` (usually the selected item) when it is enabled, else the
+/// first enabled item. The other items are reached with the arrow keys
+/// ([`rove_focus`]).
+pub(crate) fn tab_stop(
+    ctx: &Context,
+    items: &[(Id, bool)],
+    preferred: Option<usize>,
+) -> Option<usize> {
+    let enabled = |index: usize| items.get(index).is_some_and(|(_, enabled)| *enabled);
+    items
+        .iter()
+        .position(|(id, enabled)| *enabled && ctx.memory(|m| m.has_focus(*id)))
+        .or(preferred.filter(|&index| enabled(index)))
+        .or_else(|| items.iter().position(|(_, enabled)| *enabled))
+}
+
+/// `sense` for one item of a roving group: focusable only when the item is
+/// the group's Tab stop ([`tab_stop`]), so Tab enters and leaves the group
+/// in one step.
+pub(crate) fn roving_sense(sense: Sense, is_tab_stop: bool) -> Sense {
+    if is_tab_stop {
+        sense
+    } else {
+        sense.difference(Sense::FOCUSABLE)
+    }
+}
+
 /// Arrow-key roving within one group of items, given in order with their
 /// enabled state: while an item has keyboard focus, the arrows of `axis`
 /// move focus to the next or previous enabled item (wrapping), and Home and
@@ -279,6 +336,213 @@ pub(crate) fn rove_focus(
     Some(target)
 }
 
+/// Arrow-key roving within a grid of items laid out in reading order,
+/// `columns` to a row, given with their enabled state: while an item has
+/// keyboard focus, Left and Right (mirrored in right-to-left layouts) move
+/// to the previous or next enabled item, Up and Down to the enabled item a
+/// row before or after, and Home and End to the first and last. Focus does
+/// not wrap. Returns the index focus moved to.
+pub(crate) fn rove_grid(
+    ui: &Ui,
+    items: &[(Id, bool)],
+    columns: usize,
+    right_to_left: bool,
+) -> Option<usize> {
+    let focused = items
+        .iter()
+        .position(|(id, _)| ui.memory(|m| m.has_focus(*id)))?;
+    let (focused_id, _) = items.get(focused)?;
+    ui.memory_mut(|m| {
+        m.set_focus_lock_filter(
+            *focused_id,
+            EventFilter {
+                horizontal_arrows: true,
+                vertical_arrows: true,
+                ..Default::default()
+            },
+        );
+    });
+    let columns = columns.max(1);
+    let (next_key, previous_key) = if right_to_left {
+        (Key::ArrowLeft, Key::ArrowRight)
+    } else {
+        (Key::ArrowRight, Key::ArrowLeft)
+    };
+    let pressed = |key| ui.ctx().input_mut(|i| i.consume_key(Modifiers::NONE, key));
+    let enabled = |index: &usize| items.get(*index).is_some_and(|(_, enabled)| *enabled);
+    let count = items.len();
+    // Steps `step` items at a time from the focused one, forwards or back,
+    // to the first enabled item, stopping at the ends.
+    let walk = |step: usize, forwards: bool| {
+        (1..=count)
+            .map_while(|n| {
+                let distance = n.checked_mul(step)?;
+                if forwards {
+                    focused.checked_add(distance).filter(|&i| i < count)
+                } else {
+                    focused.checked_sub(distance)
+                }
+            })
+            .find(|index| enabled(index))
+    };
+    let target = if pressed(next_key) {
+        walk(1, true)
+    } else if pressed(previous_key) {
+        walk(1, false)
+    } else if pressed(Key::ArrowDown) {
+        walk(columns, true)
+    } else if pressed(Key::ArrowUp) {
+        walk(columns, false)
+    } else if pressed(Key::Home) {
+        (0..count).find(|index| enabled(index))
+    } else if pressed(Key::End) {
+        (0..count).rev().find(|index| enabled(index))
+    } else {
+        None
+    }?;
+    let (target_id, _) = items.get(target)?;
+    ui.memory_mut(|m| m.request_focus(*target_id));
+    Some(target)
+}
+
+/// What [`focus_group`] remembers between frames.
+#[derive(Clone, Debug, Default)]
+struct FocusGroupState {
+    /// The group's focusable widgets, in Tab order.
+    members: Vec<Id>,
+    /// The member Tab enters the group on.
+    stop: Option<Id>,
+    /// Whether a member had keyboard focus at the end of the frame.
+    had_focus: bool,
+    /// Whether Tab or Shift+Tab was pressed during the frame.
+    tab_pressed: bool,
+}
+
+/// Which way Tab was pressed this frame, if it was.
+pub(crate) fn tab_pressed(ctx: &Context) -> Option<FocusDirection> {
+    ctx.input(|i| {
+        i.events.iter().find_map(|event| {
+            if let egui::Event::Key {
+                key: Key::Tab,
+                pressed: true,
+                modifiers,
+                ..
+            } = event
+            {
+                if modifiers.is_none() {
+                    return Some(FocusDirection::Next);
+                }
+                if modifiers.shift_only() {
+                    return Some(FocusDirection::Previous);
+                }
+            }
+            None
+        })
+    })
+}
+
+/// Makes the focusable widgets `add_contents` lays out (on `ui`'s layer)
+/// one Tab stop, for groups of widgets the crate does not draw itself,
+/// such as a toolbar's items: Tab and Shift+Tab enter the group on the
+/// member that last had focus (at first the first one) and leave it in one
+/// step, and the arrows of `axis` (and Home/End) move between the members
+/// in the order they appear on screen.
+/// A text field among them keeps its arrow keys for the caret.
+///
+/// egui has no per-widget Tab index, so the members stay focusable: focus
+/// that Tab moves onto the wrong member is moved to the group's stop, and
+/// Tab pressed on a member moves focus past the group's last member (or,
+/// with Shift, before its first).
+pub(crate) fn focus_group<R>(
+    ui: &mut Ui,
+    id: Id,
+    axis: RoveAxis,
+    add_contents: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let ctx = ui.ctx().clone();
+    let key = id.with("egui_material3_focus_group");
+    let last: FocusGroupState = ctx.data(|d| d.get_temp(key)).unwrap_or_default();
+    let tab = tab_pressed(&ctx);
+
+    // Leaving: park focus on the member at the end the Tab goes out of, so
+    // egui's own Tab order moves on from there.
+    if ctx
+        .memory(|m| m.focused())
+        .is_some_and(|f| last.members.contains(&f))
+    {
+        let edge = match tab {
+            Some(FocusDirection::Next) => last.members.last(),
+            Some(FocusDirection::Previous) => last.members.first(),
+            Some(
+                FocusDirection::Up
+                | FocusDirection::Right
+                | FocusDirection::Down
+                | FocusDirection::Left
+                | FocusDirection::None,
+            )
+            | None => None,
+        };
+        if let Some(&edge) = edge {
+            ctx.memory_mut(|m| m.request_focus(edge));
+        }
+    }
+
+    let layer = ui.layer_id();
+    let before = ctx.viewport(|v| v.this_pass.widgets.get_layer(layer).count());
+    let inner = add_contents(ui);
+    let members: Vec<(Id, Rect)> = ctx.viewport(|v| {
+        v.this_pass
+            .widgets
+            .get_layer(layer)
+            .skip(before)
+            .filter(|w| w.enabled && w.sense.is_focusable())
+            .map(|w| (w.id, w.rect))
+            .collect()
+    });
+    let is_member = |id: &Id| members.iter().any(|(member, _)| member == id);
+    let focused = ctx.memory(|m| m.focused()).filter(|f| is_member(f));
+    let mut stop = last
+        .stop
+        .filter(|s| is_member(s))
+        .or_else(|| members.first().map(|(member, _)| *member));
+    if let Some(focused) = focused {
+        let arrived_by_tab = !last.had_focus && (tab.is_some() || last.tab_pressed);
+        if arrived_by_tab && stop != Some(focused) {
+            if let Some(stop) = stop {
+                ctx.memory_mut(|m| m.request_focus(stop));
+            }
+        } else if tab.is_none() {
+            stop = Some(focused);
+        }
+        let is_text = ctx.viewport(|v| {
+            v.this_pass.widgets.info(focused).is_some_and(|info| {
+                [Role::TextInput, Role::MultilineTextInput].contains(&info.role)
+            })
+        });
+        if !is_text {
+            // Rove in screen order, which the end-aligned items of a
+            // toolbar do not share with their Tab order.
+            let mut on_screen = members.clone();
+            on_screen.sort_by(|(_, a), (_, b)| match axis {
+                RoveAxis::Horizontal => a.center().x.total_cmp(&b.center().x),
+                RoveAxis::Vertical => a.center().y.total_cmp(&b.center().y),
+            });
+            let items: Vec<(Id, bool)> = on_screen.iter().map(|(id, _)| (*id, true)).collect();
+            if let Some(index) = rove_focus(ui, &items, axis, false) {
+                stop = items.get(index).map(|(member, _)| *member);
+            }
+        }
+    }
+    let state = FocusGroupState {
+        members: members.into_iter().map(|(member, _)| member).collect(),
+        stop,
+        had_focus: focused.is_some(),
+        tab_pressed: tab.is_some(),
+    };
+    ctx.data_mut(|d| d.insert_temp(key, state));
+    inner
+}
+
 /// The modal scrim colour at `fraction` of its full strength (for fades).
 pub(crate) fn scrim_color(theme: &MaterialTheme, fraction: f32) -> Color32 {
     theme
@@ -311,12 +575,13 @@ mod tests {
     #[test]
     fn selected_item_without_selected_icon_is_filled() {
         let item = NavigationItem::new("home", "Home");
-        assert_eq!(item.icon_for(true), ("home", true), "selected: filled");
-        assert_eq!(item.icon_for(false), ("home", false), "unselected: outline");
+        let home = Icon::from("home");
+        assert_eq!(item.icon_for(true), (&home, true), "selected: filled");
+        assert_eq!(item.icon_for(false), (&home, false), "unselected: outline");
         let item = item.selected_icon("house");
         assert_eq!(
             item.icon_for(true),
-            ("house", false),
+            (&Icon::from("house"), false),
             "a selected icon replaces the fill"
         );
     }

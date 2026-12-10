@@ -47,6 +47,8 @@ impl BadgeWindow {
                     self.render_controls(ui);
                     ui.add_space(20.0);
                     self.render_examples(ui);
+                    ui.add_space(20.0);
+                    self.render_status_colours(ui);
                 });
             });
         self.open = open;
@@ -135,5 +137,31 @@ impl BadgeWindow {
             let fab = ui.add(MaterialFab::secondary().icon("edit").size(FabSize::Small));
             badge_dot().show_on(ui, &fab, BadgePosition::TopRight);
         });
+    }
+
+    fn render_status_colours(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Success and warning colours");
+        ui.label("MaterialTheme::success() and warning(): green and amber harmonised towards the theme's primary, with light and dark tones (switch the colour mode to compare).");
+        let theme = crate::MaterialTheme::of(ui.ctx());
+        for (name, group) in [("Success", theme.success()), ("Warning", theme.warning())] {
+            ui.horizontal(|ui| {
+                ui.label(format!("{name}:"));
+                for (label, fill, text) in [
+                    ("color", group.color, group.on_color),
+                    ("container", group.color_container, group.on_color_container),
+                ] {
+                    let (rect, _) =
+                        ui.allocate_exact_size(egui::vec2(120.0, 32.0), egui::Sense::hover());
+                    ui.painter().rect_filled(rect, 8.0, fill);
+                    ui.painter().text(
+                        rect.center(),
+                        egui::Align2::CENTER_CENTER,
+                        label,
+                        egui::FontId::proportional(13.0),
+                        text,
+                    );
+                }
+            });
+        }
     }
 }

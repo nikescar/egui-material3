@@ -17,8 +17,11 @@ pub fn harness_for<'a>(
     app: impl FnMut(&mut egui::Ui) + 'a,
 ) -> Harness<'a> {
     // Icon glyphs come from the Material Symbols font, which tests do not load.
+    // Eight 0.25 s steps let the longest transition (the search view's
+    // 100 ms delay and 600 ms expand) settle within `run`.
     let mut harness = Harness::builder()
         .with_size(size)
+        .with_max_steps(8)
         .allow_missing_glyphs()
         .build_ui(app);
     MaterialTheme::set(&harness.ctx, theme);

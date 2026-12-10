@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use egui::accesskit::{Role, Toggled};
-use egui::epaint::{CircleShape, ClippedShape, RectShape, Shape as PaintShape, TextShape};
+use egui::epaint::{ClippedShape, RectShape, Shape as PaintShape, TextShape};
 use egui::{Event, Key, Pos2, Rect, Vec2};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, SnapshotError, SnapshotOptions};
@@ -233,6 +233,32 @@ fn docked_toolbar_is_64_in_surface_container() -> TestResult {
     assert_eq!(rect.height(), 64.0, "docked toolbar height");
     let container = rect_at(&shapes, rect).ok_or("container painted")?;
     assert_eq!(container.fill, want, "docked toolbar colour");
+    Ok(())
+}
+
+#[test]
+fn docked_toolbar_items_are_min_spacing_apart() -> TestResult {
+    let mut first = Rect::NOTHING;
+    let mut second = Rect::NOTHING;
+    shapes_of(light(), egui::vec2(400.0, 200.0), 2, vec![], &mut |ui| {
+        ui.add(
+            MaterialToolbar::new()
+                .item_fn(|ui| {
+                    let r = ui.add(egui::Button::new("One"));
+                    first = r.rect;
+                    r
+                })
+                .item_fn(|ui| {
+                    let r = ui.add(egui::Button::new("Two"));
+                    second = r.rect;
+                    r
+                }),
+        );
+    });
+    assert!(
+        (second.min.x - first.max.x - 4.0).abs() < 0.5,
+        "DockedToolbarTokens.ContainerMinSpacing: 4 dp between items, got {first:?} {second:?}"
+    );
     Ok(())
 }
 
@@ -490,24 +516,45 @@ fn hovered_action_paints_a_40dp_circle() -> TestResult {
     let origin = origin.get();
     let bar_width = width - 2.0 * origin.x;
     let center = Pos2::new(origin.x + bar_width - 4.0 - 24.0, origin.y + center.y);
+    // The state layer: a 40 dp circle (a 40 dp rect with full corners)
+    // centred on the action.
+    let layer_at = |shapes: &[ClippedShape]| {
+        rects(shapes).into_iter().find(|r| {
+            (r.rect.center() - center).length() < 0.5
+                && (r.rect.width() - 40.0).abs() < 0.01
+                && r.corner_radius.nw == 20
+                && r.fill.a() > 0
+        })
+    };
     let idle = shapes_of(light(), egui::vec2(width, 200.0), 2, vec![], &mut app);
     assert!(
-        circles(&idle).is_empty(),
+        layer_at(&idle).is_none(),
         "no state layer while the pointer is away"
     );
-    let hovered = shapes_of(
-        light(),
-        egui::vec2(width, 200.0),
-        3,
-        vec![Event::PointerMoved(center)],
-        &mut app,
+    // The hover arrives on the third frame and the layer fades in over
+    // 15 ms, so look a frame later.
+    let ctx = egui::Context::default();
+    MaterialTheme::set(&ctx, light());
+    let mut hovered = Vec::new();
+    for frame in 0..4 {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 200.0))),
+            time: Some(f64::from(frame) * 0.1),
+            events: if frame == 2 {
+                vec![Event::PointerMoved(center)]
+            } else {
+                Vec::new()
+            },
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| app(ui));
+        output.textures_delta.clear();
+        hovered = output.shapes;
+    }
+    assert!(
+        layer_at(&hovered).is_some(),
+        "a visible 40 dp layer under the pointer"
     );
-    let layer = circles(&hovered)
-        .into_iter()
-        .find(|c| (c.center - center).length() < 0.5)
-        .ok_or("a circle under the pointer")?;
-    assert_eq!(layer.radius, 20.0, "40 dp state layer");
-    assert!(layer.fill.a() > 0, "the layer is visible");
     Ok(())
 }
 

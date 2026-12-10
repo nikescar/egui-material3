@@ -38,7 +38,7 @@ use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpeed, TypeRole,
 };
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 use egui::epaint::CornerRadius;
 use egui::{self, Color32, Id, Pos2, Rect, Response, Sense, Ui, Vec2, Widget};
 
@@ -65,6 +65,8 @@ pub const SCROLLABLE_MIN_TAB_WIDTH: f32 = 90.0;
 pub const SCROLLABLE_EDGE_PADDING: f32 = 52.0;
 /// `HorizontalDivider`'s default thickness (`DividerTokens.Thickness`).
 const DIVIDER_HEIGHT: f32 = 1.0;
+/// The shortest a one-line tab bar gets under a dense theme: not a token.
+const DENSE_TAB_HEIGHT: f32 = 32.0;
 /// Space between a stacked icon and label.
 const ICON_LABEL_SPACE: f32 = 2.0;
 
@@ -73,9 +75,10 @@ const ICON_LABEL_SPACE: f32 = 2.0;
 /// Tabs organize content across different screens, data sets, and other interactions.
 /// They allow users to navigate between related groups of content.
 ///
-/// The response is `changed()` when a click selects a different tab. Tab
-/// reaches each enabled tab; the Left and Right arrows move
-/// between tabs, and Space or Enter selects the focused one.
+/// The response is `changed()` when a click selects a different tab. The
+/// row is one Tab stop (the selected tab, or the one that has focus); the
+/// Left and Right arrows (and Home/End) move between enabled tabs, and
+/// Space or Enter selects the focused one.
 ///
 /// # Example
 /// ```rust
@@ -151,6 +154,10 @@ pub struct TabItem {
     enabled: bool,
     /// Optional badge on the icon, or on the label when there is no icon
     badge: Option<NavigationBadge>,
+    /// Optional hover text
+    tooltip: Option<String>,
+    /// Optional name for assistive technology
+    accessible_label: Option<String>,
 }
 
 impl TabItem {
@@ -162,6 +169,8 @@ impl TabItem {
             color: None,
             enabled: true,
             badge: None,
+            tooltip: None,
+            accessible_label: None,
         }
     }
 
@@ -190,6 +199,34 @@ impl TabItem {
         self.badge = Some(badge);
         self
     }
+
+    /// Text shown when the pointer rests on the tab (even a disabled one).
+    /// An icon-only tab (empty label) with no
+    /// [`accessible_label`](Self::accessible_label) also uses it as its
+    /// accessible name.
+    pub fn tooltip(mut self, text: impl Into<String>) -> Self {
+        self.tooltip = Some(text.into());
+        self
+    }
+
+    /// The name assistive technology reports for the tab. Without one the
+    /// tab is named by its label, or, when the label is empty (an
+    /// icon-only tab), by its [`tooltip`](Self::tooltip). A tab with none
+    /// of the three has no name.
+    pub fn accessible_label(mut self, label: impl Into<String>) -> Self {
+        self.accessible_label = Some(label.into());
+        self
+    }
+
+    /// The name reported to AccessKit.
+    fn name(&self) -> &str {
+        match (&self.accessible_label, self.label.is_empty(), &self.tooltip) {
+            (Some(label), _, _) => label,
+            (None, false, _) => &self.label,
+            (None, true, Some(tooltip)) => tooltip,
+            (None, true, None) => &self.label,
+        }
+    }
 }
 
 /// Visual variants for tabs component.
@@ -208,7 +245,8 @@ pub enum TabLayout {
     #[default]
     Fixed,
     /// Each tab is as wide as its content plus 16 dp each side, from the
-    /// start edge.
+    /// start edge. The bar allocates only the tabs' total width, not the
+    /// whole available width, so the container and divider span the tabs.
     Content,
     /// Like `Content`, with a minimum tab width and a start inset, in a
     /// horizontal scroll area that keeps the selected tab in view.
@@ -402,7 +440,10 @@ impl<'a> MaterialTabs<'a> {
 
     /// Set a custom height for the tab bar.
     ///
-    /// Default height is 48 dp, or 64 dp for tabs with both icons and labels.
+    /// Default height is 48 dp, or 64 dp for tabs with both icons and labels,
+    /// less 4 dp per step of the theme's density
+    /// ([`MaterialTheme::density`](crate::MaterialTheme::density)); an explicit
+    /// height wins.
     pub fn height(mut self, height: f32) -> Self {
         self.height = Some(height);
         self
@@ -468,10 +509,16 @@ impl<'a> Widget for MaterialTabs<'a> {
         let theme = MaterialTheme::of(ui.ctx());
         let has_icons = self.tabs.iter().any(|t| t.icon.is_some());
         let has_labels = self.tabs.iter().any(|t| !t.label.is_empty());
-        let tab_height = self.height.unwrap_or(if has_icons && has_labels {
-            TAB_HEIGHT_WITH_ICON_AND_LABEL
-        } else {
-            TAB_HEIGHT
+        // The theme's density takes 4 dp per step off the default height, to
+        // a floor that still holds the content: 32 dp for one line, 48 dp for
+        // an icon over a label.
+        let density = Density::new(MaterialTheme::resolve_density(ui.ctx(), None));
+        let tab_height = self.height.unwrap_or_else(|| {
+            if has_icons && has_labels {
+                density.shrink(TAB_HEIGHT_WITH_ICON_AND_LABEL, TAB_HEIGHT)
+            } else {
+                density.shrink(TAB_HEIGHT, DENSE_TAB_HEIGHT)
+            }
         });
 
         let measured: Vec<Measured> = self
@@ -553,7 +600,16 @@ impl MaterialTabs<'_> {
     ) -> Response {
         let rtl = theme.layout_direction == LayoutDirection::Rtl;
         let tabs_width: f32 = widths.iter().sum();
-        let row_width = (tabs_width + edge * 2.0).max(ui.available_width());
+        let row_width = match self.layout {
+            // Content tabs take only what they need, so they can sit in a
+            // horizontal layout next to other widgets.
+            TabLayout::Content => tabs_width + edge * 2.0,
+            // Fixed tabs already split the available width; scrollable ones
+            // fill the scroll area so the container and divider span it.
+            TabLayout::Fixed | TabLayout::Scrollable => {
+                (tabs_width + edge * 2.0).max(ui.available_width())
+            }
+        };
         let (rect, mut response) =
             ui.allocate_exact_size(Vec2::new(row_width, tab_height), Sense::hover());
         let painter = ui.painter_at(rect);
@@ -582,6 +638,21 @@ impl MaterialTabs<'_> {
         let mut indicator_target = None;
         let mut tab_rects = Vec::with_capacity(self.tabs.len());
         let mut offset = edge;
+        let tab_id_of = |index: usize| {
+            if let Some(ref salt) = self.id_salt {
+                egui::Id::unique((salt, "tab", index))
+            } else {
+                id_base.with(("tab", index))
+            }
+        };
+        // One Tab stop for the row (the selected tab); arrows move within.
+        let group: Vec<(egui::Id, bool)> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .map(|(index, tab)| (tab_id_of(index), self.enabled && tab.enabled))
+            .collect();
+        let stop = crate::navigation::tab_stop(ui.ctx(), &group, Some(*self.selected));
         for (index, (tab, m)) in self.tabs.iter().zip(measured).enumerate() {
             let width = widths.get(index).copied().unwrap_or(0.0);
             let x = if rtl {
@@ -603,7 +674,10 @@ impl MaterialTabs<'_> {
             let tab_response = ui.interact(
                 tab_rect,
                 tab_id,
-                crate::a11y::sense(enabled, Sense::click()),
+                crate::a11y::sense(
+                    enabled,
+                    crate::navigation::roving_sense(Sense::click(), stop == Some(index)),
+                ),
             );
             if tab_response.clicked() && *self.selected != index {
                 *self.selected = index;
@@ -615,7 +689,10 @@ impl MaterialTabs<'_> {
                 ui.scroll_to_rect(tab_rect, None);
             }
             let is_selected = *self.selected == index;
-            describe_item(&tab_response, enabled, &tab.label, is_selected);
+            describe_item(&tab_response, enabled, tab.name(), is_selected);
+            if let Some(tooltip) = &tab.tooltip {
+                tab_response.clone().on_hover_text(tooltip);
+            }
             ids.push((tab_id, enabled));
             tab_rects.push(tab_rect);
 
@@ -632,7 +709,32 @@ impl MaterialTabs<'_> {
                 (true, None, false, true) => on_surface,
                 (true, None, false, false) => on_surface_variant,
             };
-            crate::paint::paint_state_layer(&painter, tab_rect, 0, selected_color, state);
+            // `Tab.kt` `TabTransition`: the content colour fades in with
+            // `DefaultEffects` when the tab is selected and out with
+            // `FastEffects`; disabled colours snap.
+            let content_color = if enabled {
+                let speed = if is_selected {
+                    SpringSpeed::Default
+                } else {
+                    SpringSpeed::Fast
+                };
+                crate::tokens::motion::animate_color_with_spring(
+                    ui.ctx(),
+                    tab_id.with("content_color"),
+                    content_color,
+                    theme.motion.effects(speed),
+                )
+            } else {
+                content_color
+            };
+            crate::paint::paint_state_layer_with_ripple(
+                &painter,
+                &tab_response,
+                tab_rect,
+                0,
+                selected_color,
+                state,
+            );
 
             // Icon above label, the pair centred.
             let label_size = m.label.size();

@@ -391,7 +391,11 @@ fn enter_activates_an_item() -> TestResult {
     let offset = Cell::new(0.0);
     let clicked = Cell::new(None);
     let mut harness = carousel_harness(&offset, &clicked, MULTI_BROWSE);
-    harness.get_by_label("Photo 1").focus();
+    // The carousel is one Tab stop: focus enters on the first item and
+    // the arrows move it.
+    harness.get_by_label("Photo 0").focus();
+    harness.run();
+    harness.key_press(Key::ArrowRight);
     harness.run();
     harness.key_press(Key::Enter);
     harness.run();

@@ -7,6 +7,10 @@ use eframe::egui::{self, Color32, Rect, Window};
 
 #[doc(hidden)]
 pub struct MenuWindow {
+    custom_content_open: bool,
+    custom_content_rect: Option<Rect>,
+    custom_zoom: f32,
+    custom_snap: bool,
     pub open: bool,
     // Knob options from TypeScript stories
     anchor_corner: Corner,
@@ -65,6 +69,10 @@ pub struct MenuWindow {
 impl Default for MenuWindow {
     fn default() -> Self {
         Self {
+            custom_content_open: false,
+            custom_content_rect: None,
+            custom_zoom: 1.0,
+            custom_snap: true,
             open: false,
             m3_open: false,
             m3_variant: crate::MenuVariant::Baseline,
@@ -131,6 +139,8 @@ impl MenuWindow {
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     self.render_m3_examples(ui);
+                    ui.add_space(20.0);
+                    self.render_custom_content(ui);
                     ui.add_space(20.0);
                     self.render_component_examples(ui);
                     self.render_menu_triggers(ui);
@@ -884,5 +894,46 @@ impl MenuWindow {
             item = item.enabled(false);
         }
         item.on_click(move || println!("{} link clicked!", text))
+    }
+
+    fn render_custom_content(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Custom content and custom submenus");
+        ui.label("MaterialMenu::show_with puts any UI on the menu surface; content_item adds Material rows and MaterialMenu::submenu nests a cascading submenu of more custom content. Menus scale and fade in from their anchor and fade out (Menu.kt timings).");
+        let button = ui.add(MaterialButton::outlined("View options"));
+        if button.clicked() {
+            self.custom_content_open = !self.custom_content_open;
+            self.custom_content_rect = Some(button.rect);
+        }
+        let zoom = &mut self.custom_zoom;
+        let snap = &mut self.custom_snap;
+        let mut menu = crate::MaterialMenu::new(
+            egui::Id::unique("story_custom_menu"),
+            &mut self.custom_content_open,
+        );
+        if let Some(rect) = self.custom_content_rect {
+            menu = menu.anchor_rect(rect);
+        }
+        let _ = menu
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .show_with(ui.ctx(), |ui| {
+                ui.add(egui::Slider::new(zoom, 0.25..=4.0).text("Zoom"));
+                ui.checkbox(snap, "Snap to frames");
+                crate::MaterialMenu::content_item(
+                    ui,
+                    menu_item("Fit to window").leading_icon("fit_screen"),
+                );
+                crate::MaterialMenu::submenu(ui, "Export", |ui| {
+                    crate::MaterialMenu::content_item(ui, menu_item("MP4"));
+                    crate::MaterialMenu::content_item(ui, menu_item("GIF"));
+                    crate::MaterialMenu::submenu(ui, "Image sequence", |ui| {
+                        crate::MaterialMenu::content_item(ui, menu_item("PNG"));
+                        crate::MaterialMenu::content_item(ui, menu_item("EXR"));
+                    });
+                });
+            });
+        ui.label(format!(
+            "Zoom {:.2}, snap {}",
+            self.custom_zoom, self.custom_snap
+        ));
     }
 }

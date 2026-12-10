@@ -14,6 +14,17 @@
 //! maximum width 320, a 4 dp gap to the anchor (`GapTrigger`), and no
 //! shadow (`PlainTooltip`'s `shadowElevation` is 0).
 //!
+//! # Pointer-anchored tooltips
+//!
+//! [`MaterialTooltip::anchor`] with [`TooltipAnchor::Pointer`] places the
+//! plain tooltip at the pointer instead of beside the widget, and moves it
+//! with the pointer, for wide targets where the value depends on where the
+//! pointer is: a timeline, a transport, a waveform. The hover delay, the
+//! container and the accessible name are those of the widget-anchored
+//! tooltip. Compose anchors tooltips to their widget only; the 12 dp
+//! pointer gap is egui's (`Response::on_hover_ui_at_pointer`), so the
+//! cursor does not cover the text.
+//!
 //! # Rich tooltip
 //!
 //! From Compose's `RichTooltipTokens.kt` and `Tooltip.kt`: container
@@ -24,14 +35,65 @@
 //! 320 dp maximum width, and 36 dp action rows with 8 dp below
 //! (`ActionLabelMinHeight`, `ActionLabelBottomPadding`). Rich tooltips are
 //! persistent by default: they stay open while the pointer is on them.
+//!
+//! # Motion
+//!
+//! Both fade and scale in from 0.8 over `TooltipFadeInDuration` (150 ms)
+//! and fade out over `TooltipFadeOutDuration` (75 ms), as `animateTooltip`
+//! in Compose's `Tooltip.kt` does (opacity `LinearEasing`, scale
+//! `LinearOutSlowInEasing`, about the edge facing the anchor). With reduced
+//! motion ([`crate::tokens::motion::reduce_motion`]) they appear and
+//! disappear at once.
 
-use crate::paint::{paint_focus_ring_if_focused, paint_state_layer};
+use crate::paint::{paint_focus_ring_if_focused, paint_state_layer_with_ripple};
+use crate::tokens::CubicBezier;
 use crate::tokens::{ColorRole, CornerSize, Elevation, InteractionState, Shape, TypeRole};
+use crate::transition;
 use crate::MaterialTheme;
+use std::time::Duration;
+
 use egui::{
     epaint::CornerRadius, AreaState, Frame, Id, Label, Margin, Rect, RectAlign, Response, Sense,
     Tooltip, Ui, Vec2,
 };
+
+/// `Tooltip.kt` `TooltipFadeInDuration`: 150 ms.
+const FADE_IN: Duration = Duration::from_millis(150);
+/// `Tooltip.kt` `TooltipFadeOutDuration`: 75 ms.
+const FADE_OUT: Duration = Duration::from_millis(75);
+/// `Tooltip.kt` `animateTooltip`: a tooltip grows from 0.8 to 1 as it
+/// appears.
+const CLOSED_SCALE: f32 = 0.8;
+
+/// How far into its enter transition the tooltip keyed by `key` is, as
+/// (opacity, scale). Call while it is showing.
+fn tooltip_enter(ctx: &egui::Context, key: Id) -> (f32, f32) {
+    let t = transition::enter(ctx, key, FADE_IN);
+    let scale = CLOSED_SCALE + (1.0 - CLOSED_SCALE) * CubicBezier::LEGACY_DECELERATE.transform(t);
+    (t, scale)
+}
+
+/// After a tooltip keyed by `key` was shown (`Some`, with its anchor and
+/// response) or not: scales its layer and keeps its shapes, or fades the
+/// last shown frame out.
+fn tooltip_after(
+    ctx: &egui::Context,
+    key: Id,
+    anchor: Option<Rect>,
+    shown: Option<(&Response, f32)>,
+) {
+    match shown {
+        Some((response, scale)) => {
+            let anchor = anchor.unwrap_or(response.rect);
+            let origin = transition::transform_origin(anchor, response.rect);
+            transition::scale_layer(ctx, response.layer_id, origin, scale);
+            transition::snapshot(ctx, key, &[response.layer_id]);
+        }
+        None => {
+            transition::paint_exit(ctx, key, FADE_OUT, CubicBezier::LINEAR);
+        }
+    }
+}
 
 /// `PlainTooltipTokens.MaxWidth` and the rich tooltip's maximum width.
 const MAX_WIDTH: f32 = 320.0;
@@ -41,6 +103,10 @@ const MIN_WIDTH: f32 = 40.0;
 const MIN_HEIGHT: f32 = 24.0;
 /// `PlainTooltipTokens.GapTrigger`: the gap between anchor and tooltip.
 const GAP: f32 = 4.0;
+/// The gap between the pointer and a pointer-anchored tooltip: egui's
+/// `Response::on_hover_ui_at_pointer` gap, room for the cursor. Not a
+/// Compose token (Compose has no pointer-anchored tooltip).
+const POINTER_GAP: f32 = 12.0;
 /// `PlainTooltipTokens.PaddingHorizontal` / `PaddingVertical`.
 const PLAIN_PADDING: Vec2 = Vec2::new(8.0, 4.0);
 /// `Tooltip.kt` `RichTooltipHorizontalPadding`.
@@ -89,6 +155,17 @@ impl TooltipPosition {
     }
 }
 
+/// What a [`MaterialTooltip`] is placed next to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum TooltipAnchor {
+    /// The widget's rect, 4 dp away (`PlainTooltipTokens.GapTrigger`).
+    #[default]
+    Widget,
+    /// The pointer, 12 points away, following it while it moves over the
+    /// widget: for timelines, transports and other wide targets.
+    Pointer,
+}
+
 /// Places `tooltip` on the requested side, if any (egui still flips it when
 /// there is no room).
 fn place(mut tooltip: Tooltip<'_>, position: TooltipPosition) -> Tooltip<'_> {
@@ -133,6 +210,7 @@ fn margin_i8(v: f32) -> i8 {
 pub struct MaterialTooltip {
     text: String,
     position: TooltipPosition,
+    anchor: TooltipAnchor,
     max_width: f32,
     padding: Vec2,
     font_size: Option<f32>,
@@ -144,6 +222,7 @@ impl MaterialTooltip {
         Self {
             text: text.into(),
             position: TooltipPosition::Auto,
+            anchor: TooltipAnchor::Widget,
             max_width: MAX_WIDTH,
             padding: PLAIN_PADDING,
             font_size: None,
@@ -153,6 +232,35 @@ impl MaterialTooltip {
     /// Set the tooltip position
     pub fn position(mut self, position: TooltipPosition) -> Self {
         self.position = position;
+        self
+    }
+
+    /// Place the tooltip next to the widget (the default) or at the pointer.
+    /// A pointer-anchored tooltip follows the pointer across the widget and
+    /// keeps the hover delay, the container and the accessible name; with
+    /// [`show_for_with`](Self::show_for_with) its content can show the value
+    /// under the pointer. [`show`](Self::show) (always open, at a rect)
+    /// ignores the anchor.
+    ///
+    /// ```rust
+    /// # egui::__run_test_ui(|ui| {
+    /// use egui_material3::{MaterialTooltip, TooltipAnchor};
+    ///
+    /// let (rect, timeline) =
+    ///     ui.allocate_exact_size(egui::vec2(400.0, 32.0), egui::Sense::hover());
+    /// let seconds_per_point = 0.25;
+    /// MaterialTooltip::new("Playhead position")
+    ///     .anchor(TooltipAnchor::Pointer)
+    ///     .show_for_with(&timeline, |ui| {
+    ///         if let Some(pos) = timeline.hover_pos() {
+    ///             let seconds = (pos.x - rect.left()) * seconds_per_point;
+    ///             ui.label(format!("{seconds:.1} s"));
+    ///         }
+    ///     });
+    /// # });
+    /// ```
+    pub fn anchor(mut self, anchor: TooltipAnchor) -> Self {
+        self.anchor = anchor;
         self
     }
 
@@ -177,10 +285,44 @@ impl MaterialTooltip {
     /// Show the tooltip for `response` when it is hovered, after egui's
     /// tooltip delay. Returns whether it is showing.
     pub fn show_for(&self, response: &Response) -> bool {
+        self.show_for_with(response, |ui| self.text_label(ui))
+            .is_some()
+    }
+
+    /// Show custom content for `response` when it is hovered, after egui's
+    /// tooltip delay, in the plain tooltip's container: `InverseSurface`,
+    /// 4 dp corners, 8 x 4 padding, 320 dp maximum width, one tooltip at a
+    /// time. Text added in `add_contents` defaults to `InverseOnSurface`.
+    /// The text this tooltip was made with is its accessible name (screen
+    /// readers are not given the custom content). Returns what
+    /// `add_contents` returned, if the tooltip is showing.
+    ///
+    /// ```rust
+    /// # egui::__run_test_ui(|ui| {
+    /// use egui_material3::MaterialTooltip;
+    ///
+    /// let response = ui.button("Save");
+    /// MaterialTooltip::new("Save (Ctrl+S)").show_for_with(&response, |ui| {
+    ///     ui.horizontal(|ui| {
+    ///         ui.label("Save");
+    ///         ui.label(egui::RichText::new("Ctrl+S").monospace());
+    ///     });
+    /// });
+    /// # });
+    /// ```
+    pub fn show_for_with<R>(
+        &self,
+        response: &Response,
+        add_contents: impl FnOnce(&mut Ui) -> R,
+    ) -> Option<R> {
         let open = Tooltip::should_show_tooltip(response, false);
         let mut tooltip = Tooltip::for_widget(response);
         tooltip.popup = tooltip.popup.open(open);
-        self.show_tooltip(tooltip)
+        let (tooltip, gap) = match self.anchor {
+            TooltipAnchor::Widget => (tooltip, GAP),
+            TooltipAnchor::Pointer => (tooltip.at_pointer(), POINTER_GAP),
+        };
+        self.show_tooltip(tooltip, gap, add_contents)
     }
 
     /// Show the tooltip at `target_rect` now, with no hover check or delay.
@@ -188,10 +330,31 @@ impl MaterialTooltip {
         let id = ui.next_auto_id().with("material_tooltip");
         let tooltip = Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), id, target_rect);
         // Always open: whether it showed only depends on the anchor existing.
-        self.show_tooltip(tooltip);
+        let _ = self.show_tooltip(tooltip, GAP, |ui| self.text_label(ui));
     }
 
-    fn show_tooltip(&self, tooltip: Tooltip<'_>) -> bool {
+    /// The tooltip's text as a wrapped `BodySmall` label.
+    fn text_label(&self, ui: &mut Ui) {
+        let text_color = MaterialTheme::of(ui.ctx()).color(ColorRole::InverseOnSurface);
+        let mut job =
+            TypeRole::BodySmall
+                .style()
+                .layout_job(ui.ctx(), self.text.clone(), text_color);
+        if let Some(size) = self.font_size {
+            if let Some(section) = job.sections.first_mut() {
+                section.format.font_id.size = size;
+                section.format.line_height = None;
+            }
+        }
+        ui.add(Label::new(job).wrap());
+    }
+
+    fn show_tooltip<R>(
+        &self,
+        tooltip: Tooltip<'_>,
+        gap: f32,
+        add_contents: impl FnOnce(&mut Ui) -> R,
+    ) -> Option<R> {
         let ctx = tooltip.popup.ctx().clone();
         let theme = MaterialTheme::of(&ctx);
         let text_color = theme.color(ColorRole::InverseOnSurface);
@@ -208,26 +371,30 @@ impl MaterialTooltip {
         let mut tooltip = place(tooltip, self.position).gap(GAP).width(self.max_width);
         tooltip.popup = tooltip.popup.frame(frame);
         let content_max = (self.max_width - 2.0 * self.padding.x).max(1.0);
-        tooltip
-            .show(|ui| {
-                ui.set_max_width(content_max);
-                ui.set_min_size(Vec2::new(
-                    (MIN_WIDTH - 2.0 * self.padding.x).max(0.0),
-                    (MIN_HEIGHT - 2.0 * self.padding.y).max(0.0),
-                ));
-                let mut job =
-                    TypeRole::BodySmall
-                        .style()
-                        .layout_job(ui.ctx(), self.text.clone(), text_color);
-                if let Some(size) = self.font_size {
-                    if let Some(section) = job.sections.first_mut() {
-                        section.format.font_id.size = size;
-                        section.format.line_height = None;
-                    }
-                }
-                ui.add(Label::new(job).wrap());
-            })
-            .is_some()
+        let mut scale = 1.0;
+        let shown = tooltip.show(|ui| {
+            let (opacity, entering) = tooltip_enter(ui.ctx(), key);
+            scale = entering;
+            ui.multiply_opacity(opacity);
+            frame
+                .show(ui, |ui| {
+                    ui.set_max_width(content_max);
+                    ui.set_min_size(Vec2::new(
+                        (MIN_WIDTH - 2.0 * self.padding.x).max(0.0),
+                        (MIN_HEIGHT - 2.0 * self.padding.y).max(0.0),
+                    ));
+                    ui.visuals_mut().override_text_color = Some(text_color);
+                    add_contents(ui)
+                })
+                .inner
+        });
+        tooltip_after(
+            &ctx,
+            key,
+            anchor,
+            shown.as_ref().map(|inner| (&inner.response, scale)),
+        );
+        shown.map(|inner| inner.inner)
     }
 }
 
@@ -314,29 +481,67 @@ impl RichTooltip {
     /// Show the tooltip for `response` when it is hovered, after egui's
     /// tooltip delay.
     pub fn show_for(&self, response: &Response) -> RichTooltipResponse {
+        self.show_for_with(response, |ui| self.text_label(ui)).0
+    }
+
+    /// Show the tooltip for `response` when it is hovered, after egui's
+    /// tooltip delay, with custom content in place of the supporting text.
+    /// The subhead and actions, the `SurfaceContainer` container, 16 dp
+    /// padding, 320 dp maximum width and one-at-a-time behaviour stay.
+    /// Text added in `add_contents` defaults to `OnSurfaceVariant`. The
+    /// subhead and the text this tooltip was made with are its accessible
+    /// name. Returns the tooltip's response and what `add_contents`
+    /// returned, if it is showing.
+    pub fn show_for_with<R>(
+        &self,
+        response: &Response,
+        add_contents: impl FnOnce(&mut Ui) -> R,
+    ) -> (RichTooltipResponse, Option<R>) {
         let open = Tooltip::should_show_tooltip(response, true)
             || (self.persistent && pointer_over_tooltip(response));
         let mut tooltip = Tooltip::for_widget(response);
         tooltip.popup = tooltip.popup.open(open);
-        self.show_tooltip(tooltip, response.id)
+        self.show_tooltip(tooltip, response.id, add_contents)
     }
 
     /// Show the tooltip at `target_rect` now, with no hover check or delay.
     pub fn show(&self, ui: &mut Ui, target_rect: Rect) -> RichTooltipResponse {
         let id = ui.next_auto_id().with("material_rich_tooltip");
         let tooltip = Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), id, target_rect);
-        self.show_tooltip(tooltip, id)
+        self.show_tooltip(tooltip, id, |ui| self.text_label(ui)).0
     }
 
     fn show_tooltip(&self, tooltip: Tooltip<'_>, id: Id) -> RichTooltipResponse {
         let mut tooltip = place(tooltip, self.position).gap(GAP).width(self.max_width);
         tooltip.popup = tooltip.popup.frame(Frame::NONE);
-        match tooltip.show(|ui| self.content(ui, id)) {
-            Some(inner) => RichTooltipResponse {
-                shown: true,
-                action_clicked: inner.inner,
-            },
-            None => RichTooltipResponse::default(),
+        let ctx = tooltip.popup.ctx().clone();
+        let key = tooltip.popup.get_id();
+        let anchor = tooltip.popup.get_anchor_rect();
+        let mut scale = 1.0;
+        let shown = tooltip.show(|ui| {
+            let (opacity, entering) = tooltip_enter(ui.ctx(), key);
+            scale = entering;
+            ui.multiply_opacity(opacity);
+            self.content(ui, id, add_contents)
+        });
+        tooltip_after(
+            &ctx,
+            key,
+            anchor,
+            shown.as_ref().map(|inner| (&inner.response, scale)),
+        );
+        match shown {
+            Some(inner) => {
+                let (action_clicked, value) = inner.inner;
+                (
+                    RichTooltipResponse {
+                        shown: true,
+                        action_clicked,
+                    },
+                    Some(value),
+                )
+            }
+            None => (RichTooltipResponse::default(), None),
         }
     }
 
@@ -357,8 +562,9 @@ impl RichTooltip {
         let response = ui.interact(rect, id, Sense::click());
         crate::a11y::button(&response, true, label);
         let radius = CornerRadius::same((ACTION_LABEL_MIN_HEIGHT / 2.0) as u8);
-        paint_state_layer(
+        paint_state_layer_with_ripple(
             ui.painter(),
+            &response,
             rect,
             radius,
             color,
@@ -370,7 +576,12 @@ impl RichTooltip {
         response.clicked()
     }
 
-    fn content(&self, ui: &mut Ui, id: Id) -> Option<usize> {
+    fn content<R>(
+        &self,
+        ui: &mut Ui,
+        id: Id,
+        add_contents: impl FnOnce(&mut Ui) -> R,
+    ) -> (Option<usize>, R) {
         let ctx = ui.ctx().clone();
         let theme = MaterialTheme::of(&ctx);
         let content_color = theme.color(ColorRole::OnSurfaceVariant);
@@ -406,7 +617,13 @@ impl RichTooltip {
                     (PLAIN_PADDING.y, PLAIN_PADDING.y)
                 };
                 ui.add_space(top);
-                ui.add(wrapped(TypeRole::BodyMedium, &self.text));
+                let value = ui
+                    .scope(|ui| {
+                        ui.set_max_width(text_max);
+                        ui.visuals_mut().override_text_color = Some(content_color);
+                        add_contents(ui)
+                    })
+                    .inner;
                 ui.add_space(bottom);
                 let mut clicked = None;
                 if !self.actions.is_empty() {
@@ -420,7 +637,7 @@ impl RichTooltip {
                     });
                     ui.add_space(ACTION_LABEL_BOTTOM_PADDING);
                 }
-                clicked
+                (clicked, value)
             });
 
         let rect = inner.response.rect;

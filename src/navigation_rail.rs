@@ -35,7 +35,7 @@ use egui::{
 };
 
 use crate::navigation::{
-    describe_item, modal_scrim, paint_badge, paint_icon, rove_focus, scrim_color, text_galley,
+    describe_item, modal_scrim, paint_badge, paint_item_icon, rove_focus, scrim_color, text_galley,
     NavigationItem, RoveAxis,
 };
 use crate::tokens::state::DISABLED_CONTENT_OPACITY;
@@ -43,7 +43,7 @@ use crate::tokens::{
     animate_value_with_spring, ColorRole, Elevation, InteractionState, LayoutDirection, Shape,
     SpringSpeed, TypeRole,
 };
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 
 /// `NavigationRailCollapsedTokens.ContainerWidth`.
 pub const COLLAPSED_WIDTH: f32 = 96.0;
@@ -57,6 +57,11 @@ const TOP_SPACE: f32 = 44.0;
 const HEADER_SPACE: f32 = 40.0;
 /// `NavigationRailCollapsedTokens.ItemVerticalSpace`.
 const ITEM_VERTICAL_SPACE: f32 = 4.0;
+/// The shortest a collapsed item gets under a dense theme: the indicator, the
+/// gap and a `LabelMedium` line. Not a token.
+const DENSE_ITEM_HEIGHT: f32 = 52.0;
+/// The shortest an expanded item gets under a dense theme: not a token.
+const DENSE_EXPANDED_ITEM_HEIGHT: f32 = 32.0;
 /// `NavigationRailBaselineItemTokens.ContainerHeight`: a collapsed item.
 pub const ITEM_HEIGHT: f32 = 64.0;
 /// `NavigationRailBaselineItemTokens.IconSize`.
@@ -310,18 +315,35 @@ impl RailPass<'_> {
 
         let mut clicked = None;
         let mut ids = Vec::with_capacity(self.items.len());
+        let item_id_of = |index: usize| self.id.with(("navigation_rail_item", self.overlay, index));
+        // One Tab stop for the rail (the selected item); arrows move within.
+        let group: Vec<(Id, bool)> = self
+            .items
+            .iter()
+            .enumerate()
+            .map(|(index, item)| (item_id_of(index), item.enabled))
+            .collect();
+        let stop = crate::navigation::tab_stop(ui.ctx(), &group, Some(self.selected));
         for (index, item) in self.items.iter().enumerate() {
+            // The theme's density takes 4 dp per step off the item, to what
+            // still holds its content: the indicator, gap and label of a
+            // collapsed item, or the 24 dp icon and 4 dp either side of an
+            // expanded one.
+            let density = Density::new(MaterialTheme::resolve_density(ui.ctx(), None));
             let height = if self.horizontal {
-                EXPANDED_INDICATOR_HEIGHT
+                density.shrink(EXPANDED_INDICATOR_HEIGHT, DENSE_EXPANDED_ITEM_HEIGHT)
             } else {
-                ITEM_HEIGHT
+                density.shrink(ITEM_HEIGHT, DENSE_ITEM_HEIGHT)
             };
             let item_rect =
                 Rect::from_min_size(Pos2::new(rect.min.x, y), Vec2::new(rect.width(), height));
             y += height + ITEM_VERTICAL_SPACE;
-            let item_id = self.id.with(("navigation_rail_item", self.overlay, index));
+            let item_id = item_id_of(index);
             let sense = if interactive {
-                crate::a11y::sense(item.enabled, Sense::click())
+                crate::a11y::sense(
+                    item.enabled,
+                    crate::navigation::roving_sense(Sense::click(), stop == Some(index)),
+                )
             } else {
                 Sense::hover()
             };
@@ -372,10 +394,8 @@ impl RailPass<'_> {
             } else {
                 rect.min.x + EXPANDED_ITEM_INSET
             };
-            let indicator = Rect::from_min_size(
-                Pos2::new(x, rect.min.y),
-                Vec2::new(width, EXPANDED_INDICATOR_HEIGHT),
-            );
+            let indicator =
+                Rect::from_min_size(Pos2::new(x, rect.min.y), Vec2::new(width, rect.height()));
             let icon_x = if self.rtl {
                 indicator.max.x - EXPANDED_EDGE_SPACE - ICON_SIZE / 2.0
             } else {
@@ -424,14 +444,15 @@ impl RailPass<'_> {
                     .gamma_multiply(progress),
             );
         }
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_animated(
             painter,
+            response.id,
             indicator,
             pill,
             theme.color(ColorRole::OnSecondaryContainer),
             InteractionState::from_response(response),
         );
-        let icon_rect = paint_icon(painter, icon_center, icon, ICON_SIZE, icon_color, filled);
+        let icon_rect = paint_item_icon(painter, icon_center, icon, ICON_SIZE, icon_color, filled);
         if let Some(badge) = &item.badge {
             paint_badge(painter, theme, icon_rect, badge, !self.rtl);
         }

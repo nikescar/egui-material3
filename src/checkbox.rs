@@ -22,7 +22,7 @@
 
 use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{ColorRole, InteractionState, TypeRole};
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 use egui::{
     self, Color32, CornerRadius, Galley, Pos2, Rect, Response, Sense, Shape, Stroke, StrokeKind,
     Ui, Vec2, Widget,
@@ -41,6 +41,20 @@ pub const MARK_STROKE_WIDTH: f32 = 2.0;
 pub const STATE_LAYER_SIZE: f32 = 40.0;
 /// Minimum touch target of every selection control (48 dp).
 pub const TOUCH_TARGET: f32 = 48.0;
+/// The touch target and the state layer of a checkbox or radio button at the
+/// theme's density: 48 and 40 dp at `0`. Below zero the layer loses 4 dp per
+/// step (to 24 dp) and the 48 dp minimum target is off, so the target is
+/// the layer.
+pub(crate) fn selection_sizes(ctx: &egui::Context) -> (f32, f32) {
+    let steps = MaterialTheme::resolve_density(ctx, None);
+    if steps < 0 {
+        let layer = Density::new(steps).shrink(STATE_LAYER_SIZE, Density::MIN_CONTROL_HEIGHT);
+        (layer, layer)
+    } else {
+        (TOUCH_TARGET, STATE_LAYER_SIZE)
+    }
+}
+
 /// Duration of the check draw-in and the box colour change (Compose's
 /// `CheckAnimationDuration`, `MotionTokens.DurationShort2`).
 const CHECK_ANIMATION_SECONDS: f32 = 0.1;
@@ -277,7 +291,8 @@ impl Widget for MaterialCheckbox<'_> {
         let text_color = label_color(&theme, self.enabled);
         let galley = label_galley(ui, &self.text, text_color);
         let label_width = galley.as_ref().map_or(0.0, |g| g.size().x);
-        let desired_size = Vec2::new(TOUCH_TARGET + label_width, TOUCH_TARGET);
+        let (touch_target, layer_size) = selection_sizes(ui.ctx());
+        let desired_size = Vec2::new(touch_target + label_width, touch_target);
 
         let (rect, mut response) = ui.allocate_exact_size(
             desired_size,
@@ -306,12 +321,14 @@ impl Widget for MaterialCheckbox<'_> {
 
         let selected = state != ToggleableState::Off;
         let ctx = ui.ctx().clone();
-        let t = ctx.animate_bool_with_time(
+        let t = crate::tokens::motion::animate_bool_with_time(
+            &ctx,
             response.id.with("selected"),
             selected,
             CHECK_ANIMATION_SECONDS,
         );
-        let gravitation = ctx.animate_bool_with_time(
+        let gravitation = crate::tokens::motion::animate_bool_with_time(
+            &ctx,
             response.id.with("indeterminate"),
             state == ToggleableState::Indeterminate,
             CHECK_ANIMATION_SECONDS,
@@ -355,16 +372,17 @@ impl Widget for MaterialCheckbox<'_> {
             )
         };
 
-        let target = Rect::from_min_size(rect.min, Vec2::splat(TOUCH_TARGET));
+        let target = Rect::from_min_size(rect.min, Vec2::splat(touch_target));
         let center = target.center();
-        let layer_rect = Rect::from_center_size(center, Vec2::splat(STATE_LAYER_SIZE));
+        let layer_rect = Rect::from_center_size(center, Vec2::splat(layer_size));
         let box_rect = Rect::from_center_size(center, Vec2::splat(CONTAINER_SIZE));
         let painter = ui.painter();
 
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_animated(
             painter,
+            response.id,
             layer_rect,
-            full_corner(STATE_LAYER_SIZE),
+            full_corner(layer_size),
             layer_color,
             interaction,
         );
@@ -374,6 +392,24 @@ impl Widget for MaterialCheckbox<'_> {
         if t > 0.0 {
             painter.rect_filled(box_rect, CONTAINER_CORNER, container.gamma_multiply(t));
         }
+        // `Checkbox.kt` `colorAnimationSpecForState`: while enabled, colours
+        // animate with `FastEffects` towards unchecked (box out) and
+        // `DefaultEffects` otherwise (box in); disabled colours snap.
+        let unselected_outline = if self.enabled {
+            let speed = if selected {
+                crate::tokens::SpringSpeed::Default
+            } else {
+                crate::tokens::SpringSpeed::Fast
+            };
+            crate::tokens::motion::animate_color_with_spring(
+                ui.ctx(),
+                response.id.with("checkbox_outline"),
+                unselected_outline,
+                theme.motion.effects(speed),
+            )
+        } else {
+            unselected_outline
+        };
         if t < 1.0 && self.border_width > 0.0 {
             let outline = unselected_outline.lerp_to_gamma(container, t);
             painter.rect_stroke(
@@ -395,7 +431,7 @@ impl Widget for MaterialCheckbox<'_> {
             ));
         }
 
-        focus_ring(painter, &theme, &response, layer_rect, STATE_LAYER_SIZE);
+        focus_ring(painter, &theme, &response, layer_rect, layer_size);
 
         if let Some(galley) = galley {
             let pos = Pos2::new(target.max.x, rect.center().y - galley.size().y / 2.0);
