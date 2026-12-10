@@ -104,7 +104,15 @@ fn compact_input_is_32_high_and_keeps_its_accessible_name() -> TestResult {
 
 #[test]
 fn density_steps_are_8_dp_and_states_still_paint() -> TestResult {
-    for (density, height) in [(0, 56.0), (-1, 48.0), (-2, 40.0), (-3, 32.0), (-4, 28.0), (-5, 24.0), (-9, 24.0)] {
+    for (density, height) in [
+        (0, 56.0),
+        (-1, 48.0),
+        (-2, 40.0),
+        (-3, 32.0),
+        (-4, 28.0),
+        (-5, 24.0),
+        (-9, 24.0),
+    ] {
         let text = RefCell::new(String::from("x"));
         let rect = Cell::new(Rect::NOTHING);
         let _harness = support::harness_for(light(), egui::vec2(320.0, 120.0), |ui| {
