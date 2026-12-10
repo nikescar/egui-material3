@@ -559,28 +559,46 @@ fn show_row<'a>(
     let owned_painter = ui.painter().clone();
     let painter = &owned_painter;
 
-    if item.dragged && item.enabled {
-        crate::paint::paint_elevation(
-            painter,
-            item_rect,
-            corners,
-            Elevation::Level4,
-            theme.color(ColorRole::Shadow),
-        );
-    }
+    // A dragged item rises to Level 4, and settles back, on the elevation
+    // timings.
+    let lift = crate::tokens::elevation::animate_elevation(
+        ui.ctx(),
+        item_response.id.with("drag_elevation"),
+        if item.dragged && item.enabled {
+            Elevation::Level4
+        } else {
+            Elevation::Level0
+        },
+    );
+    crate::paint::paint_elevation_dp(
+        painter,
+        item_rect,
+        corners,
+        lift,
+        theme.color(ColorRole::Shadow),
+    );
     if colors.container != Color32::TRANSPARENT {
         painter.rect_filled(item_rect, corners, colors.container);
     }
     let mut interaction = InteractionState::from_response(&item_response);
     interaction.dragged |= item.dragged && item.enabled;
-    let opacity = if interaction.dragged {
-        DRAGGED_OPACITY
-    } else {
-        interaction.opacity()
-    };
+    let opacity = crate::tokens::state::animate_state_layer(
+        ui.ctx(),
+        item_response.id,
+        crate::paint::state_beside_ripple(ui.ctx(), interaction),
+    );
     if opacity > 0.0 {
         painter.rect_filled(item_rect, corners, colors.label.gamma_multiply(opacity));
     }
+    crate::paint::paint_ripple(
+        painter,
+        item_response.id,
+        item_rect,
+        corners,
+        colors.label,
+        interaction.pressed,
+        item_response.interact_pointer_pos(),
+    );
     if item_response.has_focus() {
         // Items touch their neighbours, so the ring goes inside.
         let ring =

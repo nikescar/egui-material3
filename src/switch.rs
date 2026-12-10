@@ -404,6 +404,7 @@ impl Widget for MaterialSwitch<'_> {
         };
         crate::paint::paint_state_layer_animated(
             painter,
+            response.id,
             Rect::from_center_size(thumb_center, Vec2::splat(geometry.state_layer)),
             full_corner(geometry.state_layer),
             layer_color,

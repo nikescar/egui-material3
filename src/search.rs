@@ -139,6 +139,34 @@ const DIVIDER_THICKNESS: f32 = 1.0;
 /// list item spacing.
 const HEADING_HEIGHT: f32 = 40.0;
 
+/// `SearchBar.kt` `AnimationDelayMillis` (`MotionTokens.DurationShort2`).
+const ANIMATION_DELAY: Duration = motion::DURATION_SHORT2;
+/// `SearchBar.kt` `AnimationEnterDurationMillis` (`DurationLong4`).
+const ANIMATION_ENTER: Duration = motion::DURATION_LONG4;
+/// `SearchBar.kt` `AnimationExitDurationMillis` (`DurationMedium3`).
+const ANIMATION_EXIT: Duration = motion::DURATION_MEDIUM3;
+/// `SearchBar.kt` `AnimationEnterEasing`
+/// (`MotionTokens.EasingEmphasizedDecelerateCubicBezier`).
+const ENTER_EASING: CubicBezier = CubicBezier::EMPHASIZED_DECELERATE;
+/// `SearchBar.kt` `AnimationExitEasing`: `CubicBezierEasing(0, 1, 0, 1)`.
+const EXIT_EASING: CubicBezier = CubicBezier::new(0.0, 1.0, 0.0, 1.0);
+
+/// Eased progress `0..=1` of a delayed tween: `linear` runs over
+/// `delay + duration`, and the first `delay` of it holds at 0.
+fn delayed(linear: f32, delay: Duration, duration: Duration, easing: CubicBezier) -> f32 {
+    let total = (delay + duration).as_secs_f32();
+    let span = duration.as_secs_f32();
+    if span <= 0.0 || linear >= 1.0 {
+        return 1.0;
+    }
+    let local = ((linear * total - delay.as_secs_f32()) / span).clamp(0.0, 1.0);
+    easing.transform(local)
+}
+
+fn lerp_rect(from: Rect, to: Rect, t: f32) -> Rect {
+    Rect::from_min_max(from.min.lerp(to.min, t), from.max.lerp(to.max, t))
+}
+
 /// How the search view opens when the bar expands.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum SearchViewMode {
@@ -592,6 +620,14 @@ impl<'a> MaterialSearch<'a> {
                 collapse = true;
             }
         } else {
+            let view_rect = ctx.data(|d| d.get_temp::<Rect>(motion_key.with("rect")));
+            transition::paint_exit_with(
+                &ctx,
+                motion_key,
+                ANIMATION_DELAY + ANIMATION_EXIT,
+                |t| delayed(t, ANIMATION_DELAY, ANIMATION_EXIT, EXIT_EASING),
+                |t| view_rect.map(|from| lerp_rect(from, bar_rect, t)),
+            );
             let result = field.collapsed_bar(
                 ui,
                 bar_rect,

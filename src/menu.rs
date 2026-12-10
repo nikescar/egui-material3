@@ -864,6 +864,7 @@ impl<'a> MaterialMenu<'a> {
     ) -> Option<egui::InnerResponse<R>> {
         let open = self.open.take()?;
         if !*open {
+            menu_exit(ctx, root_id(self.id));
             reset_state(ctx, self.id);
             self.refocus(ctx);
             return None;
@@ -1049,7 +1050,6 @@ impl<'a> MaterialMenu<'a> {
             ),
             None => Rect::from_center_size(screen.center(), size),
         }
-        shown
     }
 
     /// Whether a press landed outside every menu rect and the anchor.
@@ -1162,7 +1162,14 @@ impl<'a> MaterialMenu<'a> {
             button_theme: self.button_theme.clone(),
         };
 
+        let anchor = self
+            .anchor_rect
+            .unwrap_or(Rect::from_center_size(placement.center(), Vec2::ZERO));
+        let opacity = menu_enter(ctx, area_id, anchor, placement);
         let shown = egui::Area::new(area_id)
+            // The crate animates this surface itself (and honours reduced
+            // motion), so egui's own fade-in stays off.
+            .fade_in(false)
             .order(egui::Order::Foreground)
             .fixed_pos(placement.min)
             .constrain(false)
@@ -1170,7 +1177,10 @@ impl<'a> MaterialMenu<'a> {
             // The surface itself is not clickable, so a click on it is not
             // a click on a widget.
             .sense(Sense::hover())
-            .show(ctx, |ui| content_surface(ui, &style, level, add_contents));
+            .show(ctx, |ui| {
+                ui.multiply_opacity(opacity);
+                content_surface(ui, &style, level, add_contents)
+            });
         let (inner, response, should_close) = shown.inner;
 
         let mut frame: ContentFrame = ctx
@@ -1247,6 +1257,9 @@ impl<'a> MaterialMenu<'a> {
             items: vec![None; self.entries.len()],
             ..Outcome::default()
         };
+        let anchor = self
+            .anchor_rect
+            .unwrap_or(Rect::from_center_size(placement.center(), Vec2::ZERO));
         let close_self = show_level(
             ctx,
             root,
@@ -1765,13 +1778,20 @@ impl MaterialMenu<'_> {
                 style: level.style.clone(),
                 button_theme: level.button_theme.clone(),
             };
+            let opacity = menu_enter(&ctx, area_id, row, sub_rect);
             let area = egui::Area::new(area_id)
+                // The crate animates this surface itself (and honours reduced
+                // motion), so egui's own fade-in stays off.
+                .fade_in(false)
                 .order(egui::Order::Foreground)
                 .fixed_pos(sub_rect.min)
                 .constrain(false)
                 .interactable(true)
                 .sense(Sense::hover())
-                .show(&ctx, |ui| content_surface(ui, &style, child, add_contents));
+                .show(&ctx, |ui| {
+                    ui.multiply_opacity(opacity);
+                    content_surface(ui, &style, child, add_contents)
+                });
             let (inner, surface, should_close) = area.inner;
             let layer = surface.layer_id;
             let child_rect = surface.rect;
