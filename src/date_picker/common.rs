@@ -382,15 +382,19 @@ pub(crate) fn dialog_buttons(
 
 /// A selectable pill or circle (days, years, period buttons): reports a
 /// role, label and selected state, and paints the state layer.
+///
+/// Only the grid's one Tab stop (`tab_stop`) is focusable; the arrow keys
+/// reach the other cells.
 pub(crate) fn selectable_cell(
     ui: &mut Ui,
     rect: Rect,
     id: Id,
     enabled: bool,
     label: &str,
-    selected: bool,
+    (selected, tab_stop): (bool, bool),
 ) -> Response {
-    let response = ui.interact(rect, id, crate::a11y::sense(enabled, Sense::click()));
+    let sense = crate::navigation::roving_sense(Sense::click(), tab_stop);
+    let response = ui.interact(rect, id, crate::a11y::sense(enabled, sense));
     crate::a11y::describe(&response, Role::Button, enabled, label, Some(selected));
     response
 }

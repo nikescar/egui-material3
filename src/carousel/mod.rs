@@ -704,6 +704,11 @@ impl<'a> MaterialCarousel<'a> {
         let on_surface = theme.color(ColorRole::OnSurface);
         let mut items: Vec<Option<CarouselItem<'a>>> = self.items.into_iter().map(Some).collect();
         let mut clicked = None;
+        // One Tab stop for the carousel: the focused item, else the first
+        // item on screen. The arrow keys move between items.
+        let mut stop = ui
+            .memory(|m| m.focused())
+            .and_then(|f| (0..item_count).find(|&i| item_id(i) == f));
         for layout in layout_items(&strategy, item_count, offset) {
             let index = layout.index;
             let mask = Rect::from_x_y_ranges(to_screen(layout.mask), outer.y_range());
@@ -721,7 +726,12 @@ impl<'a> MaterialCarousel<'a> {
                 .map_or_else(|| CornerSize::ExtraLarge.radius(mask), |r| r.min(half));
             let corner = egui::CornerRadius::same(radius.round().clamp(0.0, 255.0) as u8);
 
-            let item_response = ui.interact(visible, item_id(index), Sense::click());
+            let is_tab_stop = *stop.get_or_insert(index) == index;
+            let item_response = ui.interact(
+                visible,
+                item_id(index),
+                crate::navigation::roving_sense(Sense::click(), is_tab_stop),
+            );
             ui.memory_mut(|m| {
                 m.set_focus_lock_filter(
                     item_response.id,

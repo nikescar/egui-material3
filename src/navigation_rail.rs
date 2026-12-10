@@ -310,6 +310,15 @@ impl RailPass<'_> {
 
         let mut clicked = None;
         let mut ids = Vec::with_capacity(self.items.len());
+        let item_id_of = |index: usize| self.id.with(("navigation_rail_item", self.overlay, index));
+        // One Tab stop for the rail (the selected item); arrows move within.
+        let group: Vec<(Id, bool)> = self
+            .items
+            .iter()
+            .enumerate()
+            .map(|(index, item)| (item_id_of(index), item.enabled))
+            .collect();
+        let stop = crate::navigation::tab_stop(ui.ctx(), &group, Some(self.selected));
         for (index, item) in self.items.iter().enumerate() {
             let height = if self.horizontal {
                 EXPANDED_INDICATOR_HEIGHT
@@ -319,9 +328,12 @@ impl RailPass<'_> {
             let item_rect =
                 Rect::from_min_size(Pos2::new(rect.min.x, y), Vec2::new(rect.width(), height));
             y += height + ITEM_VERTICAL_SPACE;
-            let item_id = self.id.with(("navigation_rail_item", self.overlay, index));
+            let item_id = item_id_of(index);
             let sense = if interactive {
-                crate::a11y::sense(item.enabled, Sense::click())
+                crate::a11y::sense(
+                    item.enabled,
+                    crate::navigation::roving_sense(Sense::click(), stop == Some(index)),
+                )
             } else {
                 Sense::hover()
             };

@@ -73,9 +73,10 @@ const ICON_LABEL_SPACE: f32 = 2.0;
 /// Tabs organize content across different screens, data sets, and other interactions.
 /// They allow users to navigate between related groups of content.
 ///
-/// The response is `changed()` when a click selects a different tab. Tab
-/// reaches each enabled tab; the Left and Right arrows move
-/// between tabs, and Space or Enter selects the focused one.
+/// The response is `changed()` when a click selects a different tab. The
+/// row is one Tab stop (the selected tab, or the one that has focus); the
+/// Left and Right arrows (and Home/End) move between enabled tabs, and
+/// Space or Enter selects the focused one.
 ///
 /// # Example
 /// ```rust
@@ -592,6 +593,21 @@ impl MaterialTabs<'_> {
         let mut indicator_target = None;
         let mut tab_rects = Vec::with_capacity(self.tabs.len());
         let mut offset = edge;
+        let tab_id_of = |index: usize| {
+            if let Some(ref salt) = self.id_salt {
+                egui::Id::unique((salt, "tab", index))
+            } else {
+                id_base.with(("tab", index))
+            }
+        };
+        // One Tab stop for the row (the selected tab); arrows move within.
+        let group: Vec<(egui::Id, bool)> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .map(|(index, tab)| (tab_id_of(index), self.enabled && tab.enabled))
+            .collect();
+        let stop = crate::navigation::tab_stop(ui.ctx(), &group, Some(*self.selected));
         for (index, (tab, m)) in self.tabs.iter().zip(measured).enumerate() {
             let width = widths.get(index).copied().unwrap_or(0.0);
             let x = if rtl {
@@ -604,16 +620,15 @@ impl MaterialTabs<'_> {
                 Rect::from_min_size(Pos2::new(x, rect.min.y), Vec2::new(width, tab_height));
 
             // Create unique ID for each tab using optional salt
-            let tab_id = if let Some(ref salt) = self.id_salt {
-                egui::Id::unique((salt, "tab", index))
-            } else {
-                id_base.with(("tab", index))
-            };
+            let tab_id = tab_id_of(index);
             let enabled = self.enabled && tab.enabled;
             let tab_response = ui.interact(
                 tab_rect,
                 tab_id,
-                crate::a11y::sense(enabled, Sense::click()),
+                crate::a11y::sense(
+                    enabled,
+                    crate::navigation::roving_sense(Sense::click(), stop == Some(index)),
+                ),
             );
             if tab_response.clicked() && *self.selected != index {
                 *self.selected = index;

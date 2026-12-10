@@ -88,8 +88,9 @@ impl NavigationBarVariant {
 /// A Material 3 navigation bar.
 ///
 /// Fills the available width and splits it equally between its items.
-/// Clicking an item selects it; the response is `changed()` then. Tab
-/// reaches the bar, and the arrow keys move between its items.
+/// Clicking an item selects it; the response is `changed()` then. The bar
+/// is one Tab stop (the selected item), and the arrow keys move between
+/// its items.
 ///
 /// ```
 /// # egui::__run_test_ui(|ui| {
@@ -169,17 +170,29 @@ impl Widget for NavigationBar<'_> {
         let item_width = rect.width() / count.max(1) as f32;
         let mut ids = Vec::with_capacity(count);
         let mut changed = false;
+        let item_id_of = |index: usize| id.with(("navigation_bar_item", index));
+        // One Tab stop for the bar (the selected item); arrows move within.
+        let group: Vec<(egui::Id, bool)> = self
+            .items
+            .iter()
+            .enumerate()
+            .map(|(index, item)| (item_id_of(index), item.enabled))
+            .collect();
+        let stop = crate::navigation::tab_stop(ui.ctx(), &group, Some(*self.selected));
         for (index, item) in self.items.iter().enumerate() {
             let slot = if rtl { count - 1 - index } else { index };
             let item_rect = Rect::from_min_size(
                 Pos2::new(rect.min.x + slot as f32 * item_width, rect.min.y),
                 Vec2::new(item_width, height),
             );
-            let item_id = id.with(("navigation_bar_item", index));
+            let item_id = item_id_of(index);
             let item_response = ui.interact(
                 item_rect,
                 item_id,
-                crate::a11y::sense(item.enabled, Sense::click()),
+                crate::a11y::sense(
+                    item.enabled,
+                    crate::navigation::roving_sense(Sense::click(), stop == Some(index)),
+                ),
             );
             if item_response.clicked() && *self.selected != index {
                 *self.selected = index;

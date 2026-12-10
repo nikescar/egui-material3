@@ -379,6 +379,11 @@ pub enum ToolbarElevation {
 /// (SurfaceContainer). Items before a [`spacer`](Self::spacer) are
 /// laid out from the start, items after it from the end.
 ///
+/// The items are one Tab stop (the one that last had focus, at first the
+/// first): Left and Right (and Home/End) move between them in the order
+/// they appear, and Tab leaves the toolbar. A text field among them keeps
+/// its arrow keys.
+///
 /// For the M3 bottom app bar with a FAB slot, see
 /// [`crate::MaterialBottomAppBar`]; for the floating toolbar, see
 /// [`crate::MaterialFloatingToolbar`].
@@ -616,56 +621,76 @@ impl Widget for MaterialToolbar<'_> {
         let inner = rect.shrink2(self.padding);
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(start));
         child.spacing_mut().item_spacing.x = self.item_spacing;
+        let item_spacing = self.item_spacing;
+        let items = self.items;
+        let tabbar = self.tabbar;
+        // One Tab stop for the items; the arrows move between them.
+        crate::navigation::focus_group(
+            &mut child,
+            response.id,
+            crate::navigation::RoveAxis::Horizontal,
+            |child| lay_out_items(child, items, tabbar, item_spacing, inner, end),
+        );
+        response
+    }
+}
 
-        if self.tabbar {
-            let widgets: Vec<_> = self
-                .items
-                .into_iter()
-                .filter_map(|item| match item {
-                    ToolbarItem::Widget(f) => Some(f),
-                    ToolbarItem::Spacer => None,
-                })
-                .collect();
-            if !widgets.is_empty() {
-                let count = widgets.len() as f32;
-                let gaps = self.item_spacing * (count - 1.0);
-                let width = ((inner.width() - gaps) / count).max(0.0);
-                for widget in widgets {
-                    child.allocate_ui_with_layout(
-                        Vec2::new(width, inner.height()),
-                        Layout::centered_and_justified(egui::Direction::TopDown),
-                        |ui| {
-                            widget(ui);
-                        },
-                    );
-                }
-            }
-        } else {
-            let mut before = Vec::new();
-            let mut after = Vec::new();
-            let mut past_spacer = false;
-            for item in self.items {
-                match item {
-                    ToolbarItem::Widget(f) if past_spacer => after.push(f),
-                    ToolbarItem::Widget(f) => before.push(f),
-                    ToolbarItem::Spacer => past_spacer = true,
-                }
-            }
-            for widget in before {
-                widget(&mut child);
-            }
-            if !after.is_empty() {
-                let rest = child.available_rect_before_wrap();
-                let mut end_ui = child.new_child(egui::UiBuilder::new().max_rect(rest).layout(end));
-                end_ui.spacing_mut().item_spacing.x = self.item_spacing;
-                // An end-to-start layout places the first item at the edge;
-                // reverse so they read in the order they were added.
-                for widget in after.into_iter().rev() {
-                    widget(&mut end_ui);
-                }
+/// Lays out a toolbar's items: equal shares of the width (`tabbar`), or
+/// from the start up to the spacer and from the end after it.
+fn lay_out_items(
+    child: &mut Ui,
+    items: Vec<ToolbarItem<'_>>,
+    tabbar: bool,
+    item_spacing: f32,
+    inner: Rect,
+    end: Layout,
+) {
+    if tabbar {
+        let widgets: Vec<_> = items
+            .into_iter()
+            .filter_map(|item| match item {
+                ToolbarItem::Widget(f) => Some(f),
+                ToolbarItem::Spacer => None,
+            })
+            .collect();
+        if !widgets.is_empty() {
+            let count = widgets.len() as f32;
+            let gaps = item_spacing * (count - 1.0);
+            let width = ((inner.width() - gaps) / count).max(0.0);
+            for widget in widgets {
+                child.allocate_ui_with_layout(
+                    Vec2::new(width, inner.height()),
+                    Layout::centered_and_justified(egui::Direction::TopDown),
+                    |ui| {
+                        widget(ui);
+                    },
+                );
             }
         }
-        response
+    } else {
+        let mut before = Vec::new();
+        let mut after = Vec::new();
+        let mut past_spacer = false;
+        for item in items {
+            match item {
+                ToolbarItem::Widget(f) if past_spacer => after.push(f),
+                ToolbarItem::Widget(f) => before.push(f),
+                ToolbarItem::Spacer => past_spacer = true,
+            }
+        }
+        for widget in before {
+            widget(child);
+        }
+        if !after.is_empty() {
+            let rest = child.available_rect_before_wrap();
+            let mut end_ui = child.new_child(egui::UiBuilder::new().max_rect(rest).layout(end));
+            end_ui.spacing_mut().item_spacing.x = item_spacing;
+            // An end-to-start layout places the first item at the edge;
+            // reverse so they read in the order they were added.
+            for widget in after.into_iter().rev() {
+                widget(&mut end_ui);
+            }
+        }
     }
 }
 

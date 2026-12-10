@@ -15,8 +15,10 @@
 //! chevron in a round container (`ExpandedListTokens.TrailingIconShape`)
 //! that is `surfaceContainer` when expanded and `surface` when collapsed.
 //!
-//! Keyboard: every enabled item is a Tab stop, Up and Down move between
-//! items, Space or Enter activates the focused one.
+//! Keyboard: the list is one Tab stop (the row that last had focus, at
+//! first the first enabled row), Up and Down move between enabled rows,
+//! Space or Enter activates the focused one. Controls inside a row (a
+//! trailing widget, a drawer's chevron) keep their own Tab stops.
 //!
 //! [`MaterialList::show`] returns every row's response, so apps can attach
 //! context menus, double-click handlers and drag sources to single rows;
@@ -437,6 +439,9 @@ struct RowEnv<'t> {
     allow_drawer: bool,
     row_sense: Sense,
     list_id: Id,
+    /// The list's one Tab stop: only this row is focusable (the arrow keys
+    /// reach the others).
+    tab_stop: Option<usize>,
 }
 
 /// The id of row `index` of the list `list_id`.
@@ -514,7 +519,10 @@ fn show_row<'a>(
     let item_response = ui.interact(
         item_rect,
         row_id(env.list_id, index),
-        crate::a11y::sense(item.enabled, env.row_sense),
+        crate::a11y::sense(
+            item.enabled,
+            crate::navigation::roving_sense(env.row_sense, env.tab_stop == Some(index)),
+        ),
     );
     match &item.leading {
         Some(ListLeading::Checkbox(checked)) => crate::a11y::toggle(
@@ -965,6 +973,20 @@ impl<'a> MaterialList<'a> {
                 .rect_filled(rect, 0.0, theme.color(ColorRole::Surface));
         }
 
+        // One Tab stop for the list: the focused row, else the row that
+        // last had focus, else the first enabled row.
+        let focus_key = list_id.with("focused_row");
+        let group: Vec<(Id, bool)> = self
+            .items
+            .iter()
+            .enumerate()
+            .map(|(index, item)| (row_id(list_id, index), item.enabled))
+            .collect();
+        let remembered = ui.data(|d| d.get_temp::<usize>(focus_key));
+        let tab_stop = crate::navigation::tab_stop(ui.ctx(), &group, remembered);
+        if let Some(stop) = tab_stop {
+            ui.data_mut(|d| d.insert_temp(focus_key, stop));
+        }
         let env = RowEnv {
             theme: &theme,
             direction: theme.layout_direction,
@@ -972,6 +994,7 @@ impl<'a> MaterialList<'a> {
             allow_drawer: self.allow_drawer,
             row_sense,
             list_id,
+            tab_stop,
         };
         let mut current_y = rect.min.y;
         let mut pending_actions = Vec::new();
@@ -1098,8 +1121,8 @@ impl<'a> MaterialList<'a> {
     /// Each row is exactly `row_height` tall (as with
     /// [`ListItem::row_height`]), the list fills the available width, and
     /// rows keep everything [`show`](Self::show) gives them: responses (in
-    /// [`ListRowsResponse::rows`]), selection colours, focus rings, Tab and
-    /// Up/Down roving (the list scrolls to the row focus moves to), and an
+    /// [`ListRowsResponse::rows`]), selection colours, focus rings, one Tab
+    /// stop and Up/Down roving (the list scrolls to the row focus moves to), and an
     /// AccessKit node per built row with its position in the set of
     /// `row_count`. Items added with [`item`](Self::item) and drawers are
     /// not shown: a virtualised list needs uniform rows.
@@ -1195,19 +1218,30 @@ impl<'a> MaterialList<'a> {
             }
         }
 
-        let env = RowEnv {
+        // One Tab stop for the list: the focused row (or the one focus moves
+        // to), else the row that last had focus when it is built, else the
+        // first enabled row built.
+        let remembered = ui.data(|d| d.get_temp::<usize>(focus_key));
+        let tab_stop = target
+            .or(focused)
+            .or(remembered.filter(|i| indices.contains(i)));
+        let mut env = RowEnv {
             theme: &theme,
             direction: theme.layout_direction,
             segmented,
             allow_drawer: false,
             row_sense,
             list_id,
+            tab_stop,
         };
         let mut state = MaterialListState::default();
         let mut pending_actions = Vec::new();
         let mut rows = Vec::with_capacity(indices.len());
         for index in indices {
             let mut item = build_row(index);
+            if env.tab_stop.is_none() && item.enabled {
+                env.tab_stop = Some(index);
+            }
             item.row_height = Some(row_height);
             let layout = item_layout(ui, &item, width, false);
             let item_rect = row_rect(index);
