@@ -62,7 +62,9 @@ use egui::{
 
 use crate::icon::{paint_icon, Icon, SymbolOptions};
 use crate::image_utils;
-use crate::paint::{paint_elevation, paint_focus_ring_if_focused, paint_state_layer};
+use crate::paint::{
+    paint_elevation_dp, paint_focus_ring_if_focused, paint_state_layer_with_ripple,
+};
 use crate::tokens::{
     animate_value_with_spring, ColorRole, CornerSize, Elevation, InteractionState, SpringSpeed,
     TypeRole,
@@ -844,8 +846,12 @@ fn show_chip(chip: MaterialChip<'_>, ui: &mut Ui) -> ChipResponse {
 
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
-        let elevation = chip_elevation(variant, is_selected, elevated, enabled, state);
-        paint_elevation(
+        let elevation = crate::tokens::elevation::animate_elevation(
+            ui.ctx(),
+            response.id.with("elevation"),
+            chip_elevation(variant, is_selected, elevated, enabled, state),
+        );
+        paint_elevation_dp(
             painter,
             rect,
             corner_radius,
@@ -853,7 +859,7 @@ fn show_chip(chip: MaterialChip<'_>, ui: &mut Ui) -> ChipResponse {
             theme.color(ColorRole::Shadow),
         );
         painter.rect_filled(rect, corner_radius, colors.container);
-        paint_state_layer(painter, rect, corner_radius, colors.label, state);
+        paint_state_layer_with_ripple(painter, &response, rect, corner_radius, colors.label, state);
         if let Some(outline) = colors.outline {
             painter.rect_stroke(
                 rect,

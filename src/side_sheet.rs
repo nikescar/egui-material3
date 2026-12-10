@@ -275,6 +275,9 @@ impl<'a> SideSheet<'a> {
             (inner, response, shown.scrim_clicked, shown.escape_pressed)
         } else {
             let shown = egui::Area::new(id)
+                // The crate animates this surface itself (and honours reduced
+                // motion), so egui's own fade-in stays off.
+                .fade_in(false)
                 .order(Order::Middle)
                 .anchor(Align2::LEFT_TOP, area_offset)
                 .constrain(false)

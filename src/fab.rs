@@ -515,16 +515,27 @@ impl Widget for MaterialFab<'_> {
         let painter = ui.painter();
 
         if self.enabled {
-            crate::paint::paint_elevation(
+            crate::paint::paint_elevation_dp(
                 painter,
                 rect,
                 corner_radius,
-                fab_elevation(interaction, self.lowered),
+                crate::tokens::elevation::animate_elevation(
+                    ui.ctx(),
+                    response.id.with("elevation"),
+                    fab_elevation(interaction, self.lowered),
+                ),
                 theme.color(ColorRole::Shadow),
             );
         }
         painter.rect_filled(rect, corner_radius, container);
-        crate::paint::paint_state_layer(painter, rect, corner_radius, content, interaction);
+        crate::paint::paint_state_layer_with_ripple(
+            painter,
+            &response,
+            rect,
+            corner_radius,
+            content,
+            interaction,
+        );
 
         match (extended, label_galley) {
             (Some(m), Some(galley)) => {

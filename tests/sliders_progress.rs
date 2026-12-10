@@ -241,7 +241,12 @@ fn handle_narrows_to_two_dp_when_pressed() -> TestResult {
         vec![Event::PointerMoved(at), button(at, true)],
         &mut app,
     );
-    let shapes = driver.frame(0.1, vec![], &mut app);
+    // The width springs from 4 to 2 dp (the fast spatial spring): let it
+    // settle.
+    let mut shapes = Vec::new();
+    for _ in 0..4 {
+        shapes = driver.frame(0.1, vec![], &mut app);
+    }
     assert!(
         handle_with_width(&shapes, primary, 2.0).is_some(),
         "pressed handle is 2 dp"
@@ -350,8 +355,12 @@ fn value_indicator_uses_inverse_colours() -> TestResult {
         vec![Event::PointerMoved(at), button(at, true)],
         &mut app,
     );
-    driver.frame(0.1, vec![Event::PointerMoved(to)], &mut app);
-    let shapes = driver.frame(0.1, vec![Event::PointerMoved(to)], &mut app);
+    // The value indicator fades in and the handle narrows on springs: let
+    // them settle.
+    let mut shapes = Vec::new();
+    for _ in 0..5 {
+        shapes = driver.frame(0.1, vec![Event::PointerMoved(to)], &mut app);
+    }
     let bubble = rects(&shapes)
         .into_iter()
         .find(|r| r.fill == theme.color(ColorRole::InverseSurface))

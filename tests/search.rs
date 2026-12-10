@@ -523,8 +523,11 @@ fn snapshots_collapsed_and_docked() -> TestResult {
 
 #[test]
 fn snapshot_full_screen() -> TestResult {
-    let log = Log::default();
-    let mut harness = harness(&log, SearchViewMode::FullScreen, light());
-    focus_field(&mut harness)?;
-    snapshot(&mut harness, "search_full_screen_light")
+    for (name, theme) in light_and_dark() {
+        let log = Log::default();
+        let mut harness = harness(&log, SearchViewMode::FullScreen, theme);
+        focus_field(&mut harness)?;
+        snapshot(&mut harness, &format!("search_full_screen_{name}"))?;
+    }
+    Ok(())
 }

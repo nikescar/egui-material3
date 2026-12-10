@@ -77,6 +77,8 @@ impl ProgressWindow {
                     ui.add_space(20.0);
                     self.render_expressive(ui);
                     ui.add_space(20.0);
+                    self.render_paint_at(ui);
+                    ui.add_space(20.0);
                     self.render_loading_demo(ui);
                     ui.add_space(20.0);
                     self.render_component_demos(ui);
@@ -368,5 +370,21 @@ impl ProgressWindow {
                 self.player_progress = (self.player_progress + 0.1).min(1.0);
             }
         });
+    }
+
+    fn render_paint_at(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Painting into another widget");
+        ui.label("MaterialProgress::paint_at draws into a rect you own (a row, a thumbnail). Give it an id and the wavy amplitude eases as the widget's does; drag the value slider above past 10 % and 95 %:");
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(240.0, 24.0), egui::Sense::hover());
+        let fraction = if self.max > 0.0 {
+            self.value / self.max
+        } else {
+            0.0
+        };
+        MaterialProgress::linear()
+            .wavy(true)
+            .value(fraction)
+            .id(egui::Id::unique("story_paint_at_progress"))
+            .paint_at(ui.painter(), rect);
     }
 }

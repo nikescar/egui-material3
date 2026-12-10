@@ -19,7 +19,10 @@ pub mod typography;
 
 pub use color::{ColorRole, ColorScheme};
 pub use elevation::Elevation;
-pub use motion::{animate_value_with_spring, CubicBezier, MotionScheme, SpringSpec, SpringSpeed};
+pub use motion::{
+    animate_value_with_spring, reduce_motion, set_reduce_motion, CubicBezier, MotionScheme,
+    SpringSpec, SpringSpeed,
+};
 pub use shape::{CornerSize, Corners, LayoutDirection, Shape};
 pub use state::InteractionState;
 pub use typography::{TypeRole, TypeStyle};

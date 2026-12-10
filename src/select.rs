@@ -29,8 +29,7 @@ use crate::input::{
     paint_label, paint_supporting, FieldState, InputVariant, LabelGeometry, HORIZONTAL_PADDING,
     ICON_PADDING, ICON_SIZE, TEXT_PADDING_WITH_ICON,
 };
-use crate::paint::{paint_elevation, paint_state_layer};
-use crate::tokens::state::{FOCUS_OPACITY, HOVER_OPACITY};
+use crate::paint::{paint_elevation, paint_state_layer_with_ripple};
 use crate::tokens::{ColorRole, Elevation, TypeRole};
 use crate::MaterialTheme;
 use egui::{
@@ -849,7 +848,8 @@ impl Widget for MaterialSelect<'_> {
         match &self.trailing_icon {
             Some(icon) => paint_icon(&painter, trailing_center, icon, colors.trailing_icon),
             None => {
-                let turn = ctx.animate_bool_with_time(
+                let turn = crate::tokens::motion::animate_bool_with_time(
+                    &ctx,
                     id.with("arrow_turn"),
                     state.open,
                     crate::input::LABEL_ANIMATION_SECONDS,
@@ -961,27 +961,20 @@ impl Widget for MaterialSelect<'_> {
                                     } else {
                                         on_surface
                                     };
-                                    let opacity = if is_highlighted {
-                                        FOCUS_OPACITY
-                                    } else if item.hovered() {
-                                        HOVER_OPACITY
-                                    } else {
-                                        0.0
+                                    let layer = crate::tokens::InteractionState {
+                                        focused: is_highlighted,
+                                        hovered: item.hovered(),
+                                        pressed: item.is_pointer_button_down_on(),
+                                        dragged: false,
                                     };
-                                    if opacity > 0.0 {
-                                        let layer = crate::tokens::InteractionState {
-                                            focused: is_highlighted,
-                                            hovered: item.hovered(),
-                                            ..Default::default()
-                                        };
-                                        paint_state_layer(
-                                            ui.painter(),
-                                            item_rect,
-                                            0,
-                                            text_color,
-                                            layer,
-                                        );
-                                    }
+                                    paint_state_layer_with_ripple(
+                                        ui.painter(),
+                                        &item,
+                                        item_rect,
+                                        0,
+                                        text_color,
+                                        layer,
+                                    );
                                     let text_rect = item_rect
                                         .shrink2(Vec2::new(MENU_ITEM_HORIZONTAL_PADDING, 0.0));
                                     let clipped = ui

@@ -135,7 +135,14 @@ pub(crate) fn icon_button(
         let painter = ui.painter();
         let layer = Rect::from_center_size(rect.center(), Vec2::splat(40.0));
         let state = InteractionState::from_response(&response);
-        crate::paint::paint_state_layer(painter, layer, CornerRadius::same(20), color, state);
+        crate::paint::paint_state_layer_animated(
+            painter,
+            response.id,
+            layer,
+            CornerRadius::same(20),
+            color,
+            state,
+        );
         let color = if enabled {
             color
         } else {

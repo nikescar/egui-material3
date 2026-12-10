@@ -375,10 +375,12 @@ fn show_reports_secondary_and_double_clicks_on_the_right_row() -> TestResult {
     let double = Cell::new(None);
     let count = Cell::new(0);
     // Steps of 1/60 s instead of kittest's 1/4 s, so two clicks a few
-    // frames apart fall within egui's 0.3 s double-click delay.
+    // frames apart fall within egui's 0.3 s double-click delay; enough of
+    // them for a press ripple (225 ms to grow, 150 ms to fade) to finish.
     let mut harness = egui_kittest::Harness::builder()
         .with_size(size())
         .with_step_dt(1.0 / 60.0)
+        .with_max_steps(60)
         .allow_missing_glyphs()
         .build_ui(|ui| {
             let shown = MaterialList::new()

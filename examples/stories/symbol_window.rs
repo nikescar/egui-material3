@@ -46,6 +46,8 @@ impl SymbolWindow {
                     ui.add_space(20.0);
                     Self::render_type_scale(ui);
                     ui.add_space(20.0);
+                    self.render_fonts_note(ui);
+                    ui.add_space(20.0);
                     self.render_icon_axes(ui);
                     ui.add_space(20.0);
                     self.render_material_symbol_basic(ui);
@@ -449,6 +451,16 @@ impl SymbolWindow {
                 .clicked()
             {
                 println!("Sun icon button clicked");
+            }
+        });
+    }
+
+    fn render_fonts_note(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Installing the symbol fonts");
+        ui.label("fonts::install(ctx) registers Roboto and every bundled Material Symbols style (Outlined, plus Rounded and Sharp with the symbols_rounded / symbols_sharp features). fonts::install_outlined(ctx) registers only Outlined, for apps that never draw the other styles (about 2 MB less per style); add_symbols_outlined(&mut defs) does the same into font definitions the app builds itself. The icons below are Outlined.");
+        ui.horizontal(|ui| {
+            for name in ["home", "search", "settings", "favorite", "delete"] {
+                ui.add(crate::MaterialIcon::new(name).size(24.0));
             }
         });
     }

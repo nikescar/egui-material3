@@ -305,8 +305,9 @@ fn paint_item(
                 .gamma_multiply(alpha_progress),
         );
     }
-    crate::paint::paint_state_layer(
+    crate::paint::paint_state_layer_animated(
         painter,
+        response.id,
         indicator,
         pill,
         theme.color(ColorRole::OnSecondaryContainer),

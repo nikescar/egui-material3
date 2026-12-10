@@ -707,7 +707,14 @@ impl Widget for MaterialIconButton<'_> {
                 StrokeKind::Inside,
             );
         }
-        crate::paint::paint_state_layer(painter, rect, corner_radius, colors.content, interaction);
+        crate::paint::paint_state_layer_with_ripple(
+            painter,
+            &response,
+            rect,
+            corner_radius,
+            colors.content,
+            interaction,
+        );
 
         let icon_size = self
             .icon_size

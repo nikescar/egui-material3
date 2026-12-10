@@ -149,6 +149,8 @@ impl ListWindow {
                     ui.add_space(20.0);
                     self.render_desktop_rows(ui);
                     ui.add_space(20.0);
+                    self.render_row_gap_and_hover(ui);
+                    ui.add_space(20.0);
                     self.render_controls(ui);
                     ui.add_space(20.0);
                     self.render_standard_list(ui);
@@ -1474,5 +1476,41 @@ impl ListWindow {
                 }
             }
         }
+    }
+
+    fn render_row_gap_and_hover(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Row gap, rounded rows and hover-only rows");
+        ui.label(
+            "MaterialList::row_gap(4) with ListItem::corner_radius(12): separated, rounded rows.",
+        );
+        ui.add(
+            MaterialList::new()
+                .id(egui::Id::unique("rounded_gap_rows"))
+                .dividers(false)
+                .row_gap(4.0)
+                .item(
+                    ListItem::new("Inbox")
+                        .leading_icon("inbox")
+                        .corner_radius(12),
+                )
+                .item(
+                    ListItem::new("Starred")
+                        .leading_icon("star")
+                        .corner_radius(12)
+                        .selected(true),
+                )
+                .item(ListItem::new("Sent").leading_icon("send").corner_radius(12)),
+        );
+        ui.add_space(8.0);
+        ui.label("row_sense_exact(Sense::hover()): rows that highlight on hover but take no clicks or focus (a read-only log).");
+        ui.add(
+            MaterialList::new()
+                .id(egui::Id::unique("hover_only_rows"))
+                .dividers(false)
+                .row_sense_exact(egui::Sense::hover())
+                .item(ListItem::new("12:00:01 render started").dense(true))
+                .item(ListItem::new("12:00:04 encoded 240 frames").dense(true))
+                .item(ListItem::new("12:00:05 done").dense(true)),
+        );
     }
 }

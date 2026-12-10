@@ -143,6 +143,15 @@ impl Transition {
     pub fn animate(&self, ctx: &Context, id: Id, shown: bool) -> f32 {
         let now = ctx.input(|i| i.time);
         let target = if shown { 1.0 } else { 0.0 };
+        if crate::tokens::motion::reduce_motion(ctx) {
+            let rest = TransitionState {
+                shown,
+                start_time: now,
+                from: target,
+            };
+            ctx.data_mut(|d| d.insert_temp(id, rest));
+            return target;
+        }
         let previous = ctx.data(|d| d.get_temp::<TransitionState>(id));
         let state = match previous {
             Some(s) if s.shown == shown => s,

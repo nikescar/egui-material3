@@ -79,6 +79,8 @@ impl IconButtonWindow {
                     self.render_toggles(ui);
                     ui.add_space(16.0);
                     self.render_dense(ui);
+                    ui.add_space(20.0);
+                    self.render_glyphs(ui);
                 });
             });
         self.open = open;
@@ -216,6 +218,35 @@ impl IconButtonWindow {
                             .label(variant_name(variant)),
                     );
                 });
+            }
+        });
+    }
+
+    fn render_glyphs(&mut self, ui: &mut Ui) {
+        ui.heading("Glyph icons");
+        ui.label("Icon::glyph draws a character from a font the app registered (an icon font of its own); here from the proportional family. Icon buttons, chips, FABs, navigation items and segments take it.");
+        ui.horizontal(|ui| {
+            for (ch, label) in [
+                ('\u{2605}', "Star"),
+                ('\u{266B}', "Music"),
+                ('\u{2702}', "Cut"),
+            ] {
+                ui.add(
+                    MaterialIconButton::standard(crate::Icon::glyph(
+                        ch,
+                        egui::FontFamily::Proportional,
+                    ))
+                    .enabled(self.enabled)
+                    .label(label),
+                );
+                ui.add(
+                    MaterialIconButton::filled_tonal(crate::Icon::glyph(
+                        ch,
+                        egui::FontFamily::Proportional,
+                    ))
+                    .enabled(self.enabled)
+                    .label(label),
+                );
             }
         });
     }

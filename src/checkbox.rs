@@ -306,12 +306,14 @@ impl Widget for MaterialCheckbox<'_> {
 
         let selected = state != ToggleableState::Off;
         let ctx = ui.ctx().clone();
-        let t = ctx.animate_bool_with_time(
+        let t = crate::tokens::motion::animate_bool_with_time(
+            &ctx,
             response.id.with("selected"),
             selected,
             CHECK_ANIMATION_SECONDS,
         );
-        let gravitation = ctx.animate_bool_with_time(
+        let gravitation = crate::tokens::motion::animate_bool_with_time(
+            &ctx,
             response.id.with("indeterminate"),
             state == ToggleableState::Indeterminate,
             CHECK_ANIMATION_SECONDS,
@@ -361,8 +363,9 @@ impl Widget for MaterialCheckbox<'_> {
         let box_rect = Rect::from_center_size(center, Vec2::splat(CONTAINER_SIZE));
         let painter = ui.painter();
 
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_animated(
             painter,
+            response.id,
             layer_rect,
             full_corner(STATE_LAYER_SIZE),
             layer_color,
@@ -374,6 +377,24 @@ impl Widget for MaterialCheckbox<'_> {
         if t > 0.0 {
             painter.rect_filled(box_rect, CONTAINER_CORNER, container.gamma_multiply(t));
         }
+        // `Checkbox.kt` `colorAnimationSpecForState`: while enabled, colours
+        // animate with `FastEffects` towards unchecked (box out) and
+        // `DefaultEffects` otherwise (box in); disabled colours snap.
+        let unselected_outline = if self.enabled {
+            let speed = if selected {
+                crate::tokens::SpringSpeed::Default
+            } else {
+                crate::tokens::SpringSpeed::Fast
+            };
+            crate::tokens::motion::animate_color_with_spring(
+                ui.ctx(),
+                response.id.with("checkbox_outline"),
+                unselected_outline,
+                theme.motion.effects(speed),
+            )
+        } else {
+            unselected_outline
+        };
         if t < 1.0 && self.border_width > 0.0 {
             let outline = unselected_outline.lerp_to_gamma(container, t);
             painter.rect_stroke(

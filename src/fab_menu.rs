@@ -256,9 +256,7 @@ impl<'a> FabMenu<'a> {
         );
         let n = self.items.len();
         let total = ITEM_DURATION + ITEM_STAGGER * n.saturating_sub(1) as f32;
-        let clock = ui
-            .ctx()
-            .animate_bool_with_time(id.with("items"), expanded, total);
+        let clock = motion::animate_bool_with_time(ui.ctx(), id.with("items"), expanded, total);
 
         let rtl = theme.layout_direction == LayoutDirection::Rtl;
         let close_rect = if rtl {
@@ -319,15 +317,26 @@ impl<'a> FabMenu<'a> {
         let interaction = InteractionState::from_response(toggle);
         let painter = ui.painter();
         // `CloseButtonContainerElevation` Level3, Level4 on hover like a FAB.
-        crate::paint::paint_elevation(
+        crate::paint::paint_elevation_dp(
             painter,
             rect,
             corner_radius,
-            fab_elevation(interaction, false),
+            crate::tokens::elevation::animate_elevation(
+                ui.ctx(),
+                toggle.id.with("elevation"),
+                fab_elevation(interaction, false),
+            ),
             theme.color(ColorRole::Shadow),
         );
         painter.rect_filled(rect, corner_radius, container);
-        crate::paint::paint_state_layer(painter, rect, corner_radius, content, interaction);
+        crate::paint::paint_state_layer_with_ripple(
+            painter,
+            toggle,
+            rect,
+            corner_radius,
+            content,
+            interaction,
+        );
 
         let icon_size =
             metrics_icon(self.size) + (CLOSE_BUTTON_ICON_SIZE - metrics_icon(self.size)) * t;
@@ -399,6 +408,9 @@ impl<'a> FabMenu<'a> {
 
         let mut clicked = None;
         Area::new(id.with("fab_menu_items"))
+            // The crate animates this surface itself (and honours reduced
+            // motion), so egui's own fade-in stays off.
+            .fade_in(false)
             .order(Order::Foreground)
             .pivot(pivot)
             .fixed_pos(anchor)
@@ -476,16 +488,21 @@ impl<'a> FabMenu<'a> {
                         CornerRadius::same((ITEM_HEIGHT / 2.0).round().clamp(0.0, 255.0) as u8);
                     let interaction = InteractionState::from_response(&response);
                     let painter = ui.painter();
-                    crate::paint::paint_elevation(
+                    crate::paint::paint_elevation_dp(
                         painter,
                         drawn,
                         corner_radius,
-                        item_elevation(interaction),
+                        crate::tokens::elevation::animate_elevation(
+                            ui.ctx(),
+                            response.id.with("elevation"),
+                            item_elevation(interaction),
+                        ),
                         shadow.gamma_multiply(p),
                     );
                     painter.rect_filled(drawn, corner_radius, container.gamma_multiply(p));
-                    crate::paint::paint_state_layer(
+                    crate::paint::paint_state_layer_with_ripple(
                         painter,
+                        &response,
                         drawn,
                         corner_radius,
                         content.gamma_multiply(p),

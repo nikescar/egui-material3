@@ -680,7 +680,8 @@ impl<'a> MaterialCarousel<'a> {
         if let Some(animation) = state.animation {
             let t = (now - animation.start_time).max(0.0) as f32;
             let (x, v) = SNAP_SPRING.displacement(animation.x0, animation.v0, t);
-            if x.abs() < 0.5 && v.abs() < 1.0 {
+            let reduced = crate::tokens::motion::reduce_motion(ui.ctx());
+            if reduced || (x.abs() < 0.5 && v.abs() < 1.0) {
                 offset = animation.target;
                 state.animation = None;
             } else {
@@ -748,7 +749,14 @@ impl<'a> MaterialCarousel<'a> {
                 ItemContent::Text(text) => {
                     let fill = theme.color(ColorRole::SurfaceContainerHighest);
                     painter.rect_filled(mask, corner, fill);
-                    paint::paint_state_layer(&painter, mask, corner, on_surface, interaction);
+                    paint::paint_state_layer_animated(
+                        &painter,
+                        item_response.id,
+                        mask,
+                        corner,
+                        on_surface,
+                        interaction,
+                    );
                     painter.with_clip_rect(visible).text(
                         content.center(),
                         Align2::CENTER_CENTER,
@@ -769,7 +777,14 @@ impl<'a> MaterialCarousel<'a> {
                         .uv(uv)
                         .corner_radius(corner)
                         .paint_at(&child, mask);
-                    paint::paint_state_layer(&painter, mask, corner, on_surface, interaction);
+                    paint::paint_state_layer_animated(
+                        &painter,
+                        item_response.id,
+                        mask,
+                        corner,
+                        on_surface,
+                        interaction,
+                    );
                 }
                 ItemContent::Custom(draw) => {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(content).layout(
@@ -777,7 +792,14 @@ impl<'a> MaterialCarousel<'a> {
                     ));
                     child.set_clip_rect(visible);
                     draw(&mut child, content);
-                    paint::paint_state_layer(&painter, mask, corner, on_surface, interaction);
+                    paint::paint_state_layer_animated(
+                        &painter,
+                        item_response.id,
+                        mask,
+                        corner,
+                        on_surface,
+                        interaction,
+                    );
                 }
             }
             paint::paint_focus_ring_if_focused(ui.painter(), &item_response, corner);

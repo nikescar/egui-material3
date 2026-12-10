@@ -412,7 +412,11 @@ impl<'a> Widget for MaterialTreeView<'a> {
                     theme.color(ColorRole::SecondaryContainer),
                 );
             }
-            let layer = InteractionState::from_response(&row_response).opacity();
+            let layer = crate::tokens::state::animate_state_layer(
+                ui.ctx(),
+                row_response.id,
+                InteractionState::from_response(&row_response),
+            );
             if layer > 0.0 {
                 painter.rect_filled(fill_rect, corner, content.gamma_multiply(layer));
             }

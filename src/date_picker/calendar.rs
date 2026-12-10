@@ -178,8 +178,9 @@ fn month_year_row(ui: &mut Ui, id: Id, config: &Config<'_>, state: &mut State, w
     );
     let painter = ui.painter();
     let pill = CornerRadius::same(20);
-    crate::paint::paint_state_layer(
+    crate::paint::paint_state_layer_animated(
         painter,
+        response.id,
         button,
         pill,
         color,
@@ -457,8 +458,9 @@ fn month_grid(
         } else {
             content.gamma_multiply(crate::tokens::state::DISABLED_CONTENT_OPACITY)
         };
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_animated(
             painter,
+            response.id,
             circle,
             round,
             content,
@@ -562,8 +564,9 @@ fn year_list(ui: &mut Ui, id: Id, config: &Config<'_>, state: &mut State, width:
                     } else {
                         theme.color(t::YEAR_UNSELECTED_LABEL_COLOR)
                     };
-                    crate::paint::paint_state_layer(
+                    crate::paint::paint_state_layer_animated(
                         painter,
+                        response.id,
                         pill,
                         round,
                         content,

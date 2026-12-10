@@ -33,7 +33,7 @@ use egui::{
 };
 
 use crate::icon::{paint_icon, Icon, SymbolOptions, AUTO_MIRRORED};
-use crate::paint::{paint_elevation, paint_focus_ring, paint_state_layer};
+use crate::paint::{paint_elevation, paint_focus_ring, paint_state_layer_with_ripple};
 use crate::tokens::{ColorRole, Elevation, InteractionState, LayoutDirection, Shape, TypeRole};
 use crate::MaterialTheme;
 
@@ -117,11 +117,14 @@ pub(crate) fn icon_action(
     } else {
         colors.content
     };
-    let state = InteractionState::from_response(&response);
-    let opacity = state.opacity();
-    if opacity > 0.0 {
-        painter.circle_filled(circle.center(), radius, content.gamma_multiply(opacity));
-    }
+    paint_state_layer_with_ripple(
+        painter,
+        &response,
+        circle,
+        CornerRadius::same(radius.round().clamp(0.0, 255.0) as u8),
+        content,
+        InteractionState::from_response(&response),
+    );
     let icon_rect = Rect::from_center_size(target.center(), Vec2::splat(ICON_SIZE));
     paint_icon(
         painter,
@@ -178,8 +181,9 @@ pub(crate) fn fab(
         theme.color(ColorRole::Shadow),
     );
     painter.rect_filled(rect, corners, colors.container);
-    paint_state_layer(
+    paint_state_layer_with_ripple(
         painter,
+        &response,
         rect,
         corners,
         colors.content,
@@ -248,8 +252,9 @@ pub(crate) fn overflow_menu(button: &Response, items: &[(&Icon, &str)]) -> Optio
                 ui.allocate_exact_size(Vec2::new(width, ITEM_HEIGHT), Sense::click());
             crate::a11y::describe(&response, Role::MenuItem, true, label, None);
             let painter = ui.painter();
-            paint_state_layer(
+            paint_state_layer_with_ripple(
                 painter,
+                &response,
                 rect,
                 0,
                 label_color,

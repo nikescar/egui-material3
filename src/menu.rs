@@ -78,7 +78,11 @@ use crate::material_symbol::material_symbol_text;
 use crate::material_theme::MaterialTheme;
 use crate::paint::{paint_elevation, paint_focus_ring};
 use crate::tokens::state::{DISABLED_CONTENT_OPACITY, FOCUS_OPACITY, PRESSED_OPACITY};
-use crate::tokens::{ColorRole, Elevation, InteractionState, LayoutDirection, TypeRole};
+use crate::tokens::{
+    ColorRole, CubicBezier, Elevation, InteractionState, LayoutDirection, TypeRole,
+};
+use crate::transition;
+use std::time::Duration;
 
 /// `DropdownMenuItemDefaultMinWidth`: 112 dp.
 pub const MENU_MIN_WIDTH: f32 = 112.0;
@@ -112,6 +116,42 @@ const DIVIDER_SPACE: f32 = 8.0;
 /// another item's open submenu closes). Not a Compose token: a hover-intent
 /// delay, so a submenu does not flash open while the pointer crosses items.
 const SUBMENU_HOVER_DELAY: f64 = 0.2;
+/// `Menu.kt` `InTransitionDuration`: a menu scales in over 120 ms.
+const IN_TRANSITION: Duration = Duration::from_millis(120);
+/// `Menu.kt` `OutTransitionDuration`: a menu fades out over 75 ms.
+const OUT_TRANSITION: Duration = Duration::from_millis(75);
+/// `Menu.kt` `ClosedScaleTarget`: a menu grows from 0.8 to
+/// `ExpandedScaleTarget` 1 as it opens.
+const CLOSED_SCALE: f32 = 0.8;
+/// `Menu.kt`: the opening fade is `tween(durationMillis = 30)`, the first
+/// quarter of the 120 ms scale.
+const FADE_IN: f32 = 30.0 / 120.0;
+
+/// The enter transition of the menu surface (or submenu) in the layer of
+/// Area `key`, at `surface`, opened from `anchor`, as `DropdownMenuContent`
+/// in `Menu.kt` animates it: scale from 0.8 over 120 ms with
+/// `LinearOutSlowInEasing` about Compose's `calculateTransformOrigin`,
+/// opacity from 0 over the first 30 ms with the default
+/// `FastOutSlowInEasing` of `tween`. Sets the layer's scale and returns
+/// the opacity.
+fn menu_enter(ctx: &Context, key: Id, anchor: Rect, surface: Rect) -> f32 {
+    let t = transition::enter(ctx, key, IN_TRANSITION);
+    let scale = CLOSED_SCALE + (1.0 - CLOSED_SCALE) * CubicBezier::LEGACY_DECELERATE.transform(t);
+    transition::scale_layer(
+        ctx,
+        LayerId::new(egui::Order::Foreground, key),
+        transition::transform_origin(anchor, surface),
+        scale,
+    );
+    CubicBezier::LEGACY.transform((t / FADE_IN).min(1.0))
+}
+
+/// Fades out the menu rooted at `root` after it closed: the exit in
+/// `Menu.kt` is `tween(OutTransitionDuration)` on the opacity (default
+/// `FastOutSlowInEasing`), the scale holding at 1 until the end.
+fn menu_exit(ctx: &Context, root: Id) {
+    transition::paint_exit(ctx, root, OUT_TRANSITION, CubicBezier::LEGACY);
+}
 
 /// Corner position for menu positioning.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -744,6 +784,7 @@ impl<'a> MaterialMenu<'a> {
             return MenuResponse::default();
         };
         if !*open {
+            menu_exit(ctx, root_id(self.id));
             reset_state(ctx, self.id);
             return MenuResponse::default();
         }
@@ -789,6 +830,7 @@ impl<'a> MaterialMenu<'a> {
     ) -> Option<egui::InnerResponse<R>> {
         let open = self.open.take()?;
         if !*open {
+            menu_exit(ctx, root_id(self.id));
             reset_state(ctx, self.id);
             return None;
         }
@@ -803,7 +845,10 @@ impl<'a> MaterialMenu<'a> {
         add_contents: impl FnOnce(&mut Ui) -> R,
     ) -> Option<egui::InnerResponse<R>> {
         let ctx = response.ctx.clone();
-        let key = self.open_context(response)?;
+        let Some(key) = self.open_context(response) else {
+            menu_exit(&ctx, root_id(self.id));
+            return None;
+        };
         let mut open = true;
         let id = self.id;
         let shown = self.show_open_with(&ctx, &mut open, add_contents);
@@ -820,6 +865,7 @@ impl<'a> MaterialMenu<'a> {
     pub fn show_context(mut self, response: &Response) -> MenuResponse {
         let ctx = response.ctx.clone();
         let Some(key) = self.open_context(response) else {
+            menu_exit(&ctx, root_id(self.id));
             return MenuResponse::default();
         };
         let mut open = true;
@@ -973,7 +1019,14 @@ impl<'a> MaterialMenu<'a> {
             button_theme: self.button_theme.clone(),
         };
 
+        let anchor = self
+            .anchor_rect
+            .unwrap_or(Rect::from_center_size(placement.center(), Vec2::ZERO));
+        let opacity = menu_enter(ctx, area_id, anchor, placement);
         let shown = egui::Area::new(area_id)
+            // The crate animates this surface itself (and honours reduced
+            // motion), so egui's own fade-in stays off.
+            .fade_in(false)
             .order(egui::Order::Foreground)
             .fixed_pos(placement.min)
             .constrain(false)
@@ -981,7 +1034,10 @@ impl<'a> MaterialMenu<'a> {
             // The surface itself is not clickable, so a click on it is not
             // a click on a widget.
             .sense(Sense::hover())
-            .show(ctx, |ui| content_surface(ui, &style, level, add_contents));
+            .show(ctx, |ui| {
+                ui.multiply_opacity(opacity);
+                content_surface(ui, &style, level, add_contents)
+            });
         let (inner, response, should_close) = shown.inner;
 
         let mut frame: ContentFrame = ctx
@@ -999,6 +1055,9 @@ impl<'a> MaterialMenu<'a> {
             || should_close
             || clicked_inside
             || self.clicked_outside(ctx, &top, &frame.rects);
+        // Kept every open frame, so the menu fades out however it closes
+        // (here, or by the app clearing its open flag).
+        transition::snapshot(ctx, root, &frame.layers);
         self.finish(ctx, root, top, close, open);
         Some(egui::InnerResponse::new(inner, response))
     }
@@ -1036,18 +1095,23 @@ impl<'a> MaterialMenu<'a> {
             items: vec![None; self.entries.len()],
             ..Outcome::default()
         };
+        let anchor = self
+            .anchor_rect
+            .unwrap_or(Rect::from_center_size(placement.center(), Vec2::ZERO));
         let close_self = show_level(
             ctx,
             root,
             &[],
             &mut self.entries,
-            placement,
+            (anchor, placement),
             &config,
             &mut outcome,
         );
 
         let close =
             outcome.close_all || close_self || self.clicked_outside(ctx, &top, &outcome.rects);
+        // Kept every open frame, so the menu fades out however it closes.
+        transition::snapshot(ctx, root, &outcome.layers);
         self.finish(ctx, root, top, close, open);
         MenuResponse {
             response: outcome.surface,
@@ -1552,13 +1616,20 @@ impl MaterialMenu<'_> {
                 style: level.style.clone(),
                 button_theme: level.button_theme.clone(),
             };
+            let opacity = menu_enter(&ctx, area_id, row, sub_rect);
             let area = egui::Area::new(area_id)
+                // The crate animates this surface itself (and honours reduced
+                // motion), so egui's own fade-in stays off.
+                .fade_in(false)
                 .order(egui::Order::Foreground)
                 .fixed_pos(sub_rect.min)
                 .constrain(false)
                 .interactable(true)
                 .sense(Sense::hover())
-                .show(&ctx, |ui| content_surface(ui, &style, child, add_contents));
+                .show(&ctx, |ui| {
+                    ui.multiply_opacity(opacity);
+                    content_surface(ui, &style, child, add_contents)
+                });
             let (inner, surface, should_close) = area.inner;
             let layer = surface.layer_id;
             let child_rect = surface.rect;
@@ -1671,6 +1742,8 @@ struct LevelState {
 #[derive(Default)]
 struct Outcome {
     rects: Vec<Rect>,
+    /// The layers of every level shown this frame.
+    layers: Vec<LayerId>,
     close_all: bool,
     /// The top-level surface's response.
     surface: Option<Response>,
@@ -2058,11 +2131,15 @@ fn show_level(
     root: Id,
     path: &[usize],
     entries: &mut [MenuEntry<'_>],
-    rect: Rect,
+    (anchor, rect): (Rect, Rect),
     config: &LevelConfig<'_>,
     outcome: &mut Outcome,
 ) -> bool {
     let id = level_id(root, path);
+    let opacity = menu_enter(ctx, id, anchor, rect);
+    outcome
+        .layers
+        .push(LayerId::new(egui::Order::Foreground, id));
     let mut state: LevelState = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
     let direction = config.theme.layout_direction;
     let is_deepest = state.open_sub.is_none();
@@ -2095,11 +2172,15 @@ fn show_level(
     let mut row_rects: Vec<Rect> = Vec::with_capacity(entries.len());
 
     egui::Area::new(id)
+        // The crate animates this surface itself (and honours reduced
+        // motion), so egui's own fade-in stays off.
+        .fade_in(false)
         .order(egui::Order::Foreground)
         .fixed_pos(rect.min)
         .constrain(false)
         .interactable(true)
         .show(ctx, |ui| {
+            ui.multiply_opacity(opacity);
             let container = rect;
             let content_height: f32 = heights.iter().sum::<f32>() + 2.0 * pad;
             let corner = CornerRadius::same(style.corner_radius.round().clamp(0.0, 255.0) as u8);
@@ -2363,7 +2444,7 @@ fn show_level(
                     root,
                     &sub_path,
                     &mut item.submenu,
-                    sub_rect,
+                    (row, sub_rect),
                     config,
                     outcome,
                 ) {
@@ -2570,7 +2651,9 @@ fn paint_item(
     }
     if item.enabled {
         let state = InteractionState::from_response(response);
-        let opacity = if state.pressed {
+        // The ripple shows the press, except under reduced motion.
+        let pressed_layer = state.pressed && crate::tokens::motion::reduce_motion(&response.ctx);
+        let target = if pressed_layer {
             items.pressed_overlay_opacity
         } else if active || submenu_open {
             FOCUS_OPACITY.max(if state.hovered {
@@ -2583,9 +2666,29 @@ fn paint_item(
         } else {
             0.0
         };
+        let layer_state = InteractionState {
+            focused: state.focused || active || submenu_open,
+            pressed: pressed_layer,
+            ..state
+        };
+        let opacity = crate::tokens::state::animate_state_layer_to(
+            &response.ctx,
+            response.id,
+            layer_state,
+            target,
+        );
         if opacity > 0.0 {
             painter.rect_filled(rect, corner, label_color.gamma_multiply(opacity));
         }
+        painter.extend(crate::paint::ripple_shapes_at(
+            &response.ctx,
+            response.id,
+            (rect, corner),
+            label_color,
+            items.pressed_overlay_opacity,
+            state.pressed,
+            response.interact_pointer_pos(),
+        ));
         if response.has_focus() && response.ctx.memory(|m| m.focused()) == Some(response.id) {
             let ring =
                 rect.shrink(crate::paint::FOCUS_RING_OFFSET + crate::paint::FOCUS_RING_WIDTH);

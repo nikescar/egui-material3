@@ -32,7 +32,7 @@
 //!   own icon font ([`Icon::glyph`]).
 
 use crate::icon::Icon;
-use crate::paint::paint_state_layer;
+use crate::paint::paint_state_layer_with_ripple;
 use crate::tokens::motion::DURATION_SHORT3;
 use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{ColorRole, CubicBezier, InteractionState, LayoutDirection, TypeRole};
@@ -818,8 +818,9 @@ impl<'a> MaterialInput<'a> {
         if let Some(icon) = &trailing_icon {
             if let Some(button) = &trailing_button {
                 let radius = (button.rect.height() / 2.0).round().clamp(0.0, 255.0) as u8;
-                paint_state_layer(
+                paint_state_layer_with_ripple(
                     &painter,
+                    button,
                     button.rect,
                     radius,
                     colors.trailing_icon,
@@ -1094,7 +1095,13 @@ fn emphasized(t: f32) -> f32 {
 /// The label float progress (0 resting, 1 floated), animated over 150 ms on
 /// the emphasized easing curve.
 pub(crate) fn label_progress(ctx: &egui::Context, id: Id, floated: bool) -> f32 {
-    ctx.animate_bool_with_time_and_easing(id, floated, LABEL_ANIMATION_SECONDS, emphasized)
+    crate::tokens::motion::animate_bool_with_time_and_easing(
+        ctx,
+        id,
+        floated,
+        LABEL_ANIMATION_SECONDS,
+        emphasized,
+    )
 }
 
 /// The label font size at `progress`: BodyLarge resting, BodySmall floated.
