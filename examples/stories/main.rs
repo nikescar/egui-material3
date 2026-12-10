@@ -316,7 +316,7 @@ impl MaterialApp {
         let secondary_container = egui_material3::get_global_color("secondaryContainer");
 
         // Inverse: High-contrast snippets (e.g., dark snackbars on light background)
-        let inverse_primary = egui_material3::get_global_color("inversePrimary");
+        let _inverse_primary = egui_material3::get_global_color("inversePrimary");
 
         // === 2. SURFACES & STRUCTURAL HIERARCHY ===
         // Base surface: Baseline for standalone blocks (cards, dialogs, sheets)
@@ -339,8 +339,8 @@ impl MaterialApp {
         // --- Selection & Hyperlinks ---
         // Selection uses secondaryContainer (less prominent than primary)
         visuals.selection.bg_fill = secondary_container;
-        // Stroke uses inversePrimary for contrast with selection background
-        visuals.selection.stroke.color = inverse_primary;
+        // on_surface always contrasts with secondary_container in both light and dark
+        visuals.selection.stroke = egui::Stroke::new(1.0, on_surface);
         // Links use primary brand color
         visuals.hyperlink_color = primary;
 
