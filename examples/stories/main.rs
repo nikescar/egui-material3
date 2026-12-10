@@ -320,6 +320,11 @@ impl MaterialApp {
         let outline_variant = egui_material3::get_global_color("outlineVariant");
         let shadow = egui_material3::get_global_color("shadow");
 
+        // === 3. BORDERS & SHADOWS ===
+        let outline = egui_material3::get_global_color("outline");
+        let outline_variant = egui_material3::get_global_color("outlineVariant");
+        let shadow = egui_material3::get_global_color("shadow");
+
         // ============================================================================
         // APPLY COLORS TO EGUI VISUALS (grouped by UI element type)
         // ============================================================================
