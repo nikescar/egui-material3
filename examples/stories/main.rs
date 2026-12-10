@@ -336,7 +336,7 @@ impl MaterialApp {
 
         // --- Selection & Hyperlinks ---
         visuals.selection.bg_fill = secondary_container;
-        visuals.selection.stroke = egui::Stroke::new(1.0, on_surface);
+        visuals.selection.stroke = egui::Stroke::new(1.0_f32, on_surface);
         visuals.hyperlink_color = primary;
 
         // --- Text ---
@@ -348,47 +348,46 @@ impl MaterialApp {
         // --- Widget: noninteractive (disabled / static) ---
         visuals.widgets.noninteractive.bg_fill = surface;
         visuals.widgets.noninteractive.weak_bg_fill = surface_variant;
-        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, outline_variant);
+        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32,outline_variant);
         visuals.widgets.noninteractive.fg_stroke.color = on_surface;
 
         // --- Widget: inactive (default resting state) ---
         visuals.widgets.inactive.bg_fill = surface_container_highest;
         visuals.widgets.inactive.weak_bg_fill = surface_container;
-        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, outline);
+        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32,outline);
         visuals.widgets.inactive.fg_stroke.color = on_surface;
 
         // --- Widget: hovered ---
         visuals.widgets.hovered.bg_fill = surface_container_high;
         visuals.widgets.hovered.weak_bg_fill = surface_container_high;
-        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, outline);
+        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32,outline);
         visuals.widgets.hovered.fg_stroke.color = on_surface;
 
         // --- Widget: active (pressed / selected) ---
         visuals.widgets.active.bg_fill = primary;
         visuals.widgets.active.weak_bg_fill = primary_container;
-        visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0, primary);
+        visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32,primary);
         visuals.widgets.active.fg_stroke.color = on_surface;
 
         // --- Widget: open (expanded menus / combo boxes) ---
         visuals.widgets.open.bg_fill = surface_container_low;
         visuals.widgets.open.weak_bg_fill = surface_container_low;
-        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0, outline);
-        visuals.widgets.open.fg_stroke = egui::Stroke::new(1.0, on_surface);
+        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32,outline);
+        visuals.widgets.open.fg_stroke = egui::Stroke::new(1.0_f32,on_surface);
 
         // --- Backgrounds ---
         visuals.window_fill = surface;
         visuals.panel_fill = surface_container;
         visuals.faint_bg_color = surface_container_low;
         visuals.extreme_bg_color = surface_container_lowest;
-        visuals.code.bg_color = surface_container_highest;
 
         // --- Windows & popups ---
-        visuals.window_stroke = egui::Stroke::new(1.0, outline_variant);
+        visuals.window_stroke = egui::Stroke::new(1.0_f32, outline_variant);
         visuals.window_shadow.color = shadow;
         visuals.popup_shadow.color = shadow;
 
         // --- Cursor & input ---
-        visuals.text_cursor.stroke = egui::Stroke::new(2.0, primary);
+        visuals.text_cursor.stroke = egui::Stroke::new(2.0_f32, primary);
         visuals.slider_trailing_fill = true;
 
         ctx.set_visuals(visuals);
