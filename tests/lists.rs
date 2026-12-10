@@ -379,6 +379,7 @@ fn show_reports_secondary_and_double_clicks_on_the_right_row() -> TestResult {
     let mut harness = egui_kittest::Harness::builder()
         .with_size(size())
         .with_step_dt(1.0 / 60.0)
+        .with_max_steps(30)
         .allow_missing_glyphs()
         .build_ui(|ui| {
             let shown = MaterialList::new()
