@@ -5,7 +5,6 @@ use eframe::egui::{self, Color32, Ui, Window};
 
 #[doc(hidden)]
 pub struct LayoutGridWindow {
-    virtual_opened: Option<usize>,
     pub open: bool,
     columns: usize,
     gutter: f32,
@@ -21,7 +20,6 @@ pub struct LayoutGridWindow {
 impl Default for LayoutGridWindow {
     fn default() -> Self {
         Self {
-            virtual_opened: None,
             open: false,
             columns: 12,
             gutter: 16.0,
@@ -47,8 +45,6 @@ impl LayoutGridWindow {
                     self.render_controls(ui);
                     ui.add_space(20.0);
                     self.render_layout_grid_examples(ui);
-                    ui.add_space(20.0);
-                    self.render_virtual_rows(ui);
 
                     if self.show_grid_tiles {
                         ui.add_space(40.0);
@@ -722,38 +718,5 @@ impl LayoutGridWindow {
             });
 
         ui.add(comparison_grid);
-    }
-
-    fn render_virtual_rows(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Virtualised rows of tiles");
-        ui.label("MaterialLayoutGrid::show_rows builds only the visible rows of 25 000 (100 000 tiles). Double-click a tile:");
-        let mut opened = None;
-        egui::ScrollArea::vertical()
-            .id_salt("virtual_grid_story")
-            .max_height(260.0)
-            .auto_shrink([false, true])
-            .show_viewport(ui, |ui, viewport| {
-                let shown = crate::MaterialLayoutGrid::new()
-                    .id(egui::Id::unique("virtual_grid"))
-                    .columns(4)
-                    .tile_sense(egui::Sense::click())
-                    .show_rows(ui, viewport, 25_000, 64.0, |row, index| {
-                        for column in 0..4 {
-                            let clip = index * 4 + column;
-                            row.labeled_cell(1, &format!("clip {clip}"), |ui| {
-                                ui.label(format!("clip {clip}"));
-                            });
-                        }
-                    });
-                for tile in &shown.tiles {
-                    if tile.response.double_clicked() {
-                        opened = Some(tile.row * 4 + tile.tile);
-                    }
-                }
-            });
-        if opened.is_some() {
-            self.virtual_opened = opened;
-        }
-        ui.label(format!("Opened: {:?}", self.virtual_opened));
     }
 }

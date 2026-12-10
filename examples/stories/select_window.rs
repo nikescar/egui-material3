@@ -6,7 +6,6 @@ use eframe::egui::{self, Window};
 
 #[doc(hidden)]
 pub struct SelectWindow {
-    editable_codec: String,
     pub open: bool,
     label: String,
     typeahead_delay: f32,
@@ -50,7 +49,6 @@ pub struct SelectWindow {
 impl Default for SelectWindow {
     fn default() -> Self {
         Self {
-            editable_codec: String::from("h264"),
             open: false,
             label: "Choose a fruit".to_string(),
             typeahead_delay: 200.0,
@@ -112,8 +110,6 @@ impl SelectWindow {
                     self.render_validation_examples(ui);
                     ui.add_space(20.0);
                     self.render_compact_examples(ui);
-                    ui.add_space(20.0);
-                    self.render_editable_select(ui);
                     ui.add_space(20.0);
                     self.render_special_examples(ui);
                 });
@@ -589,19 +585,5 @@ impl SelectWindow {
             });
 
         });
-    }
-
-    fn render_editable_select(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Editable Select");
-        ui.label("MaterialSelect::editable binds a String: type any value, or pick one of the options, which filter as you type.");
-        ui.add(
-            crate::MaterialSelect::editable(&mut self.editable_codec)
-                .label("Codec")
-                .option(0, "h264")
-                .option(1, "hevc")
-                .option(2, "prores")
-                .option(3, "av1"),
-        );
-        ui.label(format!("Value: {}", self.editable_codec));
     }
 }

@@ -77,10 +77,6 @@ impl IconButtonWindow {
                     self.render_sizes(ui);
                     ui.add_space(16.0);
                     self.render_toggles(ui);
-                    ui.add_space(16.0);
-                    self.render_dense(ui);
-                    ui.add_space(20.0);
-                    self.render_glyphs(ui);
                 });
             });
         self.open = open;
@@ -167,32 +163,6 @@ impl IconButtonWindow {
         }
     }
 
-    /// A dense transport row: 24 dp buttons with 16 dp glyphs and no 48 dp
-    /// touch target (pointer-only desktop values, not tokens).
-    fn render_dense(&mut self, ui: &mut Ui) {
-        ui.heading("Dense desktop row");
-        ui.label("24 dp buttons, icon_size(16), min_touch_target(false): next to each other, not 48 dp apart");
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 2.0;
-            for (icon, label) in [
-                ("skip_previous", "Previous"),
-                ("play_arrow", "Play"),
-                ("stop", "Stop"),
-                ("skip_next", "Next"),
-                ("repeat", "Loop"),
-            ] {
-                ui.add(
-                    MaterialIconButton::standard(icon)
-                        .size(24.0)
-                        .icon_size(16.0)
-                        .min_touch_target(false)
-                        .enabled(self.enabled)
-                        .label(label),
-                );
-            }
-        });
-    }
-
     fn render_toggles(&mut self, ui: &mut Ui) {
         ui.heading("Toggle buttons");
         let (size, width, shape, enabled) = (self.size, self.width, self.shape(), self.enabled);
@@ -218,35 +188,6 @@ impl IconButtonWindow {
                             .label(variant_name(variant)),
                     );
                 });
-            }
-        });
-    }
-
-    fn render_glyphs(&mut self, ui: &mut Ui) {
-        ui.heading("Glyph icons");
-        ui.label("Icon::glyph draws a character from a font the app registered (an icon font of its own); here from the proportional family. Icon buttons, chips, FABs, navigation items and segments take it.");
-        ui.horizontal(|ui| {
-            for (ch, label) in [
-                ('\u{2605}', "Star"),
-                ('\u{266B}', "Music"),
-                ('\u{2702}', "Cut"),
-            ] {
-                ui.add(
-                    MaterialIconButton::standard(crate::Icon::glyph(
-                        ch,
-                        egui::FontFamily::Proportional,
-                    ))
-                    .enabled(self.enabled)
-                    .label(label),
-                );
-                ui.add(
-                    MaterialIconButton::filled_tonal(crate::Icon::glyph(
-                        ch,
-                        egui::FontFamily::Proportional,
-                    ))
-                    .enabled(self.enabled)
-                    .label(label),
-                );
             }
         });
     }
