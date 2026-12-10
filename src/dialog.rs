@@ -581,14 +581,24 @@ impl<'a, R> MaterialDialog<'a, R> {
                             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
                             if scrollable {
                                 let scroll_max = (max_height - 160.0).max(48.0);
+                                let scroll_min = min_height.map(|h| (h - 160.0).max(0.0));
                                 let mut scroll = egui::ScrollArea::vertical()
                                     .id_salt("dialog_content_scroll")
                                     .max_height(scroll_max);
-                                if min_height.is_some() {
+                                if scroll_min.is_some() {
                                     scroll = scroll.auto_shrink([false, false]);
                                 }
                                 scroll
-                                    .show(ui, |ui| content(ui, &mut local_open))
+                                    .show(ui, |ui| {
+                                        let r = content(ui, &mut local_open);
+                                        if let Some(min_h) = scroll_min {
+                                            let used = ui.min_rect().height();
+                                            if used < min_h {
+                                                ui.add_space(min_h - used);
+                                            }
+                                        }
+                                        r
+                                    })
                                     .inner
                             } else {
                                 content(ui, &mut local_open)
