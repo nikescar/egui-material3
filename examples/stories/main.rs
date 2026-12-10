@@ -176,6 +176,7 @@ impl Default for MaterialApp {
     fn default() -> Self {
         Self {
             selected_file_path: None,
+            file_dialog: FileDialog::default(),
             color_pickers_open: HashMap::new(),
             actionsheet_window: ActionSheetWindow::default(),
             badge_window: BadgeWindow::default(),
