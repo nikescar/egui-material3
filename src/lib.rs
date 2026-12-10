@@ -238,6 +238,7 @@
 pub mod a11y;
 pub mod actionsheet;
 pub mod badge;
+pub mod banner;
 pub mod bottom_app_bar;
 pub mod bottom_sheet;
 pub mod breadcrumbs;
@@ -319,6 +320,7 @@ pub use theme::{get_global_color, get_global_color_role, get_global_theme, updat
 pub use {
     actionsheet::{action_sheet, ActionButton, ActionGroup, MaterialActionSheet},
     badge::{badge, badge_dot, BadgeColor, BadgePosition, MaterialBadge},
+    banner::{BannerExt, BannerResponse, BannerTone, MaterialBanner},
     bottom_app_bar::{bottom_app_bar, MaterialBottomAppBar, BOTTOM_APP_BAR_HEIGHT},
     bottom_sheet::{BottomSheet, BottomSheetKind, BottomSheetResponse, SheetCloseReason},
     breadcrumbs::{breadcrumbs, MaterialBreadcrumbs},
@@ -373,11 +375,11 @@ pub use {
     input::{InputVariant, MaterialInput},
     layoutgrid::{debug_layout_grid, layout_grid, GridTile, GridTileBar, MaterialLayoutGrid},
     list::{
-        list, list_item, ListItem, ListLeading, ListTileStyle, ListTileTitleAlignment,
-        MaterialList, MaterialListState, VisualDensity,
+        list, list_item, ListItem, ListLeading, ListResponse, ListTileStyle,
+        ListTileTitleAlignment, MaterialList, MaterialListState, VisualDensity,
     },
     loading_indicator::LoadingIndicator,
-    material_theme::MaterialTheme,
+    material_theme::{MaterialTheme, SUCCESS_SEED, WARNING_SEED},
     menu::{
         context_menu, menu, menu_item, Corner, FocusState, MaterialMenu, MenuBarThemeData,
         MenuButtonThemeData, MenuEntry, MenuItem, MenuResponse, MenuStyle, MenuThemeData,
