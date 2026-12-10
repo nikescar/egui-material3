@@ -388,7 +388,6 @@ fn modal_rail_scrim_blocks_the_page_and_collapses() {
         "the modal rail is a 220 dp surfaceContainer sheet"
     );
     driver.click(Pos2::new(500.0, 300.0), &mut app);
-    drop(app);
     assert_eq!(page_clicks, 0, "the page under the scrim gets no click");
     assert!(!expanded, "clicking the scrim collapses the rail");
 }
@@ -491,7 +490,6 @@ fn modal_drawer_scrim_is_32_percent_and_blocks_clicks() {
         "the scrim is scrim @ 32 % over the whole page"
     );
     driver.click(Pos2::new(500.0, 300.0), &mut app);
-    drop(app);
     assert_eq!(page_clicks, 0, "the click does not reach the page");
     assert!(!open, "clicking the scrim dismisses the drawer");
 }
@@ -738,6 +736,37 @@ fn tab_layouts_size_tabs() {
     // TabRowDefaults.ScrollableTabRowMinTabWidth / EdgeStartPadding.
     assert_eq!(short.width(), 90.0, "scrollable: 90 dp minimum");
     assert_eq!(short.min.x, start + 52.0, "scrollable: 52 dp start inset");
+}
+
+#[test]
+fn content_tabs_allocate_only_their_own_width() {
+    let bar = Cell::new(Rect::NOTHING);
+    let after = Cell::new(Rect::NOTHING);
+    let harness = support::harness_for(light(), Vec2::new(800.0, 100.0), |ui| {
+        ui.horizontal(|ui| {
+            let mut selected = 0;
+            bar.set(
+                ui.add(
+                    MaterialTabs::primary(&mut selected)
+                        .tab("A")
+                        .tab("B")
+                        .layout(TabLayout::Content),
+                )
+                .rect,
+            );
+            after.set(ui.label("next").rect);
+        });
+    });
+    let a = harness.get_by_label("A").rect();
+    let b = harness.get_by_label("B").rect();
+    let bar = bar.get();
+    assert_eq!(bar.min.x, a.min.x, "the bar starts at the first tab");
+    assert_eq!(bar.max.x, b.max.x, "the bar ends at the last tab: {bar:?}");
+    assert!(
+        after.get().min.x < 400.0,
+        "a widget after content tabs sits beside them: {:?}",
+        after.get()
+    );
 }
 
 #[test]

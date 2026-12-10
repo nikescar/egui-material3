@@ -205,7 +205,6 @@ fn snackbar_disappears_after_four_seconds_of_simulated_time() -> TestResult {
         text_shape(&shapes, "Saved").is_none(),
         "the snackbar is gone after 4 s"
     );
-    drop(app);
     assert!(!visible, "the timeout writes false back to the bound flag");
     let at = changed_at.ok_or("the response reports the dismissal as a change")?;
     assert!(
@@ -270,7 +269,6 @@ fn action_click_hides_the_snackbar_and_calls_back() -> TestResult {
         text_shape(&shapes, "Message archived").is_none(),
         "clicking the action hides the snackbar"
     );
-    drop(app);
     assert!(!visible, "the click writes false back to the bound flag");
     assert_eq!(
         clicks.load(Ordering::Relaxed),
@@ -555,7 +553,6 @@ fn host_shows_one_at_a_time_and_reports_timeouts() -> TestResult {
         text_shape(&shapes, "Second").is_some() && text_shape(&shapes, "First").is_none(),
         "the second follows once the first times out"
     );
-    drop(app);
     let (outcome, at) = outcomes.first().copied().ok_or("the first one ended")?;
     assert_eq!(outcome.id, first, "the outcome names the first snackbar");
     assert_eq!(
@@ -591,7 +588,6 @@ fn host_action_click_reports_action_performed() -> TestResult {
     let undo = text_rect(&shapes, "Undo").ok_or("an indefinite snackbar is still up at 30 s")?;
     click(&mut driver, undo.center(), &mut app);
     let shapes = driver.run_for(1.0, 0.05, &mut app);
-    drop(app);
     assert_eq!(
         outcome.map(|o| o.result),
         Some(SnackbarResult::ActionPerformed),
@@ -631,7 +627,6 @@ fn host_dismiss_current_and_dismiss_icon() -> TestResult {
     // The dismiss icon sits in the 48 dp slot at the end.
     let icon = egui::pos2(two.rect.max.x - 24.0, two.rect.center().y);
     click(&mut driver, icon, &mut app);
-    drop(app);
     assert_eq!(
         results,
         vec![SnackbarResult::Dismissed, SnackbarResult::Dismissed],
@@ -877,7 +872,6 @@ fn rich_tooltip_action_can_be_clicked() -> TestResult {
     driver.run_for(0.2, 0.1, &mut app);
     driver.frame(0.05, vec![press(manage.center(), true)], &mut app);
     driver.frame(0.05, vec![press(manage.center(), false)], &mut app);
-    drop(app);
     assert_eq!(clicked, Some(0), "the action click is reported by index");
     Ok(())
 }
@@ -934,7 +928,6 @@ fn notification_auto_dismiss_hides_it_and_reports_once() -> TestResult {
         text_shape(&shapes, "Sync complete").is_none(),
         "gone after 3 s"
     );
-    drop(app);
     assert_eq!(changes.len(), 1, "the timeout is reported once");
     Ok(())
 }
