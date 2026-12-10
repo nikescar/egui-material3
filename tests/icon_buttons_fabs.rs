@@ -528,7 +528,11 @@ fn fab_casts_a_level3_shadow_that_rises_on_hover() -> TestResult {
         vec![Event::PointerMoved(rect.get().center())],
         &mut app,
     );
-    let hover = driver.frame(0.016, vec![], &mut app);
+    // The elevation rises over 120 ms (ElevationDefaults.DefaultIncomingSpec).
+    let mut hover = driver.frame(0.016, vec![], &mut app);
+    for _ in 0..10 {
+        hover = driver.frame(0.016, vec![], &mut app);
+    }
     assert!(
         max_blur(&hover) > rest_blur,
         "the hovered FAB's shadow is wider ({} > {rest_blur})",

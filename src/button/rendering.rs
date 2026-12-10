@@ -9,11 +9,15 @@ use std::sync::Arc;
 
 use super::{tokens::ButtonMetrics, types::*, MaterialButton};
 use crate::material_symbol::material_symbol_text;
-use crate::paint::{paint_elevation, paint_focus_ring_if_focused, state_layer_over};
+use crate::paint::{
+    paint_elevation_dp, paint_focus_ring_if_focused, paint_ripple, state_beside_ripple,
+    state_layer_over,
+};
+use crate::tokens::state::animate_state_layer;
 use crate::tokens::{
     animate_value_with_spring, ColorRole, InteractionState, LayoutDirection, SpringSpeed,
 };
-use crate::MaterialTheme;
+use crate::{Density, MaterialTheme};
 use egui::{
     ecolor::Color32,
     epaint::{CornerRadius, Stroke, StrokeKind},
@@ -118,7 +122,19 @@ impl<'a> MaterialButton<'a> {
             text_color,
             label,
         } = self;
-        let metrics = ButtonMetrics::of(size);
+        let mut metrics = ButtonMetrics::of(size);
+        // A button with no size of its own follows the theme's density: each
+        // step below zero takes 4 dp off the container, to 24 dp at the
+        // least. An explicit size (`.size(..)`, `.small()`) wins.
+        let density = if size.is_none() {
+            MaterialTheme::resolve_density(ui.ctx(), None)
+        } else {
+            0
+        };
+        if density < 0 {
+            metrics.height =
+                Density::new(density).shrink(metrics.height, Density::MIN_CONTROL_HEIGHT);
+        }
         let icon_size = metrics.icon_size;
         let frame = frame.unwrap_or(true);
 
@@ -235,7 +251,11 @@ impl<'a> MaterialButton<'a> {
         let content_height = content.iter().map(|c| c.size().y).fold(0.0_f32, f32::max);
         let mut desired = Vec2::new(
             padding.0 + content_width + padding.1,
-            metrics.height.max(content_height + 8.0),
+            // A dense button hugs its text line instead of keeping 4 dp
+            // above and below it.
+            metrics
+                .height
+                .max(content_height + if density < 0 { 0.0 } else { 8.0 }),
         );
         desired = desired.max(min_size);
         if let Some(width) = width {
@@ -351,7 +371,9 @@ impl PreparedButton<'_> {
             Color32::TRANSPARENT
         };
         let container = if enabled {
-            state_layer_over(container, content_color, state.opacity())
+            let layer = state_beside_ripple(ui.ctx(), state);
+            let opacity = animate_state_layer(ui.ctx(), response.id, layer);
+            state_layer_over(container, content_color, opacity)
         } else {
             container
         };
@@ -367,16 +389,31 @@ impl PreparedButton<'_> {
                 Some(shadow) => {
                     painter.add(shadow.as_shape(rect, corner_radius));
                 }
-                None => paint_elevation(
+                None => paint_elevation_dp(
                     painter,
                     rect,
                     corner_radius,
-                    variant.elevation(state, enabled),
+                    crate::tokens::elevation::animate_elevation(
+                        ui.ctx(),
+                        response.id.with("elevation"),
+                        variant.elevation(state, enabled),
+                    ),
                     theme.color(ColorRole::Shadow),
                 ),
             }
         }
         painter.rect(rect, corner_radius, container, outline, StrokeKind::Inside);
+        if enabled {
+            paint_ripple(
+                painter,
+                response.id,
+                rect,
+                corner_radius,
+                content_color,
+                state.pressed,
+                response.interact_pointer_pos(),
+            );
+        }
         paint_focus_ring_if_focused(painter, &response, corner_radius);
 
         // Content, centred between the paddings.

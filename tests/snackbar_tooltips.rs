@@ -200,12 +200,13 @@ fn snackbar_disappears_after_four_seconds_of_simulated_time() -> TestResult {
         text_shape(&shapes, "Saved").is_some(),
         "the snackbar is still up just before 4 s"
     );
-    let shapes = driver.run_for(0.2, 0.1, &mut app);
+    let _ = driver.run_for(0.2, 0.1, &mut app);
+    // Then it fades and shrinks out, as the host's snackbar does.
+    let shapes = driver.run_for(0.5, 0.1, &mut app);
     assert!(
         text_shape(&shapes, "Saved").is_none(),
-        "the snackbar is gone after 4 s"
+        "the snackbar is gone after 4 s and its exit"
     );
-    drop(app);
     assert!(!visible, "the timeout writes false back to the bound flag");
     let at = changed_at.ok_or("the response reports the dismissal as a change")?;
     assert!(
@@ -265,12 +266,13 @@ fn action_click_hides_the_snackbar_and_calls_back() -> TestResult {
     let shapes = driver.run_for(0.5, 0.1, &mut app);
     let undo = text_rect(&shapes, "Undo").ok_or("the action label is painted")?;
     click(&mut driver, undo.center(), &mut app);
-    let shapes = driver.frame(0.05, Vec::new(), &mut app);
+    let _ = driver.frame(0.05, Vec::new(), &mut app);
+    // It fades out, non-interactive, before it is gone.
+    let shapes = driver.run_for(0.5, 0.1, &mut app);
     assert!(
         text_shape(&shapes, "Message archived").is_none(),
         "clicking the action hides the snackbar"
     );
-    drop(app);
     assert!(!visible, "the click writes false back to the bound flag");
     assert_eq!(
         clicks.load(Ordering::Relaxed),
@@ -471,7 +473,9 @@ fn hovering_the_action_paints_an_inverse_primary_state_layer() -> TestResult {
     driver.frame(0.0, Vec::new(), &mut app);
     let shapes = driver.run_for(1.0, 0.1, &mut app);
     let undo = text_rect(&shapes, "Undo").ok_or("action painted")?;
-    let shapes = driver.frame(0.1, vec![Event::PointerMoved(undo.center())], &mut app);
+    driver.frame(0.1, vec![Event::PointerMoved(undo.center())], &mut app);
+    // The layer fades in over 15 ms (Compose `StateLayer`): a frame later.
+    let shapes = driver.frame(0.1, Vec::new(), &mut app);
     let layer = color(ColorRole::InversePrimary).gamma_multiply(0.08);
     let found = rects(&shapes)
         .into_iter()
@@ -555,7 +559,6 @@ fn host_shows_one_at_a_time_and_reports_timeouts() -> TestResult {
         text_shape(&shapes, "Second").is_some() && text_shape(&shapes, "First").is_none(),
         "the second follows once the first times out"
     );
-    drop(app);
     let (outcome, at) = outcomes.first().copied().ok_or("the first one ended")?;
     assert_eq!(outcome.id, first, "the outcome names the first snackbar");
     assert_eq!(
@@ -591,7 +594,6 @@ fn host_action_click_reports_action_performed() -> TestResult {
     let undo = text_rect(&shapes, "Undo").ok_or("an indefinite snackbar is still up at 30 s")?;
     click(&mut driver, undo.center(), &mut app);
     let shapes = driver.run_for(1.0, 0.05, &mut app);
-    drop(app);
     assert_eq!(
         outcome.map(|o| o.result),
         Some(SnackbarResult::ActionPerformed),
@@ -631,7 +633,6 @@ fn host_dismiss_current_and_dismiss_icon() -> TestResult {
     // The dismiss icon sits in the 48 dp slot at the end.
     let icon = egui::pos2(two.rect.max.x - 24.0, two.rect.center().y);
     click(&mut driver, icon, &mut app);
-    drop(app);
     assert_eq!(
         results,
         vec![SnackbarResult::Dismissed, SnackbarResult::Dismissed],
@@ -703,6 +704,82 @@ fn rich_tooltip_appears_after_the_hover_delay_and_not_before() -> TestResult {
     assert!(
         after < 0.8,
         "appeared after {after} s, long after the delay"
+    );
+    Ok(())
+}
+
+#[test]
+fn custom_tooltip_content_appears_after_the_hover_delay() -> TestResult {
+    // A label and a key chip, as a shortcut hint would show them.
+    let content = |ui: &mut egui::Ui| {
+        ui.horizontal(|ui| {
+            ui.label("Save");
+            egui::Frame::NONE
+                .stroke(egui::Stroke::new(1.0, color(ColorRole::OutlineVariant)))
+                .inner_margin(egui::Margin::symmetric(4, 0))
+                .show(ui, |ui| ui.label("Ctrl+S"));
+        });
+    };
+    let after = tooltip_appears_after(
+        &|r| {
+            MaterialTooltip::new("Save, Ctrl+S").show_for_with(r, content);
+        },
+        "Ctrl+S",
+    )?;
+    assert!(after >= 0.5, "appeared after {after} s, before the delay");
+    assert!(
+        after < 0.8,
+        "appeared after {after} s, long after the delay"
+    );
+
+    let after = tooltip_appears_after(
+        &|r| {
+            RichTooltip::new("Save, Ctrl+S")
+                .subhead("Save")
+                .show_for_with(r, content);
+        },
+        "Ctrl+S",
+    )?;
+    assert!(
+        after >= 0.5,
+        "rich: appeared after {after} s, before the delay"
+    );
+    assert!(
+        after < 0.8,
+        "rich: appeared after {after} s, long after the delay"
+    );
+    Ok(())
+}
+
+#[test]
+fn custom_tooltip_text_defaults_to_inverse_on_surface() -> TestResult {
+    let mut driver = Driver::new();
+    let button = Cell::new(Rect::NOTHING);
+    let mut app = |ui: &mut egui::Ui| {
+        ui.add_space(200.0);
+        let response = ui.button("Anchor");
+        button.set(response.rect);
+        MaterialTooltip::new("Hint").show_for_with(&response, |ui| ui.label("Custom"));
+    };
+    driver.run_for(1.0, 0.1, &mut app);
+    driver.frame(
+        0.0,
+        vec![Event::PointerMoved(button.get().center())],
+        &mut app,
+    );
+    let shapes = driver.run_for(1.0, 0.05, &mut app);
+    let text = text_shape(&shapes, "Custom").ok_or("the custom label is painted")?;
+    let section = text.galley.job.sections.first().map(|s| s.format.color);
+    // A label's colour is either baked into its section or left as the
+    // placeholder and taken from the shape's fallback colour.
+    let painted = match section {
+        Some(c) if c != Color32::PLACEHOLDER => c,
+        Some(_) | None => text.fallback_color,
+    };
+    assert_eq!(
+        painted,
+        color(ColorRole::InverseOnSurface),
+        "custom text defaults to PlainTooltipTokens.SupportingTextColor"
     );
     Ok(())
 }
@@ -877,7 +954,6 @@ fn rich_tooltip_action_can_be_clicked() -> TestResult {
     driver.run_for(0.2, 0.1, &mut app);
     driver.frame(0.05, vec![press(manage.center(), true)], &mut app);
     driver.frame(0.05, vec![press(manage.center(), false)], &mut app);
-    drop(app);
     assert_eq!(clicked, Some(0), "the action click is reported by index");
     Ok(())
 }
@@ -934,7 +1010,6 @@ fn notification_auto_dismiss_hides_it_and_reports_once() -> TestResult {
         text_shape(&shapes, "Sync complete").is_none(),
         "gone after 3 s"
     );
-    drop(app);
     assert_eq!(changes.len(), 1, "the timeout is reported once");
     Ok(())
 }

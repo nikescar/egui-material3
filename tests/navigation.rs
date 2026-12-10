@@ -233,9 +233,12 @@ fn navigation_bar_selects_on_click_reports_selected_and_roves() {
     harness.key_press(egui::Key::Tab);
     harness.run();
     assert!(
-        harness.get_by_label("Home").is_focused(),
-        "Tab enters the bar"
+        harness.get_by_label("Settings").is_focused(),
+        "Tab enters the bar on its selected item"
     );
+    harness.key_press(egui::Key::ArrowRight);
+    harness.run();
+    assert!(harness.get_by_label("Home").is_focused(), "Right wraps");
     harness.key_press(egui::Key::ArrowRight);
     harness.run();
     assert!(
@@ -248,9 +251,6 @@ fn navigation_bar_selects_on_click_reports_selected_and_roves() {
         harness.get_by_label("Settings").is_focused(),
         "End moves to the last item"
     );
-    harness.key_press(egui::Key::ArrowRight);
-    harness.run();
-    assert!(harness.get_by_label("Home").is_focused(), "Right wraps");
 }
 
 #[test]
@@ -388,7 +388,6 @@ fn modal_rail_scrim_blocks_the_page_and_collapses() {
         "the modal rail is a 220 dp surfaceContainer sheet"
     );
     driver.click(Pos2::new(500.0, 300.0), &mut app);
-    drop(app);
     assert_eq!(page_clicks, 0, "the page under the scrim gets no click");
     assert!(!expanded, "clicking the scrim collapses the rail");
 }
@@ -491,7 +490,6 @@ fn modal_drawer_scrim_is_32_percent_and_blocks_clicks() {
         "the scrim is scrim @ 32 % over the whole page"
     );
     driver.click(Pos2::new(500.0, 300.0), &mut app);
-    drop(app);
     assert_eq!(page_clicks, 0, "the click does not reach the page");
     assert!(!open, "clicking the scrim dismisses the drawer");
 }
@@ -741,6 +739,37 @@ fn tab_layouts_size_tabs() {
 }
 
 #[test]
+fn content_tabs_allocate_only_their_own_width() {
+    let bar = Cell::new(Rect::NOTHING);
+    let after = Cell::new(Rect::NOTHING);
+    let harness = support::harness_for(light(), Vec2::new(800.0, 100.0), |ui| {
+        ui.horizontal(|ui| {
+            let mut selected = 0;
+            bar.set(
+                ui.add(
+                    MaterialTabs::primary(&mut selected)
+                        .tab("A")
+                        .tab("B")
+                        .layout(TabLayout::Content),
+                )
+                .rect,
+            );
+            after.set(ui.label("next").rect);
+        });
+    });
+    let a = harness.get_by_label("A").rect();
+    let b = harness.get_by_label("B").rect();
+    let bar = bar.get();
+    assert_eq!(bar.min.x, a.min.x, "the bar starts at the first tab");
+    assert_eq!(bar.max.x, b.max.x, "the bar ends at the last tab: {bar:?}");
+    assert!(
+        after.get().min.x < 400.0,
+        "a widget after content tabs sits beside them: {:?}",
+        after.get()
+    );
+}
+
+#[test]
 fn scrollable_tabs_overflow_into_a_scroll_area() {
     let mut harness = support::harness_for(light(), Vec2::new(300.0, 100.0), |ui| {
         let mut selected = 0;
@@ -913,4 +942,60 @@ fn navigation_rail_and_drawer_snapshot() -> TestResult {
         snapshot(&mut harness, &format!("navigation_rail_and_drawer_{name}"))?;
     }
     Ok(())
+}
+
+#[test]
+fn icon_only_tabs_are_named_by_accessible_label_or_tooltip() {
+    let mut harness = support::harness_for(light(), Vec2::new(600.0, 100.0), |ui| {
+        let mut selected = 0;
+        ui.add(
+            MaterialTabs::primary(&mut selected)
+                .item(TabItem::new("").icon("home").tooltip("Home page"))
+                .item(
+                    TabItem::new("")
+                        .icon("settings")
+                        .tooltip("Preferences")
+                        .accessible_label("Settings"),
+                )
+                .tab("Plain"),
+        );
+    });
+    harness.run();
+    assert_eq!(
+        harness.get_by_label("Home page").accesskit_node().role(),
+        Role::Tab,
+        "the tooltip names an icon-only tab"
+    );
+    assert_eq!(
+        harness.get_by_label("Settings").accesskit_node().role(),
+        Role::Tab,
+        "an explicit accessible label wins over the tooltip"
+    );
+    assert!(
+        harness.query_by_label("Preferences").is_none(),
+        "the tooltip is not the name when a label is set"
+    );
+    assert!(
+        harness.query_by_label("Plain").is_some(),
+        "labelled tabs unchanged"
+    );
+}
+
+#[test]
+fn a_tab_tooltip_shows_on_hover() {
+    let mut harness = support::harness_for(light(), Vec2::new(600.0, 200.0), |ui| {
+        let mut selected = 0;
+        ui.add(
+            MaterialTabs::primary(&mut selected)
+                .item(TabItem::new("Inbox").tooltip("Unread mail"))
+                .tab("Sent"),
+        );
+    });
+    harness.run();
+    harness.get_by_label("Inbox").hover();
+    harness.run_steps(10);
+    assert!(
+        harness.query_by_label("Unread mail").is_some(),
+        "hover text appears"
+    );
 }

@@ -12,7 +12,15 @@
 //! A toggle FAB that, when clicked, morphs into a round close button and
 //! opens a stack of pill-shaped items above it, staggered from the button
 //! outwards. Clicking an item, clicking the close button or pressing Escape
-//! closes the menu; Escape returns focus to the button.
+//! closes the menu.
+//!
+//! Keyboard (WAI-ARIA menu button): Enter or Space on the button opens the
+//! menu with focus on its first item; Up and Down move between the items
+//! (wrapping), Home and End to the first and last, and Enter or Space picks
+//! the focused one. Picking an item or pressing Escape closes the menu and
+//! gives focus back to the button; Tab or Shift+Tab closes it and moves on
+//! to the control after or before the button. The items are never Tab
+//! stops of their own.
 //!
 //! Geometry from Compose's `FabMenuBaselineTokens` (close button 56 dp,
 //! `CornerFull`, `Level3`, 20 dp icon; items 56 dp high, `CornerFull`,
@@ -25,7 +33,8 @@
 //! icon from `on*Container` to `on*`).
 
 use egui::{
-    Align2, Area, CornerRadius, Id, Key, Modifiers, Order, Rect, Response, Sense, Ui, Vec2,
+    Align2, Area, CornerRadius, FocusDirection, Id, Key, Modifiers, Order, PointerButton, Rect,
+    Response, Sense, Ui, Vec2,
 };
 
 use crate::fab::{fab_elevation, FabSize};
@@ -235,14 +244,43 @@ impl<'a> FabMenu<'a> {
         let mut toggle = ui.interact(outer, id.with("toggle"), Sense::click());
 
         let mut expanded = *self.expanded;
+        let focus_first_key = id.with("focus_first_item");
         if toggle.clicked() {
             expanded = !expanded;
             toggle.mark_changed();
+            // Opened from the keyboard: focus goes to the first item once
+            // it has appeared.
+            let from_keyboard = !toggle.clicked_by(PointerButton::Primary);
+            ui.data_mut(|d| d.insert_temp(focus_first_key, expanded && from_keyboard));
         }
         if expanded && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
             expanded = false;
             toggle.mark_changed();
             toggle.request_focus();
+        }
+        // Tab or Shift+Tab on an item closes the menu and moves on from the
+        // button, as from any menu.
+        let item_ids: Vec<Id> = (0..self.items.len())
+            .map(|i| id.with(("fab_menu_item", i)))
+            .collect();
+        let item_focused = ui
+            .memory(|m| m.focused())
+            .is_some_and(|f| item_ids.contains(&f));
+        if expanded && item_focused {
+            let tab = ui.input_mut(|i| {
+                if i.consume_key(Modifiers::SHIFT, Key::Tab) {
+                    Some(FocusDirection::Previous)
+                } else if i.consume_key(Modifiers::NONE, Key::Tab) {
+                    Some(FocusDirection::Next)
+                } else {
+                    None
+                }
+            });
+            if let Some(direction) = tab {
+                expanded = false;
+                toggle.mark_changed();
+                crate::a11y::move_focus_from(ui.ctx(), toggle.id, direction);
+            }
         }
         crate::a11y::toggle(&toggle, egui::Role::Button, true, &self.label, expanded);
 
@@ -256,9 +294,7 @@ impl<'a> FabMenu<'a> {
         );
         let n = self.items.len();
         let total = ITEM_DURATION + ITEM_STAGGER * n.saturating_sub(1) as f32;
-        let clock = ui
-            .ctx()
-            .animate_bool_with_time(id.with("items"), expanded, total);
+        let clock = motion::animate_bool_with_time(ui.ctx(), id.with("items"), expanded, total);
 
         let rtl = theme.layout_direction == LayoutDirection::Rtl;
         let close_rect = if rtl {
@@ -279,9 +315,15 @@ impl<'a> FabMenu<'a> {
             if clicked.is_some() {
                 expanded = false;
                 toggle.mark_changed();
+                if item_focused {
+                    toggle.request_focus();
+                }
             }
         }
 
+        if !expanded {
+            ui.data_mut(|d| d.remove::<bool>(focus_first_key));
+        }
         self.paint_toggle(ui, &toggle, outer, close_rect, morph);
         *self.expanded = expanded;
         FabMenuResponse { toggle, clicked }
@@ -319,15 +361,26 @@ impl<'a> FabMenu<'a> {
         let interaction = InteractionState::from_response(toggle);
         let painter = ui.painter();
         // `CloseButtonContainerElevation` Level3, Level4 on hover like a FAB.
-        crate::paint::paint_elevation(
+        crate::paint::paint_elevation_dp(
             painter,
             rect,
             corner_radius,
-            fab_elevation(interaction, false),
+            crate::tokens::elevation::animate_elevation(
+                ui.ctx(),
+                toggle.id.with("elevation"),
+                fab_elevation(interaction, false),
+            ),
             theme.color(ColorRole::Shadow),
         );
         painter.rect_filled(rect, corner_radius, container);
-        crate::paint::paint_state_layer(painter, rect, corner_radius, content, interaction);
+        crate::paint::paint_state_layer_with_ripple(
+            painter,
+            toggle,
+            rect,
+            corner_radius,
+            content,
+            interaction,
+        );
 
         let icon_size =
             metrics_icon(self.size) + (CLOSE_BUTTON_ICON_SIZE - metrics_icon(self.size)) * t;
@@ -398,7 +451,21 @@ impl<'a> FabMenu<'a> {
         };
 
         let mut clicked = None;
+        let focus_first_key = id.with("focus_first_item");
+        let focus_first = ui.data(|d| d.get_temp::<bool>(focus_first_key)) == Some(true);
+        // The items are a menu: only the focused one (else the first) can
+        // take focus, and Up/Down move between them.
+        let group: Vec<(Id, bool)> = (0..n)
+            .map(|i| (id.with(("fab_menu_item", i)), interactive))
+            .collect();
+        let stop = crate::navigation::tab_stop(ui.ctx(), &group, None);
+        let roving = ui
+            .memory(|m| m.focused())
+            .is_some_and(|f| group.iter().any(|(g, _)| *g == f));
         Area::new(id.with("fab_menu_items"))
+            // The crate animates this surface itself (and honours reduced
+            // motion), so egui's own fade-in stays off.
+            .fade_in(false)
             .order(Order::Foreground)
             .pivot(pivot)
             .fixed_pos(anchor)
@@ -455,11 +522,22 @@ impl<'a> FabMenu<'a> {
                     };
                     let rect =
                         Rect::from_min_size(egui::pos2(x, top), Vec2::new(width, ITEM_HEIGHT));
+                    // Only a focused item, or the first while focus is
+                    // being handed to it, is focusable: Tab never stops on
+                    // the others.
+                    let focusable = (roving && stop == Some(i)) || (focus_first && i == 0);
                     let response = ui.interact(
                         rect,
                         id.with(("fab_menu_item", i)),
-                        crate::a11y::sense(interactive, Sense::click()),
+                        crate::a11y::sense(
+                            interactive,
+                            crate::navigation::roving_sense(Sense::click(), focusable),
+                        ),
                     );
+                    if interactive && focus_first && i == 0 {
+                        response.request_focus();
+                        ui.data_mut(|d| d.insert_temp(focus_first_key, false));
+                    }
                     crate::a11y::describe(
                         &response,
                         egui::Role::MenuItem,
@@ -476,16 +554,21 @@ impl<'a> FabMenu<'a> {
                         CornerRadius::same((ITEM_HEIGHT / 2.0).round().clamp(0.0, 255.0) as u8);
                     let interaction = InteractionState::from_response(&response);
                     let painter = ui.painter();
-                    crate::paint::paint_elevation(
+                    crate::paint::paint_elevation_dp(
                         painter,
                         drawn,
                         corner_radius,
-                        item_elevation(interaction),
+                        crate::tokens::elevation::animate_elevation(
+                            ui.ctx(),
+                            response.id.with("elevation"),
+                            item_elevation(interaction),
+                        ),
                         shadow.gamma_multiply(p),
                     );
                     painter.rect_filled(drawn, corner_radius, container.gamma_multiply(p));
-                    crate::paint::paint_state_layer(
+                    crate::paint::paint_state_layer_with_ripple(
                         painter,
+                        &response,
                         drawn,
                         corner_radius,
                         content.gamma_multiply(p),
@@ -526,6 +609,14 @@ impl<'a> FabMenu<'a> {
                             theme.color(ColorRole::Secondary),
                         );
                     }
+                }
+                if interactive {
+                    crate::navigation::rove_focus(
+                        ui,
+                        &group,
+                        crate::navigation::RoveAxis::Vertical,
+                        false,
+                    );
                 }
             });
         clicked

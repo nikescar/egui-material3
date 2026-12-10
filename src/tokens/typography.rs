@@ -265,7 +265,12 @@ pub fn text_styles(ctx: &egui::Context) -> BTreeMap<TextStyle, FontId> {
     let families = ctx
         .data(|d| d.get_temp::<std::sync::Arc<Vec<FontFamily>>>(families_id()))
         .unwrap_or_default();
-    text_styles_with(|family| families.contains(family))
+    let scale = crate::MaterialTheme::type_scale_of(ctx);
+    let mut styles = text_styles_with(|family| families.contains(family));
+    for font_id in styles.values_mut() {
+        font_id.size *= scale;
+    }
+    styles
 }
 
 /// Replaces the text styles of every style in `ctx` (light and dark) with
@@ -280,16 +285,34 @@ pub fn apply_text_styles(ctx: &egui::Context) {
 }
 
 impl TypeStyle {
-    /// The font for this style.
+    /// This style with `size` and `line_height` multiplied by the type
+    /// scale of `ctx`'s theme
+    /// ([`MaterialTheme::type_scale`](crate::MaterialTheme::type_scale)).
+    /// Tracking and weight are kept. At scale `1.0` it is the style itself.
+    ///
+    /// [`font_id`](Self::font_id), [`text_format`](Self::text_format) and
+    /// [`layout_job`](Self::layout_job) already apply it; use this where a
+    /// widget needs the size or line height as a number.
+    #[must_use]
+    pub fn scaled(&self, ctx: &egui::Context) -> TypeStyle {
+        let scale = crate::MaterialTheme::type_scale_of(ctx);
+        TypeStyle {
+            size: self.size * scale,
+            line_height: self.line_height * scale,
+            ..*self
+        }
+    }
+
+    /// The font for this style, at the theme's type scale.
     pub fn font_id(&self, ctx: &egui::Context) -> FontId {
-        FontId::new(self.size, font_family(ctx, self.weight))
+        FontId::new(self.scaled(ctx).size, font_family(ctx, self.weight))
     }
 
     /// A [`TextFormat`] with this style's font, line height and tracking.
     pub fn text_format(&self, ctx: &egui::Context, color: Color32) -> TextFormat {
         TextFormat {
             font_id: self.font_id(ctx),
-            line_height: Some(self.line_height),
+            line_height: Some(self.scaled(ctx).line_height),
             extra_letter_spacing: self.tracking,
             color,
             ..Default::default()

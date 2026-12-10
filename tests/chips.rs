@@ -381,7 +381,15 @@ fn elevated_chip_rises_on_hover() -> TestResult {
         vec![Event::PointerMoved(rect.center())],
         &mut make,
     );
-    assert_eq!(max_blur(&shapes), 6.0, "Level 2 on hover");
+    assert!(
+        max_blur(&shapes) < 6.0,
+        "the elevation rises over 120 ms (ElevationDefaults.DefaultIncomingSpec), not at once"
+    );
+    let mut shapes = shapes;
+    for _ in 0..10 {
+        shapes = draw(&mut driver, Vec::new(), &mut make).1;
+    }
+    assert_eq!(max_blur(&shapes), 6.0, "Level 2 on hover, once risen");
     Ok(())
 }
 
@@ -391,11 +399,13 @@ fn hover_paints_a_state_layer() -> TestResult {
     let mut driver = Driver::new();
     let mut make = || assist_chip("Chip");
     let (rect, idle) = draw(&mut driver, Vec::new(), &mut make);
-    let (_, hovered) = draw(
+    let _ = draw(
         &mut driver,
         vec![Event::PointerMoved(rect.center())],
         &mut make,
     );
+    // The layer fades in over 15 ms (Compose `StateLayer`): a frame later.
+    let (_, hovered) = draw(&mut driver, Vec::new(), &mut make);
     let layer = theme.color(ColorRole::OnSurface).gamma_multiply(0.08);
     assert!(
         !at(&idle, rect).iter().any(|r| r.fill == layer),

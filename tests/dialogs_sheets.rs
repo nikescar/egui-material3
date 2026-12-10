@@ -321,6 +321,110 @@ fn dialog_container_follows_the_dialog_tokens() -> TestResult {
     Ok(())
 }
 
+/// What a dialog's content closure saw of its `Ui` style.
+#[derive(Clone, Copy, Debug, Default)]
+struct SeenStyle {
+    overrides: bool,
+    label_color: Color32,
+    body_size: f32,
+}
+
+/// One dialog frame's observations.
+struct Seen {
+    style: SeenStyle,
+    outside: Color32,
+    supporting: Option<Rect>,
+    body: Option<Rect>,
+}
+
+fn content_style_seen(
+    configure: fn(MaterialDialog<'_>) -> MaterialDialog<'_>,
+) -> Result<Seen, Box<dyn std::error::Error>> {
+    let seen = Cell::new(None);
+    let outside = Cell::new(Color32::TRANSPARENT);
+    let harness = support::harness_for(theme(), SIZE, |ui| {
+        outside.set(ui.visuals().text_color());
+        let mut open = true;
+        configure(MaterialDialog::new(
+            egui::Id::unique("content_style"),
+            "Title",
+            &mut open,
+        ))
+        .quick(true)
+        .content(|ui, _| {
+            let style = ui.style();
+            seen.set(Some(SeenStyle {
+                overrides: style.override_font_id.is_some()
+                    || style.override_text_style.is_some()
+                    || style.visuals.override_text_color.is_some(),
+                label_color: style.visuals.text_color(),
+                body_size: style
+                    .text_styles
+                    .get(&egui::TextStyle::Body)
+                    .map_or(0.0, |f| f.size),
+            }));
+            ui.label("Body content");
+        })
+        .show(ui.ctx());
+    });
+    let supporting = harness
+        .query_by_label("Supporting words")
+        .map(|node| node.rect());
+    let body = harness
+        .query_by_label("Body content")
+        .map(|node| node.rect());
+    let style = seen.get().ok_or("the content closure ran")?;
+    Ok(Seen {
+        style,
+        outside: outside.get(),
+        supporting,
+        body,
+    })
+}
+
+#[test]
+fn dialog_content_gets_supporting_text_as_a_default_not_an_override() -> TestResult {
+    let seen = content_style_seen(|d| d)?.style;
+    assert!(
+        !seen.overrides,
+        "no font or colour override reaches the content: {seen:?}"
+    );
+    assert_eq!(
+        seen.label_color,
+        theme().color(ColorRole::OnSurfaceVariant),
+        "the default label colour is onSurfaceVariant"
+    );
+    assert_eq!(
+        seen.body_size, 14.0,
+        "the body text style is BodyMedium (14)"
+    );
+
+    let inherited =
+        content_style_seen(|d| d.content_style(egui_material3::DialogContentStyle::Inherit))?;
+    let (seen, outside) = (inherited.style, inherited.outside);
+    assert!(!seen.overrides, "Inherit overrides nothing: {seen:?}");
+    assert_eq!(
+        seen.label_color, outside,
+        "Inherit keeps the app's label colour"
+    );
+    Ok(())
+}
+
+#[test]
+fn dialog_supporting_text_sits_above_the_content() -> TestResult {
+    let shown = content_style_seen(|d| {
+        d.supporting_text("Supporting words")
+            .content_style(egui_material3::DialogContentStyle::Inherit)
+    })?;
+    let supporting = shown.supporting.ok_or("the supporting text is shown")?;
+    let body = shown.body.ok_or("the content is shown")?;
+    assert!(
+        supporting.max.y <= body.min.y,
+        "supporting text above the content: {supporting:?} {body:?}"
+    );
+    Ok(())
+}
+
 #[test]
 fn dialog_width_stays_within_280_and_560() -> TestResult {
     let narrow = dialog_frame("Hi", |d| d)?;
@@ -619,6 +723,10 @@ fn tab_stays_inside_the_dialog_and_focus_returns() -> TestResult {
         !harness.get_by_label("Behind").is_focused(),
         "opening takes focus from the app"
     );
+    assert!(
+        harness.get_by_label("One").is_focused(),
+        "opened while a widget had focus, the dialog focuses its first control"
+    );
 
     let mut seen = Vec::new();
     for _ in 0..5 {
@@ -636,11 +744,11 @@ fn tab_stays_inside_the_dialog_and_focus_returns() -> TestResult {
     assert_eq!(
         seen,
         vec![
-            Some("One"),
             Some("Two"),
             Some("One"),
             Some("Two"),
-            Some("One")
+            Some("One"),
+            Some("Two")
         ],
         "Tab cycles through the dialog's widgets"
     );
@@ -1058,5 +1166,83 @@ fn an_action_sheet_button_runs_and_closes() -> TestResult {
     harness.run_steps(60);
     assert!(archived.get(), "the callback ran");
     assert!(!open.get(), "the sheet closed");
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Destructive action and kittest-stepped fade
+
+#[test]
+fn a_destructive_action_is_an_error_coloured_text_button() -> TestResult {
+    let theme = theme();
+    let error = theme.color(ColorRole::Error);
+    let mut harness = support::harness_for(theme, SIZE, |ui| {
+        let mut open = true;
+        MaterialDialog::new(egui::Id::unique("destructive"), "Delete file?", &mut open)
+            .text_action("Cancel", || {})
+            .destructive_action("Delete", || {})
+            .show(ui.ctx());
+    });
+    harness.run();
+    let colour_of = |text: &str| {
+        harness.output().shapes.iter().find_map(|clipped| {
+            if let PaintShape::Text(t) = &clipped.shape {
+                (t.galley.text() == text).then_some(t.fallback_color)
+            } else {
+                None
+            }
+        })
+    };
+    assert_eq!(colour_of("Delete"), Some(error), "label in the error role");
+    assert_ne!(colour_of("Cancel"), Some(error), "other actions unchanged");
+    Ok(())
+}
+
+#[test]
+fn destructive_marks_the_last_action_and_still_closes_with_its_index() -> TestResult {
+    let open = Cell::new(true);
+    let reason = Cell::new(None);
+    let mut harness = support::harness_for(theme(), SIZE, |ui| {
+        let mut o = open.get();
+        let r = MaterialDialog::new(egui::Id::unique("destructive_idx"), "Discard?", &mut o)
+            .text_action("Keep", || {})
+            .filled_action("Discard", || {})
+            .destructive(true)
+            .show(ui.ctx());
+        open.set(o);
+        if r.close_reason.is_some() {
+            reason.set(r.close_reason);
+        }
+    });
+    harness.run();
+    harness.get_by_label("Discard").click();
+    harness.run();
+    assert_eq!(
+        reason.get(),
+        Some(DialogCloseReason::Action(1)),
+        "index kept"
+    );
+    assert!(!open.get(), "closed");
+    Ok(())
+}
+
+#[test]
+fn the_fade_finishes_when_kittest_steps_frames() -> TestResult {
+    let mut harness = support::harness_for(theme(), SIZE, |ui| {
+        let mut open = true;
+        MaterialDialog::new(egui::Id::unique("fade"), "Title", &mut open).show(ui.ctx());
+    });
+    harness.run_steps(12);
+    let screen = Rect::from_min_size(Pos2::ZERO, SIZE);
+    let alpha = scrim_fill(&harness.output().shapes, screen).map_or(0, |c| c.a());
+    assert!(
+        alpha >= 81,
+        "stepping frames brings the scrim to its full 32 %: {alpha}"
+    );
+    let container = surface(
+        &harness.output().shapes,
+        theme().color(ColorRole::SurfaceContainerHigh),
+    );
+    assert!(container.is_some(), "the container is painted fully opaque");
     Ok(())
 }

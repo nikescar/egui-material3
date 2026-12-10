@@ -708,8 +708,12 @@ impl Widget for MaterialCard2<'_> {
         let shadow = shadow_color.unwrap_or_else(|| theme.color(ColorRole::Shadow));
 
         let painter = ui.painter();
-        let shadows: Vec<Shape> = level
-            .shadows(shadow)
+        let dp = crate::tokens::elevation::animate_elevation(
+            ui.ctx(),
+            response.id.with("elevation"),
+            level,
+        );
+        let shadows: Vec<Shape> = Elevation::shadows_at(dp, shadow)
             .into_iter()
             .filter(|s| s.color != Color32::TRANSPARENT)
             .map(|s| Shape::from(s.as_shape(rect, corner)))
@@ -740,7 +744,11 @@ impl Widget for MaterialCard2<'_> {
                 secondary.gamma_multiply(SELECTED_OVERLAY_OPACITY),
             )));
         }
-        let opacity = interaction.opacity();
+        let opacity = crate::tokens::state::animate_state_layer(
+            ui.ctx(),
+            response.id,
+            paint::state_beside_ripple(ui.ctx(), interaction),
+        );
         if opacity > 0.0 {
             layers.push(Shape::from(egui::epaint::RectShape::filled(
                 rect,
@@ -748,6 +756,15 @@ impl Widget for MaterialCard2<'_> {
                 content_color.gamma_multiply(opacity),
             )));
         }
+        layers.extend(paint::ripple_shapes(
+            ui.ctx(),
+            response.id,
+            rect,
+            corner,
+            content_color,
+            interaction.pressed,
+            response.interact_pointer_pos(),
+        ));
         painter.set(layer_idx, Shape::Vec(layers));
 
         if border_on_foreground {

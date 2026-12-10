@@ -19,7 +19,7 @@
 //! in `BodyMedium` / `onSurfaceVariant`, and a selected item in
 //! `secondaryContainer` with `CornerLarge` corners.
 
-use crate::checkbox::{focus_ring, full_corner, label_color, label_galley, TOUCH_TARGET};
+use crate::checkbox::{focus_ring, full_corner, label_color, label_galley, selection_sizes};
 use crate::tokens::state::DISABLED_CONTENT_OPACITY;
 use crate::tokens::{ColorRole, InteractionState, LayoutDirection, TypeRole};
 use crate::MaterialTheme;
@@ -214,9 +214,12 @@ fn paint_radio_icon(painter: &Painter, center: Pos2, color: Color32, dot_radius:
 
 /// The animated dot radius for a radio whose response id is `id`.
 fn dot_radius(ui: &Ui, id: Id, selected: bool, full: f32) -> f32 {
-    full * ui
-        .ctx()
-        .animate_bool_with_time(id.with("dot"), selected, DOT_ANIMATION_SECONDS)
+    full * crate::tokens::motion::animate_bool_with_time(
+        ui.ctx(),
+        id.with("dot"),
+        selected,
+        DOT_ANIMATION_SECONDS,
+    )
 }
 
 impl<T: PartialEq + Clone> Widget for MaterialRadio<'_, T> {
@@ -225,7 +228,8 @@ impl<T: PartialEq + Clone> Widget for MaterialRadio<'_, T> {
         let text_color = label_color(&theme, self.enabled);
         let galley = label_galley(ui, &self.text, text_color);
         let label_width = galley.as_ref().map_or(0.0, |g| g.size().x);
-        let desired_size = Vec2::new(TOUCH_TARGET + label_width, TOUCH_TARGET);
+        let (touch_target, default_layer) = selection_sizes(ui.ctx());
+        let desired_size = Vec2::new(touch_target + label_width, touch_target);
 
         let sense = match self.roving {
             Some(false) => Sense::CLICK,
@@ -270,20 +274,33 @@ impl<T: PartialEq + Clone> Widget for MaterialRadio<'_, T> {
         let interaction = InteractionState::from_response(&response);
         let active = interaction.hovered || interaction.focused || interaction.pressed;
         let color = radio_color(&theme, selected, self.enabled, active, self.fill_color);
+        // `RadioButton.kt`: the colour animates with `MotionSchemeKeyTokens.DefaultEffects`
+        // while enabled, and snaps to the disabled colour.
+        let color = if self.enabled {
+            crate::tokens::motion::animate_color_with_spring(
+                ui.ctx(),
+                response.id.with("radio_color"),
+                color,
+                theme.motion.effects(crate::tokens::SpringSpeed::Default),
+            )
+        } else {
+            color
+        };
         let layer_color = self.overlay_color.unwrap_or(if selected {
             self.fill_color.unwrap_or(theme.color(ColorRole::Primary))
         } else {
             theme.color(ColorRole::OnSurface)
         });
 
-        let target = Rect::from_min_size(rect.min, Vec2::splat(TOUCH_TARGET));
+        let target = Rect::from_min_size(rect.min, Vec2::splat(touch_target));
         let center = target.center();
-        let layer_size = self.splash_radius.map_or(STATE_LAYER_SIZE, |r| r * 2.0);
+        let layer_size = self.splash_radius.map_or(default_layer, |r| r * 2.0);
         let layer_rect = Rect::from_center_size(center, Vec2::splat(layer_size));
         let painter = ui.painter();
 
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_animated(
             painter,
+            response.id,
             layer_rect,
             full_corner(layer_size),
             layer_color,
@@ -615,7 +632,14 @@ impl<T: PartialEq + Clone> Widget for RadioListTile<'_, T> {
             painter.rect_filled(rect, corner, container);
         }
         let interaction = InteractionState::from_response(&response);
-        crate::paint::paint_state_layer(painter, rect, corner, label, interaction);
+        crate::paint::paint_state_layer_with_ripple(
+            painter,
+            &response,
+            rect,
+            corner,
+            label,
+            interaction,
+        );
 
         let (radio_x, text_left, text_right) = match self.control_affinity {
             ListTileControlAffinity::Leading => {

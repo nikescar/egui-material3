@@ -22,6 +22,14 @@
 //! hour moves on to minutes. With the dial focused, the arrow keys step
 //! the value.
 //!
+//! Keyboard: the hour and minute selectors are one radio group, so one Tab
+//! stop (the selected one), and Left or Right moves to and selects the
+//! other; the AM/PM selector is another group. In [`TimeInput`] the hour
+//! and minute are text fields, and stay two Tab stops: the arrow keys move
+//! the caret inside a field, so they cannot also move between fields (the
+//! WAI-ARIA patterns keep text inputs out of roving groups, and Compose's
+//! `TimeInput` makes each field its own focus stop).
+//!
 //! ```
 //! # egui::__run_test_ui(|ui| {
 //! use egui_material3::time_picker::{Time, TimeFormat, TimePicker};
@@ -328,15 +336,23 @@ fn show(ui: &mut Ui, id: Id, config: &Config, mode: TimePickerMode, time: &mut T
     response
 }
 
-/// The clock display: hour, `:`, minute.
+/// The clock display: hour, `:`, minute. The two selectors are a radio
+/// group: one Tab stop (the selected one), with Left and Right (mirrored
+/// in right-to-left layouts) moving to and selecting the other.
 fn clock_display(ui: &mut Ui, id: Id, config: &Config, state: &mut State, time: Time) {
     let width = match (config.format, config.layout) {
         (TimeFormat::H24, TimePickerLayout::Vertical) => t::SELECTOR_24H_VERTICAL_WIDTH,
         (TimeFormat::H12, TimePickerLayout::Vertical | TimePickerLayout::Horizontal)
         | (TimeFormat::H24, TimePickerLayout::Horizontal) => t::SELECTOR_WIDTH,
     };
+    let selections = [Selection::Hour, Selection::Minute];
+    let group: Vec<(Id, bool)> = (0..selections.len())
+        .map(|i| (id.with(("selector", i)), true))
+        .collect();
+    let selected = selections.iter().position(|s| *s == state.selection);
+    let stop = crate::navigation::tab_stop(ui.ctx(), &group, selected);
     ui.horizontal(|ui| {
-        for (i, which) in [Selection::Hour, Selection::Minute].into_iter().enumerate() {
+        for (i, which) in selections.into_iter().enumerate() {
             if i == 1 {
                 parts::separator(ui, t::SELECTOR_HEIGHT);
             }
@@ -349,11 +365,19 @@ fn clock_display(ui: &mut Ui, id: Id, config: &Config, state: &mut State, time: 
                 config.format,
                 width,
                 &config.strings,
+                stop == Some(i),
             ) {
                 state.selection = which;
             }
         }
     });
+    let rtl = MaterialTheme::of(ui.ctx()).layout_direction == crate::tokens::LayoutDirection::Rtl;
+    let axis = crate::navigation::RoveAxis::Horizontal;
+    if let Some(index) = crate::navigation::rove_focus(ui, &group, axis, rtl) {
+        if let Some(which) = selections.get(index) {
+            state.selection = *which;
+        }
+    }
 }
 
 fn period(ui: &mut Ui, id: Id, config: &Config, time: &mut Time, size: Vec2, vertical: bool) {
@@ -551,6 +575,7 @@ impl<'a> TimePickerDialog<'a> {
         // The 24 dp content padding (`contentPadding` in `TimePickerDialog.kt`).
         let padding = t::DIALOG_PADDING.round().clamp(0.0, 127.0) as i8;
 
+        crate::scrim::FocusReturn::update(ctx, id, true);
         let modal = egui::Modal::new(id)
             .frame(
                 common::dialog_frame(&theme, t::CONTAINER_COLOR, t::CONTAINER_SHAPE).inner_margin(
@@ -622,11 +647,14 @@ impl<'a> TimePickerDialog<'a> {
                 d.insert_temp(pending_id, pending);
                 d.insert_temp(mode_id, mode);
             }),
-            DialogAction::Confirmed | DialogAction::Dismissed => ctx.data_mut(|d| {
-                d.remove::<Time>(pending_id);
-                d.remove::<TimePickerMode>(mode_id);
-                d.remove::<State>(picker_id);
-            }),
+            DialogAction::Confirmed | DialogAction::Dismissed => {
+                ctx.data_mut(|d| {
+                    d.remove::<Time>(pending_id);
+                    d.remove::<TimePickerMode>(mode_id);
+                    d.remove::<State>(picker_id);
+                });
+                crate::scrim::FocusReturn::update(ctx, id, false);
+            }
         }
         action
     }

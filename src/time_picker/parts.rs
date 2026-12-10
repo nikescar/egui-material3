@@ -32,7 +32,8 @@ pub(super) fn display_value(time: Time, selection: Selection, format: TimeFormat
     }
 }
 
-/// One time selector box (hour or minute). Returns true when clicked.
+/// One time selector box (hour or minute), focusable only when it is its
+/// radio group's Tab stop. Returns true when clicked.
 #[expect(
     clippy::too_many_arguments,
     reason = "a private helper; its callers pass the picker's pieces through"
@@ -46,10 +47,15 @@ pub(super) fn time_selector(
     format: TimeFormat,
     width: f32,
     strings: &TimePickerStrings,
+    is_tab_stop: bool,
 ) -> bool {
     let theme = MaterialTheme::of(ui.ctx());
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, t::SELECTOR_HEIGHT), Sense::hover());
-    let response = ui.interact(rect, id, Sense::click());
+    let response = ui.interact(
+        rect,
+        id,
+        crate::navigation::roving_sense(Sense::click(), is_tab_stop),
+    );
     let selected = state.selection == which;
     let text = display_value(time, which, format);
     let name = match which {
@@ -77,8 +83,9 @@ pub(super) fn time_selector(
     };
     let painter = ui.painter();
     painter.rect_filled(rect, radius, container);
-    crate::paint::paint_state_layer(
+    crate::paint::paint_state_layer_animated(
         painter,
+        response.id,
         rect,
         radius,
         content,
@@ -100,6 +107,9 @@ pub(super) fn separator(ui: &mut Ui, height: f32) {
 
 /// The AM/PM selector, stacked (`vertical`) or side by side. Returns the
 /// new time when a period was picked.
+///
+/// A radio group: one Tab stop (the selected period), and the arrow keys
+/// move to and pick the other one.
 pub(super) fn period_selector(
     ui: &mut Ui,
     id: Id,
@@ -157,11 +167,18 @@ pub(super) fn period_selector(
         )
     };
     let mut picked = None;
+    let group = [(id.with(false), true), (id.with(true), true)];
+    let stop = crate::navigation::tab_stop(ui.ctx(), &group, Some(usize::from(time.is_pm())));
     for (half, half_radius, pm, label) in [
         (first, first_radius, false, &strings.am),
         (second, second_radius, true, &strings.pm),
     ] {
-        let response = ui.interact(half, id.with(pm), Sense::click());
+        let is_tab_stop = stop == Some(usize::from(pm));
+        let response = ui.interact(
+            half,
+            id.with(pm),
+            crate::navigation::roving_sense(Sense::click(), is_tab_stop),
+        );
         let selected = time.is_pm() == pm;
         crate::a11y::toggle(&response, Role::RadioButton, true, label, selected);
         let content = if selected {
@@ -174,8 +191,9 @@ pub(super) fn period_selector(
         } else {
             theme.color(t::PERIOD_UNSELECTED_LABEL_COLOR)
         };
-        crate::paint::paint_state_layer(
+        crate::paint::paint_state_layer_animated(
             ui.painter(),
+            response.id,
             half,
             half_radius,
             content,
@@ -200,6 +218,20 @@ pub(super) fn period_selector(
         [first.right_top(), first.right_bottom()]
     };
     ui.painter().line_segment(divider, outline);
+    let (axis, rtl) = if vertical {
+        (crate::navigation::RoveAxis::Vertical, false)
+    } else {
+        (
+            crate::navigation::RoveAxis::Horizontal,
+            theme.layout_direction == crate::tokens::LayoutDirection::Rtl,
+        )
+    };
+    if let Some(index) = crate::navigation::rove_focus(ui, &group, axis, rtl) {
+        let pm = index == 1;
+        if time.is_pm() != pm {
+            picked = Some(time.with_pm(pm));
+        }
+    }
     picked
 }
 
@@ -214,7 +246,11 @@ pub(super) fn time_field(
     strings: &TimePickerStrings,
 ) -> Option<u8> {
     let theme = MaterialTheme::of(ui.ctx());
-    let support = t::FIELD_SUPPORTING_FONT.style().line_height + t::SUPPORT_LABEL_TOP;
+    let support = t::FIELD_SUPPORTING_FONT
+        .style()
+        .scaled(ui.ctx())
+        .line_height
+        + t::SUPPORT_LABEL_TOP;
     let (outer, _) = ui.allocate_exact_size(
         Vec2::new(t::FIELD_WIDTH, t::FIELD_HEIGHT + support),
         Sense::hover(),
@@ -226,7 +262,7 @@ pub(super) fn time_field(
     let style = t::FIELD_LABEL_FONT.style();
     let edit_rect = Rect::from_center_size(
         rect.center(),
-        Vec2::new(rect.width() - 8.0, style.line_height),
+        Vec2::new(rect.width() - 8.0, style.scaled(ui.ctx()).line_height),
     );
     let focused_before = ui.memory(|m| m.has_focus(id));
     let color = if focused_before {
