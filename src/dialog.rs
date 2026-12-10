@@ -643,6 +643,17 @@ impl<'a, R> MaterialDialog<'a, R> {
                                 });
                             });
                     }
+
+                    // Explicit bottom padding: ensure outer frame reaches min_height.
+                    // set_min_height at the top sets the floor, but explicit add_space
+                    // here is deterministic and handles any first-frame / layout edge cases.
+                    if let Some(h) = min_height {
+                        let used = ui.min_rect().height();
+                        if used < h {
+                            ui.add_space(h - used);
+                        }
+                    }
+
                     inner
                 },
             );
