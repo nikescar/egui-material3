@@ -258,6 +258,46 @@ fn arrows_move_the_highlight_and_enter_picks_it() -> TestResult {
 }
 
 #[test]
+fn suggestion_rows_are_no_tab_stops_and_the_highlight_is_the_active_descendant() -> TestResult {
+    let log = Log::default();
+    let mut harness = harness(&log, SearchViewMode::Docked, light());
+    focus_field(&mut harness)?;
+    for _ in 0..FRUIT.len() + 2 {
+        harness.key_press(Key::Tab);
+        harness.run();
+        assert!(
+            harness
+                .query_all_by_role(Role::ListBoxOption)
+                .all(|n| !n.is_focused()),
+            "Tab never lands on a suggestion row"
+        );
+    }
+
+    let log = Log::default();
+    let mut harness = self::harness(&log, SearchViewMode::Docked, light());
+    focus_field(&mut harness)?;
+    harness.key_press(Key::ArrowDown);
+    harness.run();
+    assert!(
+        harness
+            .ctx
+            .memory(|m| m.has_focus(search::text_field_id(ID))),
+        "the arrows leave focus in the field"
+    );
+    let field = harness.get_by_role(Role::SearchInput);
+    let active = field
+        .accesskit_node()
+        .active_descendant()
+        .and_then(|n| n.label());
+    assert_eq!(
+        active.as_deref(),
+        Some("Apple"),
+        "the highlighted row is the field's active descendant"
+    );
+    Ok(())
+}
+
+#[test]
 fn down_stops_at_the_last_suggestion() -> TestResult {
     let log = Log::default();
     let mut harness = harness(&log, SearchViewMode::Docked, light());
@@ -522,8 +562,11 @@ fn snapshots_collapsed_and_docked() -> TestResult {
 
 #[test]
 fn snapshot_full_screen() -> TestResult {
-    let log = Log::default();
-    let mut harness = harness(&log, SearchViewMode::FullScreen, light());
-    focus_field(&mut harness)?;
-    snapshot(&mut harness, "search_full_screen_light")
+    for (name, theme) in light_and_dark() {
+        let log = Log::default();
+        let mut harness = harness(&log, SearchViewMode::FullScreen, theme);
+        focus_field(&mut harness)?;
+        snapshot(&mut harness, &format!("search_full_screen_{name}"))?;
+    }
+    Ok(())
 }

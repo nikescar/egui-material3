@@ -615,7 +615,11 @@ impl<'a> egui::Widget for MaterialDashCounter<'a> {
                 ),
             );
             // M3 state layer (StateTokens) of onSurface over the card.
-            let opacity = InteractionState::from_response(&counter_sense).opacity();
+            let opacity = crate::tokens::state::animate_state_layer(
+                ui.ctx(),
+                counter_sense.id,
+                InteractionState::from_response(&counter_sense),
+            );
             if opacity > 0.0 {
                 painter.set(
                     state_layer_slot,

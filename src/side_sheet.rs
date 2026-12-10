@@ -238,7 +238,7 @@ impl<'a> SideSheet<'a> {
                         ui.label(
                             RichText::new(title)
                                 .font(style.font_id(ui.ctx()))
-                                .line_height(Some(style.line_height))
+                                .line_height(Some(style.scaled(ui.ctx()).line_height))
                                 .color(theme.color(ColorRole::OnSurfaceVariant)),
                         );
                         ui.add_space(SIDE_SHEET_PADDING);
@@ -275,6 +275,9 @@ impl<'a> SideSheet<'a> {
             (inner, response, shown.scrim_clicked, shown.escape_pressed)
         } else {
             let shown = egui::Area::new(id)
+                // The crate animates this surface itself (and honours reduced
+                // motion), so egui's own fade-in stays off.
+                .fade_in(false)
                 .order(Order::Middle)
                 .anchor(Align2::LEFT_TOP, area_offset)
                 .constrain(false)

@@ -23,6 +23,16 @@ use egui::{epaint::CornerRadius, Id};
 /// Data tables display sets of data across rows and columns.
 /// They organize information in a way that's easy to scan.
 ///
+/// The table's own controls are one Tab stop (a WAI-ARIA grid; at first
+/// the first row, then whatever last had focus). Each row is a keyboard
+/// target: Up and Down move between rows, Home and End to the first and
+/// last, Space toggles the row's selection (with the checkbox column) and
+/// Right and Left open and close its drawer. Up from the first row reaches
+/// the header, whose select-all checkbox and sortable column headers are
+/// visited with Left and Right and activated with Enter or Space; Down
+/// goes back to the rows. Widgets the app puts in cells, and the Actions
+/// column's buttons, keep their own Tab stops.
+///
 /// ```
 /// # egui::__run_test_ui(|ui| {
 /// use egui_material3::datatable::MaterialDataTable;

@@ -38,7 +38,7 @@
 //! The snackbar is a `Status` node with a polite live region in the
 //! AccessKit tree, so screen readers announce it without moving focus.
 
-use crate::paint::{paint_elevation, paint_focus_ring_if_focused, paint_state_layer};
+use crate::paint::{paint_elevation, paint_focus_ring_if_focused, paint_state_layer_with_ripple};
 use crate::tokens::{
     animate_value_with_spring, ColorRole, Elevation, InteractionState, LayoutDirection, Shape,
     SpringSpeed, TypeRole,
@@ -517,9 +517,13 @@ impl<'a> MaterialSnackbar<'a> {
         let ctx = ui.ctx().clone();
         let id = self.state_id(ui);
         match self.phase(&ctx, id) {
-            Phase::Hidden | Phase::Dismissed => ui.allocate_response(Vec2::ZERO, Sense::hover()),
+            Phase::Hidden | Phase::Dismissed => {
+                self.show_exit(&ctx, id, vertical_offset);
+                ui.allocate_response(Vec2::ZERO, Sense::hover())
+            }
             Phase::TimedOut => {
                 self.dismiss(&ctx, id);
+                self.show_exit(&ctx, id, vertical_offset);
                 let mut response = ui.allocate_response(Vec2::ZERO, Sense::hover());
                 response.mark_changed();
                 response
@@ -539,6 +543,18 @@ impl<'a> MaterialSnackbar<'a> {
                 }
                 response
             }
+        }
+    }
+
+    /// Paints the snackbar fading and shrinking out after it was hidden,
+    /// timed out or dismissed, as the host does: non-interactive, until the
+    /// fade has finished (at once with reduced motion).
+    fn show_exit(&self, ctx: &Context, id: Id, vertical_offset: f32) {
+        let (alpha, scale) = motion(ctx, id, false, false);
+        if alpha > EXIT_ALPHA_FLOOR {
+            // The exit overlay takes no input, so there is nothing to read
+            // from its outcome.
+            let _ = self.show_overlay(ctx, id, vertical_offset, alpha, scale, false);
         }
     }
 
@@ -713,6 +729,9 @@ impl<'a> MaterialSnackbar<'a> {
             ),
         };
         let inner = Area::new(id)
+            // The crate animates this surface itself (and honours reduced
+            // motion), so egui's own fade-in stays off.
+            .fade_in(false)
             .order(Order::Foreground)
             .anchor(align, offset)
             .interactable(interactive)
@@ -774,8 +793,9 @@ impl<'a> MaterialSnackbar<'a> {
             crate::a11y::button(&action_response, true, galley.text());
             // The action is a TextButton: a full (pill) shape.
             let radius = CornerRadius::same((ACTION_HEIGHT / 2.0) as u8);
-            paint_state_layer(
+            paint_state_layer_with_ripple(
                 &painter,
+                &action_response,
                 action_rect,
                 radius,
                 action_color,
@@ -796,8 +816,9 @@ impl<'a> MaterialSnackbar<'a> {
             let layer_rect =
                 Rect::from_center_size(close_rect.center(), Vec2::splat(ICON_BUTTON_STATE_LAYER));
             let radius = CornerRadius::same((ICON_BUTTON_STATE_LAYER / 2.0) as u8);
-            paint_state_layer(
+            paint_state_layer_with_ripple(
                 &painter,
+                &close_response,
                 layer_rect,
                 radius,
                 icon_color,
@@ -886,6 +907,9 @@ struct Outcome {
     action_clicked: bool,
     close_clicked: bool,
 }
+
+/// Below this opacity an exiting snackbar is no longer painted.
+const EXIT_ALPHA_FLOOR: f32 = 0.01;
 
 /// Fade (`FastEffects` spring) and scale (`FastSpatial` spring) towards
 /// shown or hidden, as `SnackbarHost.kt`'s `FadeInFadeOutWithScale` does.
