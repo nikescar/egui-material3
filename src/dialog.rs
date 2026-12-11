@@ -724,44 +724,6 @@ impl<'a, R> MaterialDialog<'a, R> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_min_height_defaults_to_none() {
-        let mut open = true;
-        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open);
-        assert_eq!(dlg.min_height, None);
-    }
-
-    #[test]
-    fn test_min_height_builder() {
-        let mut open = true;
-        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open).min_height(400.0);
-        assert_eq!(dlg.min_height, Some(400.0));
-    }
-
-    #[test]
-    fn test_min_height_propagates_through_content() {
-        let mut open = true;
-        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open)
-            .min_height(500.0)
-            .content(|_, _| ());
-        assert_eq!(dlg.min_height, Some(500.0));
-    }
-
-    #[test]
-    fn test_max_height_unaffected() {
-        let mut open = true;
-        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open)
-            .max_height(600.0)
-            .min_height(400.0);
-        assert_eq!(dlg.max_height, Some(600.0));
-        assert_eq!(dlg.min_height, Some(400.0));
-    }
-}
-
 // Convenience constructors
 
 /// A standard dialog; see [`MaterialDialog::new`].
@@ -982,5 +944,43 @@ impl<'a> FullScreenDialog<'a> {
             close_reason,
             response: Some(surface_response),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_min_height_defaults_to_none() {
+        let mut open = true;
+        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open);
+        assert_eq!(dlg.min_height, None);
+    }
+
+    #[test]
+    fn test_min_height_builder() {
+        let mut open = true;
+        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open).min_height(400.0);
+        assert_eq!(dlg.min_height, Some(400.0));
+    }
+
+    #[test]
+    fn test_min_height_propagates_through_content() {
+        let mut open = true;
+        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open)
+            .min_height(500.0)
+            .content(|_, _| ());
+        assert_eq!(dlg.min_height, Some(500.0));
+    }
+
+    #[test]
+    fn test_max_height_unaffected() {
+        let mut open = true;
+        let dlg = MaterialDialog::new(egui::Id::new("t"), "T", &mut open)
+            .max_height(600.0)
+            .min_height(400.0);
+        assert_eq!(dlg.max_height, Some(600.0));
+        assert_eq!(dlg.min_height, Some(400.0));
     }
 }
