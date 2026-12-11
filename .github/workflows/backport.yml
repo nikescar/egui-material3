@@ -32,8 +32,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             number="${{ inputs.pr_number }}"
-            merged=$(gh pr view "$number" --json merged --jq '.merged')
-            if [ "$merged" != "true" ]; then
+            state=$(gh pr view "$number" --json state --jq '.state')
+            if [ "$state" != "MERGED" ]; then
               echo "PR #$number is not merged — cannot backport." >&2
               exit 1
             fi
