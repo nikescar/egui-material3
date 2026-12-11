@@ -12,19 +12,16 @@ on:
         type: string
 
 jobs:
-  backport:
+  resolve:
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.merged == true) ||
       github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
+    outputs:
+      matrix: ${{ steps.labels.outputs.matrix }}
+      has_targets: ${{ steps.labels.outputs.has_targets }}
+      pr_number: ${{ steps.pr.outputs.number }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       - name: Resolve PR number
         id: pr
         env:
@@ -42,11 +39,72 @@ jobs:
           fi
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
-      - uses: korthout/backport-action@v3
+      - name: Collect backport targets
+        id: labels
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          matrix=$(gh pr view "${{ steps.pr.outputs.number }}" --json labels \
+            --jq '[.labels[].name | select(startswith("backport ")) | ltrimstr("backport ")]')
+          echo "matrix={\"target\":$matrix}" >> "$GITHUB_OUTPUT"
+          if [ "$matrix" = "[]" ]; then
+            echo "has_targets=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_targets=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  backport:
+    needs: resolve
+    if: needs.resolve.outputs.has_targets == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    strategy:
+      matrix: ${{ fromJson(needs.resolve.outputs.matrix) }}
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v4
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          source_pr_number: ${{ steps.pr.outputs.number }}
-          experimental: |
-            {
-              "conflict_resolution": "draft_commit_conflicts"
-            }
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Cherry-pick onto ${{ matrix.target }}
+        id: cherry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PR_NUMBER="${{ needs.resolve.outputs.pr_number }}"
+          TARGET="${{ matrix.target }}"
+
+          git fetch origin "$TARGET"
+          git checkout "origin/$TARGET"
+
+          COMMITS=$(gh pr view "$PR_NUMBER" --json commits \
+            --jq '[.commits[].oid] | join(" ")')
+          DRAFT=false
+
+          for SHA in $COMMITS; do
+            if ! git cherry-pick --no-commit "$SHA"; then
+              DRAFT=true
+              git add -A
+            fi
+          done
+
+          PR_TITLE=$(gh pr view "$PR_NUMBER" --json title --jq '.title')
+          echo "draft=$DRAFT" >> "$GITHUB_OUTPUT"
+          echo "pr_title=$PR_TITLE" >> "$GITHUB_OUTPUT"
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: "backport-${{ needs.resolve.outputs.pr_number }}-to-${{ matrix.target }}"
+          base: ${{ matrix.target }}
+          title: "[${{ matrix.target }}] ${{ steps.cherry.outputs.pr_title }}"
+          body: "Backport of #${{ needs.resolve.outputs.pr_number }} to `${{ matrix.target }}`."
+          draft: ${{ steps.cherry.outputs.draft }}
+          commit-message: "chore: backport #${{ needs.resolve.outputs.pr_number }} to ${{ matrix.target }}"
