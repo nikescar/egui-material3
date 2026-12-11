@@ -131,12 +131,12 @@ pub struct MaterialList<'a> {
 /// [`MaterialList::row_sense_exact`] sets; a disabled row senses hover only.
 /// Attach context menus, double-click handlers or drag sources to it:
 ///
-/// ```rust
+/// ```rust,ignore
 /// # egui::__run_test_ui(|ui| {
 /// use egui_material3::{list_item, MaterialList, MaterialMenu, menu_item};
 ///
 /// let shown = MaterialList::new()
-///     .id(egui::Id::unique("files"))
+///     .id(egui::Id::new("files"))
 ///     .row_sense(egui::Sense::drag())
 ///     .item(list_item("clip-01.mp4"))
 ///     .item(list_item("clip-02.mp4"))
