@@ -81,7 +81,6 @@ fn flatten(shapes: &[ClippedShape]) -> Vec<PaintShape> {
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
             | PaintShape::Band(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => out.push(shape.clone()),
         }
     }
@@ -108,7 +107,6 @@ fn rects(shapes: &[ClippedShape]) -> Vec<RectShape> {
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
             | PaintShape::Band(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => None,
         })
         .collect()
@@ -130,7 +128,6 @@ fn circles(shapes: &[ClippedShape]) -> Vec<CircleShape> {
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
             | PaintShape::Band(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => None,
         })
         .collect()

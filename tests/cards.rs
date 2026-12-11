@@ -42,7 +42,6 @@ fn rects(harness: &Harness<'_>) -> Vec<RectShape> {
             | PaintShape::Mesh(_)
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => {}
         }
     }

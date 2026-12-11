@@ -75,7 +75,6 @@ fn walk<'a>(shape: &'a PaintShape, rects: &mut Vec<&'a RectShape>, paths: &mut V
         | PaintShape::QuadraticBezier(_)
         | PaintShape::CubicBezier(_)
         | PaintShape::Band(_)
-        | PaintShape::Clear(_)
         | PaintShape::Callback(_) => {}
     }
 }

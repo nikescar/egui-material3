@@ -69,7 +69,6 @@ fn flatten<'a>(shape: &'a PaintShape, out: &mut Vec<&'a RectShape>) {
         | PaintShape::QuadraticBezier(_)
         | PaintShape::CubicBezier(_)
         | PaintShape::Band(_)
-        | PaintShape::Clear(_)
         | PaintShape::Callback(_) => {}
     }
 }
@@ -487,7 +486,6 @@ fn wave_height(shapes: &[ClippedShape]) -> f32 {
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
             | PaintShape::Band(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => {}
         }
     }
@@ -558,7 +556,6 @@ fn widest_line(shapes: &[ClippedShape]) -> f32 {
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
             | PaintShape::Band(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => {}
         }
     }

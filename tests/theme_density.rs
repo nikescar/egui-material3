@@ -459,7 +459,6 @@ fn font_sizes(shapes: &[ClippedShape], text: &str) -> Vec<f32> {
             | PaintShape::Mesh(_)
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => {}
         }
     }
