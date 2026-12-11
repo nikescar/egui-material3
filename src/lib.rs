@@ -230,6 +230,7 @@ pub mod tooltip;
 pub mod topappbar;
 mod transition;
 pub mod treeview;
+pub mod wizard;
 
 // MVVM support module
 pub mod mvvm;
@@ -370,6 +371,7 @@ pub use {
         TopAppBarScrollBehavior, TopAppBarVariant,
     },
     treeview::{tree_view, MaterialTreeView, TreeViewItem, TreeViewState},
+    wizard::WizardDialog,
 };
 
 #[cfg(feature = "spreadsheet")]
