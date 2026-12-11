@@ -1,7 +1,7 @@
 use egui::{Context, Id, Layout, RichText, Ui};
 
 use crate::{
-    dialog::{DialogContentStyle, DialogResponse, DialogType},
+    dialog::{DialogResponse, DialogType},
     tokens::ColorRole,
     MaterialButton, MaterialDialog, MaterialTheme,
 };
@@ -104,7 +104,6 @@ impl<'a> WizardDialog<'a> {
             .max_height(h)
             .scrollable(true)
             .dialog_type(DialogType::Form)
-            .content_style(DialogContentStyle::Inherit)
             .content(move |ui, open_flag| {
                 let theme = MaterialTheme::of(ui.ctx());
 
