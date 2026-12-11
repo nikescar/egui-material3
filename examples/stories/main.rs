@@ -50,6 +50,7 @@ mod toolbar_window;
 mod tooltip_window;
 mod topappbar_window;
 mod treeview_window;
+mod wizard_window;
 
 use actionsheet_window::ActionSheetWindow;
 use badge_window::BadgeWindow;
@@ -90,6 +91,7 @@ use toolbar_window::ToolbarWindow;
 use tooltip_window::TooltipWindow;
 use topappbar_window::TopAppBarWindow;
 use treeview_window::TreeViewWindow;
+use wizard_window::WizardWindow;
 
 fn main() -> Result<(), eframe::Error> {
     // Note: smol async runtime doesn't require explicit initialization
@@ -171,8 +173,62 @@ struct MaterialApp {
     tooltip_window: TooltipWindow,
     treeview_window: TreeViewWindow,
     svgemoji_window: SvgEmojiWindow,
+    wizard_window: WizardWindow,
 }
 
+<<<<<<< HEAD
+=======
+impl Default for MaterialApp {
+    fn default() -> Self {
+        Self {
+            selected_file_path: None,
+            file_dialog: FileDialog::new(),
+            color_pickers_open: HashMap::new(),
+            actionsheet_window: ActionSheetWindow::default(),
+            badge_window: BadgeWindow::default(),
+            breadcrumbs_window: BreadcrumbsWindow::default(),
+            button_window: ButtonWindow::default(),
+            checkbox_window: CheckboxWindow::default(),
+            chips_window: ChipsWindow::default(),
+            dashcounter_window: DashCounterWindow::default(),
+            dialog_window: DialogWindow::default(),
+            egui_window: EguiWindow::default(),
+            fab_window: FabWindow::default(),
+            iconbutton_window: IconButtonWindow::default(),
+            input_window: InputWindow::default(),
+            list_window: ListWindow::default(),
+            menu_window: MenuWindow::default(),
+            pickers_window: PickersWindow::default(),
+            notification_window: NotificationWindow::default(),
+            progress_window: ProgressWindow::default(),
+            radio_window: RadioWindow::default(),
+            select_window: SelectWindow::default(),
+            slider_window: SliderWindow::default(),
+            switch_window: SwitchWindow::default(),
+            tabs_window: TabsWindow::default(),
+            datatable_window: DataTableWindow::default(),
+            drawer_window: DrawerWindow::default(),
+            imagelist_window: ImageListWindow::default(),
+            layoutgrid_window: LayoutGridWindow::default(),
+            snackbar_window: SnackbarWindow::default(),
+            spreadsheet_window: SpreadsheetWindow::default(),
+            topappbar_window: TopAppBarWindow::default(),
+            card2_window: Card2Window::default(),
+            carousel_window: CarouselWindow::default(),
+            chat_window: ChatWindow::default(),
+            symbol_window: SymbolWindow::default(),
+            timeline_window: TimelineWindow::default(),
+            toolbar_window: ToolbarWindow::default(),
+            search_window: SearchWindow::default(),
+            tooltip_window: TooltipWindow::default(),
+            treeview_window: TreeViewWindow::default(),
+            svgemoji_window: SvgEmojiWindow::default(),
+            wizard_window: WizardWindow::default(),
+        }
+    }
+}
+
+>>>>>>> 0c839df (feat: add WizardDialog widget with step indicator and navigation (#83))
 impl MaterialApp {
     /// The theme settings of `ctx` (this window's own, not the process-wide
     /// default).
@@ -241,6 +297,7 @@ impl MaterialApp {
         self.search_window.open = false;
         self.svgemoji_window.open = false;
         self.symbol_window.open = false;
+        self.wizard_window.open = false;
         self.color_pickers_open.clear(); // Also close all color pickers
     }
 }
@@ -694,6 +751,10 @@ impl eframe::App for MaterialApp {
                         self.treeview_window.open = true;
                     }
 
+                    if ui.add(MaterialButton::filled("Wizard Stories")).clicked() {
+                        self.wizard_window.open = true;
+                    }
+
                     if ui
                         .add(MaterialButton::filled("Top App Bar Stories"))
                         .clicked()
@@ -746,6 +807,7 @@ impl eframe::App for MaterialApp {
         self.svgemoji_window.show(ctx);
         self.symbol_window.show(ctx);
         self.chat_window.show(ctx);
+        self.wizard_window.show(ctx);
 
         // let image_bytes = include_bytes!("../../resources/imgur_image.png");
         // egui::Window::new("Test egui::Image")
