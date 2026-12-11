@@ -1727,12 +1727,9 @@ where
 
     // Extract Material Design 3 color roles
     let primary = theme.get_primary_color();
-    let on_primary = theme.get_on_primary_color();
     let primary_container = theme.get_color_by_name("primaryContainer");
-    let on_primary_container = theme.get_color_by_name("onPrimaryContainer");
-
+    let secondary_container = theme.get_color_by_name("secondaryContainer");
     let tertiary = theme.get_color_by_name("tertiary");
-
     let error = theme.get_color_by_name("error");
 
     let surface = theme.get_surface_color(visuals.dark_mode);
@@ -1740,6 +1737,7 @@ where
     let surface_variant = theme.get_color_by_name("surfaceVariant");
     let on_surface_variant = theme.get_color_by_name("onSurfaceVariant");
 
+    let surface_container = theme.get_color_by_name("surfaceContainer");
     let surface_container_high = theme.get_color_by_name("surfaceContainerHigh");
     let surface_container_highest = theme.get_color_by_name("surfaceContainerHighest");
     let surface_container_low = theme.get_color_by_name("surfaceContainerLow");
@@ -1747,15 +1745,11 @@ where
 
     let outline = theme.get_color_by_name("outline");
     let outline_variant = theme.get_color_by_name("outlineVariant");
-
-    let inverse_surface = theme.get_color_by_name("inverseSurface");
-    let inverse_primary = theme.get_color_by_name("inversePrimary");
-
     let shadow = theme.get_color_by_name("shadow");
 
     // === Selection colors ===
-    visuals.selection.bg_fill = inverse_surface;
-    visuals.selection.stroke.color = inverse_primary;
+    visuals.selection.bg_fill = secondary_container;
+    visuals.selection.stroke = egui::Stroke::new(1.0_f32, on_surface);
 
     // === Hyperlink ===
     visuals.hyperlink_color = primary;
@@ -1765,57 +1759,58 @@ where
     // Noninteractive widgets (disabled state)
     visuals.widgets.noninteractive.bg_fill = surface;
     visuals.widgets.noninteractive.weak_bg_fill = surface_variant;
-    visuals.widgets.noninteractive.bg_stroke.color = outline_variant;
-    visuals.widgets.noninteractive.fg_stroke.color = on_surface_variant;
+    visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, outline_variant);
+    visuals.widgets.noninteractive.fg_stroke.color = on_surface;
 
-    // Inactive widgets (default state)
-    visuals.widgets.inactive.weak_bg_fill = surface_container_highest;
-    visuals.widgets.inactive.bg_fill =
-        egui::Color32::from_rgba_unmultiplied(primary.r(), primary.g(), primary.b(), 20);
-    visuals.widgets.inactive.bg_stroke.color = outline;
+    // Inactive widgets (default resting state)
+    visuals.widgets.inactive.bg_fill = surface_container_highest;
+    visuals.widgets.inactive.weak_bg_fill = surface_container;
+    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, outline);
     visuals.widgets.inactive.fg_stroke.color = on_surface;
 
     // Hovered widgets
+    visuals.widgets.hovered.bg_fill = surface_container_high;
     visuals.widgets.hovered.weak_bg_fill = surface_container_high;
-    visuals.widgets.hovered.bg_fill =
-        egui::Color32::from_rgba_unmultiplied(primary.r(), primary.g(), primary.b(), 40);
-    visuals.widgets.hovered.bg_stroke.color = outline;
+    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, outline);
     visuals.widgets.hovered.fg_stroke.color = on_surface;
 
     // Active widgets (pressed/selected state)
-    visuals.widgets.active.weak_bg_fill = primary_container;
     visuals.widgets.active.bg_fill = primary;
-    visuals.widgets.active.bg_stroke.color = primary;
-    visuals.widgets.active.fg_stroke.color = on_primary;
+    visuals.widgets.active.weak_bg_fill = primary_container;
+    visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, primary);
+    visuals.widgets.active.fg_stroke.color = on_surface;
 
     // Open widgets (menus, dropdowns)
+    visuals.widgets.open.bg_fill = surface_container_low;
     visuals.widgets.open.weak_bg_fill = surface_container_low;
-    visuals.widgets.open.bg_fill = primary_container;
-    visuals.widgets.open.bg_stroke.color = outline;
-    visuals.widgets.open.fg_stroke.color = on_primary_container;
+    visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, outline);
+    visuals.widgets.open.fg_stroke = egui::Stroke::new(1.0_f32, on_surface);
 
     // === Background colors ===
     visuals.window_fill = surface;
-    visuals.panel_fill = surface;
+    visuals.panel_fill = surface_container;
     visuals.faint_bg_color = surface_container_low;
     visuals.extreme_bg_color = surface_container_lowest;
     visuals.code_bg_color = surface_container_highest;
 
     // === Text colors ===
-    visuals.override_text_color = Some(on_surface);
-    visuals.text_cursor.stroke.color = primary;
+    // override_text_color intentionally unset: M3 custom widgets manage their own text color
+    visuals.weak_text_color = Some(on_surface_variant);
+    visuals.text_cursor.stroke = egui::Stroke::new(2.0_f32, primary);
 
     // === Error and warning colors ===
     visuals.error_fg_color = error;
     visuals.warn_fg_color = tertiary;
 
     // === Window stroke ===
-    visuals.window_stroke.color = outline_variant;
-    visuals.window_stroke.width = 1.0;
+    visuals.window_stroke = egui::Stroke::new(1.0_f32, outline_variant);
 
     // === Window shadow ===
     visuals.window_shadow.color = shadow;
     visuals.popup_shadow.color = shadow;
+
+    // === Misc ===
+    visuals.slider_trailing_fill = true;
 
     ctx.set_visuals(visuals);
     crate::tokens::typography::apply_text_styles(ctx);
@@ -1896,5 +1891,21 @@ pub fn get_contrast_level() -> ContrastLevel {
 pub fn set_contrast_level(level: ContrastLevel) {
     if let Ok(mut theme) = get_global_theme().lock() {
         theme.contrast_level = level;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apply_theme_sets_visuals() {
+        let ctx = egui::Context::default();
+        apply_theme::<_, fn() -> ThemeMode>(&ctx, None);
+        let v = ctx.style().visuals.clone();
+        assert!(v.slider_trailing_fill, "slider_trailing_fill must be true");
+        assert_ne!(v.hyperlink_color, egui::Color32::GRAY, "hyperlink_color must come from theme");
+        assert_eq!(v.window_stroke.width, 1.0);
+        assert!(v.weak_text_color.is_some(), "weak_text_color must be set");
     }
 }
