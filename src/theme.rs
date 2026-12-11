@@ -1904,7 +1904,11 @@ mod tests {
         apply_theme::<_, fn() -> ThemeMode>(&ctx, None);
         let v = ctx.style().visuals.clone();
         assert!(v.slider_trailing_fill, "slider_trailing_fill must be true");
-        assert_ne!(v.hyperlink_color, egui::Color32::GRAY, "hyperlink_color must come from theme");
+        assert_ne!(
+            v.hyperlink_color,
+            egui::Color32::GRAY,
+            "hyperlink_color must come from theme"
+        );
         assert_eq!(v.window_stroke.width, 1.0);
         assert!(v.weak_text_color.is_some(), "weak_text_color must be set");
     }
