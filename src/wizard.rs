@@ -20,7 +20,7 @@ struct WizardStep<'a> {
 ///
 /// let mut open = true;
 /// let mut current = 0usize;
-/// WizardDialog::new(egui::Id::unique("setup"), "Setup", &mut open)
+/// WizardDialog::new(egui::Id::new("setup"), "Setup", &mut open)
 ///     .step("Connect", |ui| { ui.label("Step 1"); })
 ///     .step("Configure", |ui| { ui.label("Step 2"); })
 ///     .show(ctx);

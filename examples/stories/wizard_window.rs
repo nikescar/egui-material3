@@ -116,7 +116,7 @@ impl WizardWindow {
     fn show_wizards(&mut self, ctx: &egui::Context) {
         // ── 1. Simple 3-step tour ────────────────────────────────────────────
         WizardDialog::new(
-            egui::Id::unique("wiz_simple"),
+            egui::Id::new("wiz_simple"),
             "Quick Tour",
             &mut self.simple_open,
         )
@@ -152,7 +152,7 @@ impl WizardWindow {
         // Read the wizard's current step from egui memory so we can gate
         // Next on the right condition for each step.
         let acct_step = ctx.data(|d| {
-            d.get_temp::<usize>(egui::Id::unique("wiz_account").with("step"))
+            d.get_temp::<usize>(egui::Id::new("wiz_account").with("step"))
                 .unwrap_or(0)
         });
         let acct_can_next = match acct_step {
@@ -171,7 +171,7 @@ impl WizardWindow {
         let acct_plan = &mut self.account_plan;
         let was_open = self.account_open;
         WizardDialog::new(
-            egui::Id::unique("wiz_account"),
+            egui::Id::new("wiz_account"),
             "Account Setup",
             &mut self.account_open,
         )
@@ -218,7 +218,7 @@ impl WizardWindow {
         let logs = &mut self.install_logs;
         let shortcuts = &mut self.install_shortcuts;
         WizardDialog::new(
-            egui::Id::unique("wiz_install"),
+            egui::Id::new("wiz_install"),
             "Install Widget",
             &mut self.install_open,
         )
@@ -256,7 +256,7 @@ impl WizardWindow {
 
         // ── 4. Single-step — only Finish shown ──────────────────────────────
         WizardDialog::new(
-            egui::Id::unique("wiz_single"),
+            egui::Id::new("wiz_single"),
             "Quick Confirm",
             &mut self.single_open,
         )
@@ -269,7 +269,7 @@ impl WizardWindow {
 
         // ── 5. Many steps — wide step indicator ─────────────────────────────
         WizardDialog::new(
-            egui::Id::unique("wiz_many"),
+            egui::Id::new("wiz_many"),
             "5-Step Demo",
             &mut self.many_open,
         )
