@@ -278,7 +278,6 @@ impl<'a> MaterialDataTable<'a> {
                     text: column.title.clone(),
                     sections: vec![egui::text::LayoutSection {
                         leading_space: 0.0,
-                        wrap_indent: 0.0,
                         byte_range: egui::text::ByteIndex(0)
                             ..egui::text::ByteIndex(column.title.len()),
                         format: egui::TextFormat {
@@ -347,7 +346,6 @@ impl<'a> MaterialDataTable<'a> {
                                         text: cell_text.text().to_string(),
                                         sections: vec![egui::text::LayoutSection {
                                             leading_space: 0.0,
-                                            wrap_indent: 0.0,
                                             byte_range: egui::text::ByteIndex(0)
                                                 ..egui::text::ByteIndex(cell_text.text().len()),
                                             format: egui::TextFormat {
@@ -446,8 +444,6 @@ impl<'a> MaterialDataTable<'a> {
         style.visuals.widgets.inactive.fg_stroke.color = on_surface;
         style.visuals.widgets.hovered.fg_stroke.color = on_surface;
         style.visuals.widgets.active.fg_stroke.color = on_surface;
-        style.visuals.grid.striped = true;
-        style.visuals.table.striped = true;
         style.visuals.faint_bg_color = stripe_color;
         ui.set_style(style);
 
@@ -608,7 +604,6 @@ impl<'a> MaterialDataTable<'a> {
                     text: column.title.clone(),
                     sections: vec![egui::text::LayoutSection {
                         leading_space: 0.0,
-                        wrap_indent: 0.0,
                         byte_range: egui::text::ByteIndex(0)
                             ..egui::text::ByteIndex(column.title.len()),
                         format: egui::TextFormat {
@@ -1167,7 +1162,6 @@ impl<'a> MaterialDataTable<'a> {
                                         text: cell_text.text().to_string(),
                                         sections: vec![egui::text::LayoutSection {
                                             leading_space: 0.0,
-                                            wrap_indent: 0.0,
                                             byte_range: egui::text::ByteIndex(0)
                                                 ..egui::text::ByteIndex(cell_text.text().len()),
                                             format: egui::TextFormat {
@@ -1545,8 +1539,6 @@ mod style_tests {
         let marker = egui::Color32::from_rgb(1, 2, 3);
         ctx.global_style_mut(|style| {
             style.visuals.widgets.inactive.bg_fill = marker;
-            style.visuals.grid.striped = false;
-            style.visuals.table.striped = false;
         });
         let mut after = None;
         ctx.run_ui(Default::default(), |ui| {
@@ -1563,13 +1555,9 @@ mod style_tests {
             global.widgets.inactive.bg_fill, marker,
             "the global style must keep the app's colours"
         );
-        assert!(
-            !global.grid.striped,
-            "the global style must not become striped"
-        );
         assert_eq!(
-            after.map(|v| (v.widgets.inactive.bg_fill, v.grid.striped)),
-            Some((marker, false)),
+            after.map(|v| v.widgets.inactive.bg_fill),
+            Some(marker),
             "widgets after the table must keep the caller's style"
         );
     }

@@ -1878,7 +1878,7 @@ fn install_visuals(ctx: &egui::Context, theme: &MaterialThemeContext) {
     visuals.panel_fill = surface_container;
     visuals.faint_bg_color = surface_container_low;
     visuals.extreme_bg_color = surface_container_lowest;
-    visuals.code.bg_color = surface_container_highest;
+    visuals.code_bg_color = surface_container_highest;
 
     visuals.window_stroke = egui::Stroke::new(1.0_f32, outline_variant);
     visuals.window_shadow.color = shadow;

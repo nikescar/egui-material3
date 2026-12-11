@@ -83,7 +83,6 @@ fn colors(shapes: &[ClippedShape]) -> Vec<Color32> {
             | PaintShape::Mesh(_)
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => {}
         }
     }

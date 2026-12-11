@@ -78,7 +78,6 @@ fn rects(shapes: &[ClippedShape]) -> Vec<RectShape> {
             | PaintShape::Mesh(_)
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => None,
         })
         .collect()
@@ -100,7 +99,6 @@ fn texts(shapes: &[ClippedShape]) -> Vec<TextShape> {
             | PaintShape::Mesh(_)
             | PaintShape::QuadraticBezier(_)
             | PaintShape::CubicBezier(_)
-            | PaintShape::Clear(_)
             | PaintShape::Callback(_) => None,
         })
         .collect()

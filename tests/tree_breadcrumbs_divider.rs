@@ -184,7 +184,6 @@ fn divider_rect(make: impl Fn() -> MaterialDivider) -> Option<(Rect, egui::Color
         | PaintShape::Mesh(_)
         | PaintShape::QuadraticBezier(_)
         | PaintShape::CubicBezier(_)
-        | PaintShape::Clear(_)
         | PaintShape::Callback(_) => None,
     })
 }
