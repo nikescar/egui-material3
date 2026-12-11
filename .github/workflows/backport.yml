@@ -4,10 +4,18 @@ on:
   pull_request:
     types: [closed]
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'PR number to backport (must be merged into main)'
+        required: true
+        type: string
 
 jobs:
   backport:
-    if: github.event.pull_request.merged == true
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.merged == true) ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -17,9 +25,27 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Resolve PR number
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            number="${{ inputs.pr_number }}"
+            merged=$(gh pr view "$number" --json merged --jq '.merged')
+            if [ "$merged" != "true" ]; then
+              echo "PR #$number is not merged — cannot backport." >&2
+              exit 1
+            fi
+          else
+            number="${{ github.event.pull_request.number }}"
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
       - uses: korthout/backport-action@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          source_pr_number: ${{ steps.pr.outputs.number }}
           experimental: |
             {
               "conflict_resolution": "draft_commit_conflicts"
