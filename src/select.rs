@@ -993,12 +993,15 @@ impl Widget for MaterialSelect<'_> {
                                     };
                                     let is_selected = selected_now == Some(index);
                                     let is_highlighted = state.highlighted == Some(index);
+                                    // With nothing chosen yet, the highlighted option is reported
+                                    // as selected, as a single-select list box reports its focused
+                                    // option, so a screen reader can tell where the highlight is.
                                     crate::a11y::toggle(
                                         &item,
                                         egui::Role::ListBoxOption,
                                         true,
                                         &option.text,
-                                        is_selected,
+                                        is_selected || (selected_now.is_none() && is_highlighted),
                                     );
                                     let text_color = if is_selected {
                                         ui.painter().rect_filled(
