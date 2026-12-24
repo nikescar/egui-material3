@@ -603,7 +603,10 @@ impl<'a> MaterialInput<'a> {
                 .painter()
                 .layout_no_wrap("A".into(), font.clone(), Color32::WHITE);
             let rows = galley.rows.len().max(min_lines) as f32;
-            (rows * row.size().y).max(line_height)
+            // Each row of a text area takes the body line height (as a single-line
+            // field does and as Material's text field spaces its rows), not just the
+            // glyphs' height, so a two-row area is 2 × 24 high.
+            (rows * row.size().y.max(line_height)).max(line_height)
         } else {
             line_height
         };
